@@ -1,0 +1,34 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\input{shared/preamble.tex}
+\usetheme{Madrid}
+\definecolor{GroupBlue}{HTML}{173757}
+\setbeamercolor{structure}{fg=GroupBlue}
+\setbeamercolor{palette primary}{bg=GroupBlue,fg=white}
+\setbeamertemplate{navigation symbols}{}
+\title{\GroupTitle}
+\subtitle{Lập trình tính toán song song · Chủ đề 06}
+\author{Nhóm 89 · TV1 và TV2}
+\date{\GroupDate}
+\begin{document}
+\frame{\titlepage}
+\begin{frame}{Mục tiêu}
+  \begin{itemize}
+    \item A1 đo chi phí tổng hợp trên hai vector theo kích thước và số luồng.
+    \item A2 khảo sát thời gian và hội tụ của K-means khi thay đổi dữ liệu, khởi tạo và tài nguyên.
+    \item Dùng chung giao thức đo, lưu dữ liệu và kết quả riêng cho từng bài.
+  \end{itemize}
+\end{frame}
+\input{slides/sections/dot-product.tex}
+\input{slides/sections/kmeans.tex}
+\input{slides/sections/experiments.tex}
+\begin{frame}{Trạng thái và xác nhận}
+  \begin{itemize}
+    \item Hai thành viên sẽ bổ sung thiết kế theo mã thực tế và duyệt chéo bài đo.
+    \item Tài khoản Git riêng, nhật ký đóng góp và khai báo hỗ trợ AI theo từng phiên.
+    \item Phân tích và kết luận chờ dữ liệu đã kiểm chứng.
+  \end{itemize}
+\end{frame}
+\begin{frame}{Nguồn dữ liệu}
+  \input{shared/sources.tex}
+\end{frame}
+\end{document}

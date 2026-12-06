@@ -1,0 +1,9 @@
+\section{A1. Tích vô hướng}
+Hai vector có cùng độ dài $N$ và kiểu float64. Các fixture nhỏ có đáp án
+tính tay, gồm trường hợp số âm, vector không và vector trực giao.
+\subsection{Thiết kế PCAM dự kiến}
+Phân hoạch theo cặp phần tử, giao tiếp qua kết quả cục bộ, gom theo đoạn
+và ánh xạ lên các luồng OpenMP. Chi phí đồng bộ của critical, atomic và
+reduction sẽ được phân tích sau khi có cài đặt và phép đo.
+\subsection{Thực nghiệm E0}
+\ResultsFor{dot_product}{report}

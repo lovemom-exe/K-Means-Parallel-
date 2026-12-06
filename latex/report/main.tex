@@ -1,0 +1,21 @@
+\documentclass[11pt,a4paper]{article}
+\input{shared/preamble.tex}
+\usepackage[a4paper,margin=2.6cm]{geometry}
+\usepackage{longtable}
+\usepackage[hidelinks]{hyperref}
+\usepackage{bookmark}
+\renewcommand{\contentsname}{Mục lục}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\tablename}{Bảng}
+\title{\GroupTitle\\\large Báo cáo môn Lập trình tính toán song song}
+\author{Nhóm 89 · TV1 và TV2}
+\date{\GroupDate}
+\begin{document}
+\maketitle
+\tableofcontents
+\input{report/sections/dot-product.tex}
+\input{report/sections/kmeans.tex}
+\input{report/sections/reproducibility.tex}
+\section{Nguồn dữ liệu}
+\input{shared/sources.tex}
+\end{document}

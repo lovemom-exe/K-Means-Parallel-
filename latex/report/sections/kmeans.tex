@@ -1,0 +1,15 @@
+\section{A2. K-means}
+Mục tiêu là giảm tổng bình phương khoảng cách từ điểm tới tâm cụm được gán.
+Thiết kế Lloyd dự kiến quét $N$ điểm và $K$ tâm cho bước gán cụm,
+với chi phí dự kiến $O(NKD)$ mỗi vòng.
+\subsection{Thiết kế PCAM dự kiến}
+Phân hoạch theo điểm (Partitioning). Các luồng đọc tâm chung; kết quả cộng
+dồn cần đồng bộ trước lần gán tiếp theo (Communication). Gom các điểm theo
+chunk và đánh giá chi phí bộ nhớ của vùng cộng dồn cục bộ (Agglomeration).
+Ánh xạ các chunk lên nhóm luồng OpenMP và kiểm tra cân bằng tải (Mapping).
+\subsection{Kiểm tra tính đúng}
+Nhóm sẽ quyết định tie-breaking, cụm rỗng, dung sai và thời điểm tính
+SSE cuối. Các đối chứng sẽ cùng dữ liệu và tâm ban đầu; kiểm tra SSE và
+tâm cụm với phép hoán vị nhãn.
+\subsection{Thực nghiệm E1–E6}
+\ResultsFor{kmeans}{report}

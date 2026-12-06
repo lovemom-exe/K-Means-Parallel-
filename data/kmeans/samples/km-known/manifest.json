@@ -1,0 +1,43 @@
+{
+  "dataset_id": "km-known",
+  "algorithm": "kmeans",
+  "N": 4,
+  "D": 2,
+  "K_reference": 2,
+  "seed": 42,
+  "distribution": "balanced",
+  "group": "fixtures",
+  "fixture": true,
+  "schema_version": 1,
+  "generator_version": 1,
+  "numpy_version": "2.5.5",
+  "rng": null,
+  "source": "Group 89 source fixtures",
+  "license": "MIT",
+  "preprocessing": "none",
+  "inputs": {
+    "points": {
+      "file": "points.csv",
+      "shape": [
+        4,
+        2
+      ],
+      "dtype": "<f8",
+      "format": "csv",
+      "bytes": 20,
+      "sha256": "494cb48710185deb34fc411e8a8c91ef683e374988d0aac991bd73a36e92428b"
+    }
+  },
+  "attachments": {
+    "labels": {
+      "file": "labels.csv",
+      "shape": [
+        4,
+        1
+      ],
+      "dtype": "int64",
+      "bytes": 14,
+      "sha256": "5e478d47bfa30e2abd98469e3c55ab9524e3813fddc9f0ba5f650d2dd3c4ba4c"
+    }
+  }
+}

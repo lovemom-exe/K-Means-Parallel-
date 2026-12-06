@@ -1,0 +1,51 @@
+{
+  "datasets": [
+    {
+      "dataset_id": "dp-known",
+      "algorithm": "dot_product",
+      "N": 3,
+      "seed": 42,
+      "distribution": "uniform",
+      "group": "fixtures",
+      "fixture": true
+    },
+    {
+      "dataset_id": "dp-negative",
+      "algorithm": "dot_product",
+      "N": 3,
+      "seed": 42,
+      "distribution": "uniform",
+      "group": "fixtures",
+      "fixture": true
+    },
+    {
+      "dataset_id": "dp-zero",
+      "algorithm": "dot_product",
+      "N": 3,
+      "seed": 42,
+      "distribution": "uniform",
+      "group": "fixtures",
+      "fixture": true
+    },
+    {
+      "dataset_id": "dp-orthogonal",
+      "algorithm": "dot_product",
+      "N": 2,
+      "seed": 42,
+      "distribution": "uniform",
+      "group": "fixtures",
+      "fixture": true
+    },
+    {
+      "dataset_id": "km-known",
+      "algorithm": "kmeans",
+      "N": 4,
+      "D": 2,
+      "K_reference": 2,
+      "seed": 42,
+      "distribution": "balanced",
+      "group": "fixtures",
+      "fixture": true
+    }
+  ]
+}

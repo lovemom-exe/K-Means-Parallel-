@@ -1,0 +1,1198 @@
+{
+  "schema_version": 1,
+  "purpose": "Input provenance only; no benchmark metrics",
+  "datasets": [
+    {
+      "path": "data/dot_product/generated/dp-large/manifest.json",
+      "manifest_sha256": "4df76e707ff46985d87cd070dde95264b90b837a9e232fe6bb601899d4df0b2b",
+      "manifest": {
+        "dataset_id": "dp-large",
+        "algorithm": "dot_product",
+        "N": 10000000,
+        "seed": 42,
+        "distribution": "uniform",
+        "group": "standard",
+        "fixture": false,
+        "schema_version": 1,
+        "generator_version": 1,
+        "numpy_version": "2.5.5",
+        "rng": "PCG64",
+        "source": "Group 89 synthetic generator",
+        "license": "MIT",
+        "preprocessing": "none",
+        "distribution_parameters": {
+          "low": -1,
+          "high": 1
+        },
+        "inputs": {
+          "left": {
+            "file": "left.f64le",
+            "shape": [
+              10000000,
+              1
+            ],
+            "dtype": "<f8",
+            "format": "f64le",
+            "bytes": 80000000,
+            "sha256": "ec8b5e9a583c16013419156d88d4bcb42c1ec5c44c6762ffada3ae75b315bc98"
+          },
+          "right": {
+            "file": "right.f64le",
+            "shape": [
+              10000000,
+              1
+            ],
+            "dtype": "<f8",
+            "format": "f64le",
+            "bytes": 80000000,
+            "sha256": "6eb24e480e7254396ae1bafe8c84402d53639e6065a5d4d0516c1bd504315016"
+          }
+        },
+        "attachments": {}
+      }
+    },
+    {
+      "path": "data/dot_product/generated/dp-medium/manifest.json",
+      "manifest_sha256": "c5ddfd6d032a1ed59ebd3b8effa459dc07101023acb5dd1efe4c2bbb2624fb3e",
+      "manifest": {
+        "dataset_id": "dp-medium",
+        "algorithm": "dot_product",
+        "N": 1000000,
+        "seed": 42,
+        "distribution": "uniform",
+        "group": "standard",
+        "fixture": false,
+        "schema_version": 1,
+        "generator_version": 1,
+        "numpy_version": "2.5.5",
+        "rng": "PCG64",
+        "source": "Group 89 synthetic generator",
+        "license": "MIT",
+        "preprocessing": "none",
+        "distribution_parameters": {
+          "low": -1,
+          "high": 1
+        },
+        "inputs": {
+          "left": {
+            "file": "left.f64le",
+            "shape": [
+              1000000,
+              1
+            ],
+            "dtype": "<f8",
+            "format": "f64le",
+            "bytes": 8000000,
+            "sha256": "050cf14ec5df48149bb26ceae341953c92a7805caf552fb0eb7ba866dd29ec54"
+          },
+          "right": {
+            "file": "right.f64le",
+            "shape": [
+              1000000,
+              1
+            ],
+            "dtype": "<f8",
+            "format": "f64le",
+            "bytes": 8000000,
+            "sha256": "a058d06dc5d85a4a54cb0ce1c23cf0664291118a2cb565a9f94d843f67369308"
+          }
+        },
+        "attachments": {}
+      }
+    },
+    {
+      "path": "data/dot_product/generated/dp-small/manifest.json",
+      "manifest_sha256": "1b27042af3c57b3d172685cbd25a52faf692c45fcaed412bb5ee14a62bac6b67",
+      "manifest": {
+        "dataset_id": "dp-small",
+        "algorithm": "dot_product",
+        "N": 10000,
+        "seed": 42,
+        "distribution": "uniform",
+        "group": "standard",
+        "fixture": false,
+        "schema_version": 1,
+        "generator_version": 1,
+        "numpy_version": "2.5.5",
+        "rng": "PCG64",
+        "source": "Group 89 synthetic generator",
+        "license": "MIT",
+        "preprocessing": "none",
+        "distribution_parameters": {
+          "low": -1,
+          "high": 1
+        },
+        "inputs": {
+          "left": {
+            "file": "left.f64le",
+            "shape": [
+              10000,
+              1
+            ],
+            "dtype": "<f8",
+            "format": "f64le",
+            "bytes": 80000,
+            "sha256": "165f3c83044929116e2fcf18798caaddbb52fd8f4bfcc82437b6c8b5d6c42d93"
+          },
+          "right": {
+            "file": "right.f64le",
+            "shape": [
+              10000,
+              1
+            ],
+            "dtype": "<f8",
+            "format": "f64le",
+            "bytes": 80000,
+            "sha256": "b64200d1d72bf4b6873cb7000f5b28b642afde35280456cc75511e900494b92b"
+          }
+        },
+        "attachments": {}
+      }
+    },
+    {
+      "path": "data/dot_product/samples/dp-known/manifest.json",
+      "manifest_sha256": "445881d1f2c7859b71ab03e5a7957ee7745ee9fcde93daed511c255a6d350a0d",
+      "manifest": {
+        "dataset_id": "dp-known",
+        "algorithm": "dot_product",
+        "N": 3,
+        "seed": 42,
+        "distribution": "uniform",
+        "group": "fixtures",
+        "fixture": true,
+        "schema_version": 1,
+        "generator_version": 1,
+        "numpy_version": "2.5.5",
+        "rng": null,
+        "source": "Group 89 source fixtures",
+        "license": "MIT",
+        "preprocessing": "none",
+        "inputs": {
+          "left": {
+            "file": "left.csv",
+            "shape": [
+              3,
+              1
+            ],
+            "dtype": "<f8",
+            "format": "csv",
+            "bytes": 6,
+            "sha256": "14c5e74c4b96ccef41cd94db73a9ec3348038ac094feca4fd897cecffa07cdae"
+          },
+          "right": {
+            "file": "right.csv",
+            "shape": [
+              3,
+              1
+            ],
+            "dtype": "<f8",
+            "format": "csv",
+            "bytes": 6,
+            "sha256": "af8d1f9b519f8f041c8ce4f11d0558665b4e8d5a16ee242c93e4ee3f5e8bd6bf"
+          }
+        },
+        "attachments": {},
+        "expected_dot": 32
+      }
+    },
+    {
+      "path": "data/dot_product/samples/dp-negative/manifest.json",
+      "manifest_sha256": "7b8f767bce5acdc79e2254c1993facea7e25c9e7a4835faabb25d0624d9563ea",
+      "manifest": {
+        "dataset_id": "dp-negative",
+        "algorithm": "dot_product",
+        "N": 3,
+        "seed": 42,
+        "distribution": "uniform",
+        "group": "fixtures",
+        "fixture": true,
+        "schema_version": 1,
+        "generator_version": 1,
+        "numpy_version": "2.5.5",
+        "rng": null,
+        "source": "Group 89 source fixtures",
+        "license": "MIT",
+        "preprocessing": "none",
+        "inputs": {
+          "left": {
+            "file": "left.csv",
+            "shape": [
+              3,
+              1
+            ],
+            "dtype": "<f8",
+            "format": "csv",
+            "bytes": 8,
+            "sha256": "216555002a41cb700e81729c7a7da55e0ce34715a853a24c5e078484b0205574"
+          },
+          "right": {
+            "file": "right.csv",
+            "shape": [
+              3,
+              1
+            ],
+            "dtype": "<f8",
+            "format": "csv",
+            "bytes": 7,
+            "sha256": "fd92b9323ccc2b1ca4199d77a69a9e1f9066d493f04834079067354bbc5a1507"
+          }
+        },
+        "attachments": {},
+        "expected_dot": -32
+      }
+    },
+    {
+      "path": "data/dot_product/samples/dp-orthogonal/manifest.json",
+      "manifest_sha256": "4e706175d089749c2fe421f394f3dd173330fc7d78952e879d500336f4778173",
+      "manifest": {
+        "dataset_id": "dp-orthogonal",
+        "algorithm": "dot_product",
+        "N": 2,
+        "seed": 42,
+        "distribution": "uniform",
+        "group": "fixtures",
+        "fixture": true,
+        "schema_version": 1,
+        "generator_version": 1,
+        "numpy_version": "2.5.5",
+        "rng": null,
+        "source": "Group 89 source fixtures",
+        "license": "MIT",
+        "preprocessing": "none",
+        "inputs": {
+          "left": {
+            "file": "left.csv",
+            "shape": [
+              2,
+              1
+            ],
+            "dtype": "<f8",
+            "format": "csv",
+            "bytes": 4,
+            "sha256": "ad0fadf63cc7cd779ce475e345bf4063565b63a3c2efef1eebc89790aaa6acba"
+          },
+          "right": {
+            "file": "right.csv",
+            "shape": [
+              2,
+              1
+            ],
+            "dtype": "<f8",
+            "format": "csv",
+            "bytes": 5,
+            "sha256": "cf1f2f9e36e5c80e0d1b261dae4179a249ec8c1262224489288d266ea39aa6a4"
+          }
+        },
+        "attachments": {},
+        "expected_dot": 0
+      }
+    },
+    {
+      "path": "data/dot_product/samples/dp-zero/manifest.json",
+      "manifest_sha256": "733821572f23e0c9f356497eaae7c7c84a7d0cde2be7135c6ad4bc5de7cd8cc6",
+      "manifest": {
+        "dataset_id": "dp-zero",
+        "algorithm": "dot_product",
+        "N": 3,
+        "seed": 42,
+        "distribution": "uniform",
+        "group": "fixtures",
+        "fixture": true,
+        "schema_version": 1,
+        "generator_version": 1,
+        "numpy_version": "2.5.5",
+        "rng": null,
+        "source": "Group 89 source fixtures",
+        "license": "MIT",
+        "preprocessing": "none",
+        "inputs": {
+          "left": {
+            "file": "left.csv",
+            "shape": [
+              3,
+              1
+            ],
+            "dtype": "<f8",
+            "format": "csv",
+            "bytes": 6,
+            "sha256": "f456c1ffc6a33cd5dae1ca90cf499aadeabb167b9e687175a8fc62476833374c"
+          },
+          "right": {
+            "file": "right.csv",
+            "shape": [
+              3,
+              1
+            ],
+            "dtype": "<f8",
+            "format": "csv",
+            "bytes": 7,
+            "sha256": "afbcf19ea97142ec67a10c485a467e795827adf717effbda718f7e73cb41d6e9"
+          }
+        },
+        "attachments": {},
+        "expected_dot": 0
+      }
+    },
+    {
+      "path": "data/kmeans/generated/km-d128/manifest.json",
+      "manifest_sha256": "494e5108960908eb080e0f71f9265b0b226f54bade1c24a1492b6de8dfafadff",
+      "manifest": {
+        "dataset_id": "km-d128",
+        "algorithm": "kmeans",
+        "N": 100000,
+        "D": 128,
+        "K_reference": 8,
+        "seed": 42,
+        "distribution": "balanced",
+        "group": "sweeps",
+        "fixture": false,
+        "schema_version": 1,
+        "generator_version": 1,
+        "numpy_version": "2.5.5",
+        "rng": "PCG64",
+        "source": "Group 89 synthetic generator",
+        "license": "MIT",
+        "preprocessing": "none",
+        "distribution_parameters": {
+          "center_std": 4.0,
+          "noise_std": 1.0,
+          "majority_fraction": null
+        },
+        "inputs": {
+          "points": {
+            "file": "points.f64le",
+            "shape": [
+              100000,
+              128
+            ],
+            "dtype": "<f8",
+            "format": "f64le",
+            "bytes": 102400000,
+            "sha256": "03de7ff0678b01ab0bbb6fc5c3d5aba532f9dd6c0a8dbcc7e067999f1e94c96d"
+          }
+        },
+        "attachments": {
+          "labels": {
+            "file": "labels.csv",
+            "shape": [
+              100000,
+              1
+            ],
+            "dtype": "int64",
+            "bytes": 200006,
+            "sha256": "bbed247fe5f9046309d62410443f2b05cfdacb389bb72fa164f44c73fe43ddf3"
+          }
+        }
+      }
+    },
+    {
+      "path": "data/kmeans/generated/km-d2/manifest.json",
+      "manifest_sha256": "2c5fc151e52de985945ea35c66d0be4cd6980eecba3e412e14a32da228345115",
+      "manifest": {
+        "dataset_id": "km-d2",
+        "algorithm": "kmeans",
+        "N": 100000,
+        "D": 2,
+        "K_reference": 8,
+        "seed": 42,
+        "distribution": "balanced",
+        "group": "sweeps",
+        "fixture": false,
+        "schema_version": 1,
+        "generator_version": 1,
+        "numpy_version": "2.5.5",
+        "rng": "PCG64",
+        "source": "Group 89 synthetic generator",
+        "license": "MIT",
+        "preprocessing": "none",
+        "distribution_parameters": {
+          "center_std": 4.0,
+          "noise_std": 1.0,
+          "majority_fraction": null
+        },
+        "inputs": {
+          "points": {
+            "file": "points.f64le",
+            "shape": [
+              100000,
+              2
+            ],
+            "dtype": "<f8",
+            "format": "f64le",
+            "bytes": 1600000,
+            "sha256": "b6c9ee098b6859b8d270d1cd64abc42f8397ac453e86f782bbf122be5b5babe9"
+          }
+        },
+        "attachments": {
+          "labels": {
+            "file": "labels.csv",
+            "shape": [
+              100000,
+              1
+            ],
+            "dtype": "int64",
+            "bytes": 200006,
+            "sha256": "cac3bb89443d5af43d14cf83ec47b42f700d3a9779a426faf980a72063cc740c"
+          }
+        }
+      }
+    },
+    {
+      "path": "data/kmeans/generated/km-d8/manifest.json",
+      "manifest_sha256": "5965a08f9c329b51e7fe26a9fb1cff285785ea632793e4a8660c742eb87ddb48",
+      "manifest": {
+        "dataset_id": "km-d8",
+        "algorithm": "kmeans",
+        "N": 100000,
+        "D": 8,
+        "K_reference": 8,
+        "seed": 42,
+        "distribution": "balanced",
+        "group": "sweeps",
+        "fixture": false,
+        "schema_version": 1,
+        "generator_version": 1,
+        "numpy_version": "2.5.5",
+        "rng": "PCG64",
+        "source": "Group 89 synthetic generator",
+        "license": "MIT",
+        "preprocessing": "none",
+        "distribution_parameters": {
+          "center_std": 4.0,
+          "noise_std": 1.0,
+          "majority_fraction": null
+        },
+        "inputs": {
+          "points": {
+            "file": "points.f64le",
+            "shape": [
+              100000,
+              8
+            ],
+            "dtype": "<f8",
+            "format": "f64le",
+            "bytes": 6400000,
+            "sha256": "02588a8278012da09323ebfa096b2de2af70d11746133fae498162f71a0e0ef0"
+          }
+        },
+        "attachments": {
+          "labels": {
+            "file": "labels.csv",
+            "shape": [
+              100000,
+              1
+            ],
+            "dtype": "int64",
+            "bytes": 200006,
+            "sha256": "87e812b84f94c8ae2352da480c6be26cf4c7d1b3c327cb3b28df3bea556aa5c8"
+          }
+        }
+      }
+    },
+    {
+      "path": "data/kmeans/generated/km-imbalanced/manifest.json",
+      "manifest_sha256": "c518f86397709924a5b2152f1b12245c99c693ed747168aad91892494ab869d8",
+      "manifest": {
+        "dataset_id": "km-imbalanced",
+        "algorithm": "kmeans",
+        "N": 100000,
+        "D": 32,
+        "K_reference": 8,
+        "seed": 42,
+        "distribution": "imbalanced",
+        "group": "sweeps",
+        "fixture": false,
+        "schema_version": 1,
+        "generator_version": 1,
+        "numpy_version": "2.5.5",
+        "rng": "PCG64",
+        "source": "Group 89 synthetic generator",
+        "license": "MIT",
+        "preprocessing": "none",
+        "distribution_parameters": {
+          "center_std": 4.0,
+          "noise_std": 1.0,
+          "majority_fraction": 0.8
+        },
+        "inputs": {
+          "points": {
+            "file": "points.f64le",
+            "shape": [
+              100000,
+              32
+            ],
+            "dtype": "<f8",
+            "format": "f64le",
+            "bytes": 25600000,
+            "sha256": "6e16c843648c4f54e0d7ed623becc381e94b497089fab8be1226ca8a5d6037f9"
+          }
+        },
+        "attachments": {
+          "labels": {
+            "file": "labels.csv",
+            "shape": [
+              100000,
+              1
+            ],
+            "dtype": "int64",
+            "bytes": 200006,
+            "sha256": "7e460fdb02dd940faf4df67eb3aa0a90fd3388ebd6239b2662fe205985f2ad23"
+          }
+        }
+      }
+    },
+    {
+      "path": "data/kmeans/generated/km-k16/manifest.json",
+      "manifest_sha256": "200b5a6483b27d196fd45b6b09bcac38e56a9cb14f7471e7b687eaef4de066b9",
+      "manifest": {
+        "dataset_id": "km-k16",
+        "algorithm": "kmeans",
+        "N": 100000,
+        "D": 32,
+        "K_reference": 16,
+        "seed": 42,
+        "distribution": "balanced",
+        "group": "sweeps",
+        "fixture": false,
+        "schema_version": 1,
+        "generator_version": 1,
+        "numpy_version": "2.5.5",
+        "rng": "PCG64",
+        "source": "Group 89 synthetic generator",
+        "license": "MIT",
+        "preprocessing": "none",
+        "distribution_parameters": {
+          "center_std": 4.0,
+          "noise_std": 1.0,
+          "majority_fraction": null
+        },
+        "inputs": {
+          "points": {
+            "file": "points.f64le",
+            "shape": [
+              100000,
+              32
+            ],
+            "dtype": "<f8",
+            "format": "f64le",
+            "bytes": 25600000,
+            "sha256": "08b1f517bd88a53bfbe9520a805dd474fa2562640c3b9c9087eeb36c08e7baaf"
+          }
+        },
+        "attachments": {
+          "labels": {
+            "file": "labels.csv",
+            "shape": [
+              100000,
+              1
+            ],
+            "dtype": "int64",
+            "bytes": 237506,
+            "sha256": "6b6cbf4c98ada4d9e42589a087df062844770073880f3bf9b3444753fbe1312c"
+          }
+        }
+      }
+    },
+    {
+      "path": "data/kmeans/generated/km-k32/manifest.json",
+      "manifest_sha256": "d511f82f42cd769ed25d6fac7b69b91123db597f84c8518a42fb4e8d46f37a93",
+      "manifest": {
+        "dataset_id": "km-k32",
+        "algorithm": "kmeans",
+        "N": 100000,
+        "D": 32,
+        "K_reference": 32,
+        "seed": 42,
+        "distribution": "balanced",
+        "group": "sweeps",
+        "fixture": false,
+        "schema_version": 1,
+        "generator_version": 1,
+        "numpy_version": "2.5.5",
+        "rng": "PCG64",
+        "source": "Group 89 synthetic generator",
+        "license": "MIT",
+        "preprocessing": "none",
+        "distribution_parameters": {
+          "center_std": 4.0,
+          "noise_std": 1.0,
+          "majority_fraction": null
+        },
+        "inputs": {
+          "points": {
+            "file": "points.f64le",
+            "shape": [
+              100000,
+              32
+            ],
+            "dtype": "<f8",
+            "format": "f64le",
+            "bytes": 25600000,
+            "sha256": "245f9841dac029b4757b7d22581ab4980f68af6f4599dbe9b088c49e54cf7fbc"
+          }
+        },
+        "attachments": {
+          "labels": {
+            "file": "labels.csv",
+            "shape": [
+              100000,
+              1
+            ],
+            "dtype": "int64",
+            "bytes": 268756,
+            "sha256": "ec8dcaf381bc224995ac924a57cb11bfdc1865700b08359318d3baf9f9f06d2b"
+          }
+        }
+      }
+    },
+    {
+      "path": "data/kmeans/generated/km-k4/manifest.json",
+      "manifest_sha256": "acaf1deb5ca790c4c58732f7e66ae8033552ad11b4473e392c84cb677600a908",
+      "manifest": {
+        "dataset_id": "km-k4",
+        "algorithm": "kmeans",
+        "N": 100000,
+        "D": 32,
+        "K_reference": 4,
+        "seed": 42,
+        "distribution": "balanced",
+        "group": "sweeps",
+        "fixture": false,
+        "schema_version": 1,
+        "generator_version": 1,
+        "numpy_version": "2.5.5",
+        "rng": "PCG64",
+        "source": "Group 89 synthetic generator",
+        "license": "MIT",
+        "preprocessing": "none",
+        "distribution_parameters": {
+          "center_std": 4.0,
+          "noise_std": 1.0,
+          "majority_fraction": null
+        },
+        "inputs": {
+          "points": {
+            "file": "points.f64le",
+            "shape": [
+              100000,
+              32
+            ],
+            "dtype": "<f8",
+            "format": "f64le",
+            "bytes": 25600000,
+            "sha256": "b105b3cb125d29a362ea4fe4ee1ff9cd6d30f5d352afe07860a7d174a94175b4"
+          }
+        },
+        "attachments": {
+          "labels": {
+            "file": "labels.csv",
+            "shape": [
+              100000,
+              1
+            ],
+            "dtype": "int64",
+            "bytes": 200006,
+            "sha256": "66f1676c1d145687d9e96a8036f3d9bb444b5a25ea3f2ba42dde855d51999478"
+          }
+        }
+      }
+    },
+    {
+      "path": "data/kmeans/generated/km-large/manifest.json",
+      "manifest_sha256": "7a5c1d1b88b81044403baefd91881fbf4a3a787a056b746bd379e89b34bc964d",
+      "manifest": {
+        "dataset_id": "km-large",
+        "algorithm": "kmeans",
+        "N": 1000000,
+        "D": 32,
+        "K_reference": 8,
+        "seed": 42,
+        "distribution": "balanced",
+        "group": "standard",
+        "fixture": false,
+        "schema_version": 1,
+        "generator_version": 1,
+        "numpy_version": "2.5.5",
+        "rng": "PCG64",
+        "source": "Group 89 synthetic generator",
+        "license": "MIT",
+        "preprocessing": "none",
+        "distribution_parameters": {
+          "center_std": 4.0,
+          "noise_std": 1.0,
+          "majority_fraction": null
+        },
+        "inputs": {
+          "points": {
+            "file": "points.f64le",
+            "shape": [
+              1000000,
+              32
+            ],
+            "dtype": "<f8",
+            "format": "f64le",
+            "bytes": 256000000,
+            "sha256": "be69de7eb391958ec070d5cf49f91df716e9bd67e77282ae5b7e8f246ea25f5c"
+          }
+        },
+        "attachments": {
+          "labels": {
+            "file": "labels.csv",
+            "shape": [
+              1000000,
+              1
+            ],
+            "dtype": "int64",
+            "bytes": 2000006,
+            "sha256": "6b760a9c03931b2904e0cd0e4f59403ffcf63fb74097de58d629d9a97e24bffc"
+          }
+        }
+      }
+    },
+    {
+      "path": "data/kmeans/generated/km-medium/manifest.json",
+      "manifest_sha256": "b3a4dc4c3787fd89ba3b1b9e04681a0d95ce480a362b634b0d8b1e6bc7a04b25",
+      "manifest": {
+        "dataset_id": "km-medium",
+        "algorithm": "kmeans",
+        "N": 100000,
+        "D": 32,
+        "K_reference": 8,
+        "seed": 42,
+        "distribution": "balanced",
+        "group": "standard",
+        "fixture": false,
+        "schema_version": 1,
+        "generator_version": 1,
+        "numpy_version": "2.5.5",
+        "rng": "PCG64",
+        "source": "Group 89 synthetic generator",
+        "license": "MIT",
+        "preprocessing": "none",
+        "distribution_parameters": {
+          "center_std": 4.0,
+          "noise_std": 1.0,
+          "majority_fraction": null
+        },
+        "inputs": {
+          "points": {
+            "file": "points.f64le",
+            "shape": [
+              100000,
+              32
+            ],
+            "dtype": "<f8",
+            "format": "f64le",
+            "bytes": 25600000,
+            "sha256": "1a2e2b4119158cc577ce9cd323c7efb1aed99d2a26fa8b7ede6efac12c3c24c8"
+          }
+        },
+        "attachments": {
+          "labels": {
+            "file": "labels.csv",
+            "shape": [
+              100000,
+              1
+            ],
+            "dtype": "int64",
+            "bytes": 200006,
+            "sha256": "9e2d180d32703a8dfd753c7f442e84676a9e518347a6246f4cfb7808f89802e1"
+          }
+        }
+      }
+    },
+    {
+      "path": "data/kmeans/generated/km-overlapping/manifest.json",
+      "manifest_sha256": "af18cffa2481f2dd6ded418459900d334ff6bc88fd74701a815a9211c31ae960",
+      "manifest": {
+        "dataset_id": "km-overlapping",
+        "algorithm": "kmeans",
+        "N": 100000,
+        "D": 32,
+        "K_reference": 8,
+        "seed": 42,
+        "distribution": "overlapping",
+        "group": "sweeps",
+        "fixture": false,
+        "schema_version": 1,
+        "generator_version": 1,
+        "numpy_version": "2.5.5",
+        "rng": "PCG64",
+        "source": "Group 89 synthetic generator",
+        "license": "MIT",
+        "preprocessing": "none",
+        "distribution_parameters": {
+          "center_std": 0.5,
+          "noise_std": 1.0,
+          "majority_fraction": null
+        },
+        "inputs": {
+          "points": {
+            "file": "points.f64le",
+            "shape": [
+              100000,
+              32
+            ],
+            "dtype": "<f8",
+            "format": "f64le",
+            "bytes": 25600000,
+            "sha256": "03694f87ac03101fa5de1313dd7499e8fa9d3af0b90902362495db06bb24217f"
+          }
+        },
+        "attachments": {
+          "labels": {
+            "file": "labels.csv",
+            "shape": [
+              100000,
+              1
+            ],
+            "dtype": "int64",
+            "bytes": 200006,
+            "sha256": "9e2d180d32703a8dfd753c7f442e84676a9e518347a6246f4cfb7808f89802e1"
+          }
+        }
+      }
+    },
+    {
+      "path": "data/kmeans/generated/km-small/manifest.json",
+      "manifest_sha256": "22fff0f08517ee6342bc8e2c518edfad157f77964913febee5af212dfc4b0e3c",
+      "manifest": {
+        "dataset_id": "km-small",
+        "algorithm": "kmeans",
+        "N": 10000,
+        "D": 32,
+        "K_reference": 8,
+        "seed": 42,
+        "distribution": "balanced",
+        "group": "standard",
+        "fixture": false,
+        "schema_version": 1,
+        "generator_version": 1,
+        "numpy_version": "2.5.5",
+        "rng": "PCG64",
+        "source": "Group 89 synthetic generator",
+        "license": "MIT",
+        "preprocessing": "none",
+        "distribution_parameters": {
+          "center_std": 4.0,
+          "noise_std": 1.0,
+          "majority_fraction": null
+        },
+        "inputs": {
+          "points": {
+            "file": "points.f64le",
+            "shape": [
+              10000,
+              32
+            ],
+            "dtype": "<f8",
+            "format": "f64le",
+            "bytes": 2560000,
+            "sha256": "e2cf62e60b1d6700c6fa31bb767ae35f45fcfbadd153af902b8c86cdc3b7a9d1"
+          }
+        },
+        "attachments": {
+          "labels": {
+            "file": "labels.csv",
+            "shape": [
+              10000,
+              1
+            ],
+            "dtype": "int64",
+            "bytes": 20006,
+            "sha256": "c182d825120b1d76271fd9fe4c1c218364b7c09afb0eced52935341f10913968"
+          }
+        }
+      }
+    },
+    {
+      "path": "data/kmeans/public/covertype/manifest.json",
+      "manifest_sha256": "f04d4efd69db1d5e3854e9ff0a7251bff8f64e540eb808c4fda5f92dc4d56c48",
+      "manifest": {
+        "schema_version": 1,
+        "dataset_id": "covertype",
+        "algorithm": "kmeans",
+        "N": 581012,
+        "D": 54,
+        "K_reference": 7,
+        "seed": null,
+        "uci_id": 31,
+        "citation_doi": "10.24432/C50K5N",
+        "license": "CC-BY-4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "https://archive.ics.uci.edu/dataset/31/covertype",
+        "source_file": "https://archive.ics.uci.edu/static/public/31/data.csv",
+        "metadata_url": "https://archive.ics.uci.edu/api/dataset?id=31",
+        "feature_names": [
+          "Elevation",
+          "Aspect",
+          "Slope",
+          "Horizontal_Distance_To_Hydrology",
+          "Vertical_Distance_To_Hydrology",
+          "Horizontal_Distance_To_Roadways",
+          "Hillshade_9am",
+          "Hillshade_Noon",
+          "Hillshade_3pm",
+          "Horizontal_Distance_To_Fire_Points",
+          "Wilderness_Area1",
+          "Soil_Type1",
+          "Soil_Type2",
+          "Soil_Type3",
+          "Soil_Type4",
+          "Soil_Type5",
+          "Soil_Type6",
+          "Soil_Type7",
+          "Soil_Type8",
+          "Soil_Type9",
+          "Soil_Type10",
+          "Soil_Type11",
+          "Soil_Type12",
+          "Soil_Type13",
+          "Soil_Type14",
+          "Soil_Type15",
+          "Soil_Type16",
+          "Soil_Type17",
+          "Soil_Type18",
+          "Soil_Type19",
+          "Soil_Type20",
+          "Soil_Type21",
+          "Soil_Type22",
+          "Soil_Type23",
+          "Soil_Type24",
+          "Soil_Type25",
+          "Soil_Type26",
+          "Soil_Type27",
+          "Soil_Type28",
+          "Soil_Type29",
+          "Soil_Type30",
+          "Soil_Type31",
+          "Soil_Type32",
+          "Soil_Type33",
+          "Soil_Type34",
+          "Soil_Type35",
+          "Soil_Type36",
+          "Soil_Type37",
+          "Soil_Type38",
+          "Soil_Type39",
+          "Soil_Type40",
+          "Wilderness_Area2",
+          "Wilderness_Area3",
+          "Wilderness_Area4"
+        ],
+        "label_name": "Cover_Type",
+        "numpy_version": "2.5.5",
+        "pandas_version": "3.1.2",
+        "preprocessing": "select UCI Feature columns, cast to float64",
+        "inputs": {
+          "points": {
+            "file": "points.f64le",
+            "shape": [
+              581012,
+              54
+            ],
+            "dtype": "<f8",
+            "format": "f64le",
+            "bytes": 250997184,
+            "sha256": "c79e88175a47181ebe28422b0e9bb1ed7c40dbbd87897b8c9fb1888a55d14f25"
+          }
+        },
+        "attachments": {
+          "raw": {
+            "file": "uci-data.csv",
+            "bytes": 75751077,
+            "sha256": "a07902ee1c9d3231c6655f23e6f75a6797d0ba26a2359f533c2c0e65d05c9bd4"
+          },
+          "labels": {
+            "file": "labels.csv",
+            "bytes": 1162035,
+            "sha256": "87b3580c571dc732571b3754cfac81b526c4be376fa5c5a88aa4cd37c8194ea7",
+            "dtype": "int64",
+            "shape": [
+              581012,
+              1
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "data/kmeans/public/iris/manifest.json",
+      "manifest_sha256": "0c97ea89633e192e93e20d604a99bffffbc675576c73e96a19e1bc208808a617",
+      "manifest": {
+        "schema_version": 1,
+        "dataset_id": "iris",
+        "algorithm": "kmeans",
+        "N": 150,
+        "D": 4,
+        "K_reference": 3,
+        "seed": null,
+        "uci_id": 53,
+        "citation_doi": "10.24432/C56C76",
+        "license": "CC-BY-4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "https://archive.ics.uci.edu/dataset/53/iris",
+        "source_file": "https://archive.ics.uci.edu/static/public/53/data.csv",
+        "metadata_url": "https://archive.ics.uci.edu/api/dataset?id=53",
+        "feature_names": [
+          "sepal length",
+          "sepal width",
+          "petal length",
+          "petal width"
+        ],
+        "label_name": "class",
+        "numpy_version": "2.5.5",
+        "pandas_version": "3.1.2",
+        "preprocessing": "select UCI Feature columns, cast to float64",
+        "inputs": {
+          "points": {
+            "file": "points.f64le",
+            "shape": [
+              150,
+              4
+            ],
+            "dtype": "<f8",
+            "format": "f64le",
+            "bytes": 4800,
+            "sha256": "58280bb559506628655ae68c493688079f736a0f3142f8b526ee3983cae22030"
+          }
+        },
+        "attachments": {
+          "raw": {
+            "file": "uci-data.csv",
+            "bytes": 4615,
+            "sha256": "daaeb5e3e889d07fbdd44544f5a39fe2372a07172e25899d577be0ad74df9e65"
+          },
+          "labels": {
+            "file": "labels.csv",
+            "bytes": 2156,
+            "sha256": "5c6140ed9388f4233383c973cb7e8171d47725b8ef9ef37b6c08a91016463210",
+            "dtype": "str",
+            "shape": [
+              150,
+              1
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "data/kmeans/public/pendigits/manifest.json",
+      "manifest_sha256": "f89f008c2cfe7509fe9e4e7df1f06a824fa098f074c4c7828ef848c0ce18a222",
+      "manifest": {
+        "schema_version": 1,
+        "dataset_id": "pendigits",
+        "algorithm": "kmeans",
+        "N": 10992,
+        "D": 16,
+        "K_reference": 10,
+        "seed": null,
+        "uci_id": 81,
+        "citation_doi": "10.24432/C5MG6K",
+        "license": "CC-BY-4.0",
+        "license_url": "https://creativecommons.org/licenses/by/4.0/",
+        "source": "https://archive.ics.uci.edu/dataset/81/pen+based+recognition+of+handwritten+digits",
+        "source_file": "https://archive.ics.uci.edu/static/public/81/data.csv",
+        "metadata_url": "https://archive.ics.uci.edu/api/dataset?id=81",
+        "feature_names": [
+          "Attribute1",
+          "Attribute2",
+          "Attribute3",
+          "Attribute4",
+          "Attribute5",
+          "Attribute6",
+          "Attribute7",
+          "Attribute8",
+          "Attribute9",
+          "Attribute10",
+          "Attribute11",
+          "Attribute12",
+          "Attribute13",
+          "Attribute14",
+          "Attribute15",
+          "Attribute16"
+        ],
+        "label_name": "Class",
+        "numpy_version": "2.5.5",
+        "pandas_version": "3.1.2",
+        "preprocessing": "select UCI Feature columns, cast to float64",
+        "inputs": {
+          "points": {
+            "file": "points.f64le",
+            "shape": [
+              10992,
+              16
+            ],
+            "dtype": "<f8",
+            "format": "f64le",
+            "bytes": 1406976,
+            "sha256": "12e5c745f43d6541ecf86968aa33119853cebd7f7a11cb89b236c38fddfd08e9"
+          }
+        },
+        "attachments": {
+          "raw": {
+            "file": "uci-data.csv",
+            "bytes": 539812,
+            "sha256": "3a3043879657816e18af4bc0822cb89aff03b30988511590e2c05454ce092656"
+          },
+          "labels": {
+            "file": "labels.csv",
+            "bytes": 21990,
+            "sha256": "84569ed276235fd6582662422f372b45b99f25b74c796e705dda3637fdbd0b08",
+            "dtype": "int64",
+            "shape": [
+              10992,
+              1
+            ]
+          }
+        }
+      }
+    },
+    {
+      "path": "data/kmeans/samples/km-known/manifest.json",
+      "manifest_sha256": "71040c55597e4780e2e72938986fe96a7531cccc1980f9e0f67dd1e196d0d954",
+      "manifest": {
+        "dataset_id": "km-known",
+        "algorithm": "kmeans",
+        "N": 4,
+        "D": 2,
+        "K_reference": 2,
+        "seed": 42,
+        "distribution": "balanced",
+        "group": "fixtures",
+        "fixture": true,
+        "schema_version": 1,
+        "generator_version": 1,
+        "numpy_version": "2.5.5",
+        "rng": null,
+        "source": "Group 89 source fixtures",
+        "license": "MIT",
+        "preprocessing": "none",
+        "inputs": {
+          "points": {
+            "file": "points.csv",
+            "shape": [
+              4,
+              2
+            ],
+            "dtype": "<f8",
+            "format": "csv",
+            "bytes": 20,
+            "sha256": "494cb48710185deb34fc411e8a8c91ef683e374988d0aac991bd73a36e92428b"
+          }
+        },
+        "attachments": {
+          "labels": {
+            "file": "labels.csv",
+            "shape": [
+              4,
+              1
+            ],
+            "dtype": "int64",
+            "bytes": 14,
+            "sha256": "5e478d47bfa30e2abd98469e3c55ab9524e3813fddc9f0ba5f650d2dd3c4ba4c"
+          }
+        }
+      }
+    }
+  ]
+}

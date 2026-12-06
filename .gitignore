@@ -1,0 +1,40 @@
+# Build and local environments
+/build/
+/build-*/
+/.venv/
+/venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+CMakeUserPresets.json
+# Regenerable or large inputs; keep data samples and sanitized manifests
+/data/dot_product/generated/
+/data/kmeans/generated/
+/data/kmeans/public/
+# LaTeX local artifacts and roster
+/latex/build/
+/latex/private/
+/PROJECT_PLAN_PRIVATE.md
+/PROJECT_PLAN.md
+*.local.tex
+*.aux
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+# Local secrets and machine-specific settings
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.DS_Store
+# Raw/summary results intentionally NOT globally ignored: review size and privacy before staging.
+# Keep small sanitized CSV/JSON and scripts; store bulky raw artifacts outside Git or use approved storage.
+
+# Original local bootstrap archive and project-local TeX install
+/GROUP89_BOOTSTRAP_V2/
+/.texlive/
+/results/env.json
+# Rebuilt from the explicitly pinned run; handwritten sections are tracked.
+/latex/generated/*/*.tex
+/latex/generated/*/figures-*/

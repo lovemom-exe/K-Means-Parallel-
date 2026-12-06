@@ -1,0 +1,172 @@
+{
+  "datasets": [
+    {
+      "dataset_id": "dp-small",
+      "algorithm": "dot_product",
+      "N": 10000,
+      "seed": 42,
+      "distribution": "uniform",
+      "group": "standard",
+      "fixture": false
+    },
+    {
+      "dataset_id": "dp-medium",
+      "algorithm": "dot_product",
+      "N": 1000000,
+      "seed": 42,
+      "distribution": "uniform",
+      "group": "standard",
+      "fixture": false
+    },
+    {
+      "dataset_id": "dp-large",
+      "algorithm": "dot_product",
+      "N": 10000000,
+      "seed": 42,
+      "distribution": "uniform",
+      "group": "standard",
+      "fixture": false
+    },
+    {
+      "dataset_id": "km-small",
+      "algorithm": "kmeans",
+      "N": 10000,
+      "D": 32,
+      "K_reference": 8,
+      "seed": 42,
+      "distribution": "balanced",
+      "group": "standard",
+      "fixture": false
+    },
+    {
+      "dataset_id": "km-medium",
+      "algorithm": "kmeans",
+      "N": 100000,
+      "D": 32,
+      "K_reference": 8,
+      "seed": 42,
+      "distribution": "balanced",
+      "group": "standard",
+      "fixture": false
+    },
+    {
+      "dataset_id": "km-large",
+      "algorithm": "kmeans",
+      "N": 1000000,
+      "D": 32,
+      "K_reference": 8,
+      "seed": 42,
+      "distribution": "balanced",
+      "group": "standard",
+      "fixture": false
+    },
+    {
+      "dataset_id": "km-d2",
+      "algorithm": "kmeans",
+      "N": 100000,
+      "D": 2,
+      "K_reference": 8,
+      "seed": 42,
+      "distribution": "balanced",
+      "group": "sweeps",
+      "fixture": false
+    },
+    {
+      "dataset_id": "km-d8",
+      "algorithm": "kmeans",
+      "N": 100000,
+      "D": 8,
+      "K_reference": 8,
+      "seed": 42,
+      "distribution": "balanced",
+      "group": "sweeps",
+      "fixture": false
+    },
+    {
+      "dataset_id": "km-d128",
+      "algorithm": "kmeans",
+      "N": 100000,
+      "D": 128,
+      "K_reference": 8,
+      "seed": 42,
+      "distribution": "balanced",
+      "group": "sweeps",
+      "fixture": false
+    },
+    {
+      "dataset_id": "km-k4",
+      "algorithm": "kmeans",
+      "N": 100000,
+      "D": 32,
+      "K_reference": 4,
+      "seed": 42,
+      "distribution": "balanced",
+      "group": "sweeps",
+      "fixture": false
+    },
+    {
+      "dataset_id": "km-k16",
+      "algorithm": "kmeans",
+      "N": 100000,
+      "D": 32,
+      "K_reference": 16,
+      "seed": 42,
+      "distribution": "balanced",
+      "group": "sweeps",
+      "fixture": false
+    },
+    {
+      "dataset_id": "km-k32",
+      "algorithm": "kmeans",
+      "N": 100000,
+      "D": 32,
+      "K_reference": 32,
+      "seed": 42,
+      "distribution": "balanced",
+      "group": "sweeps",
+      "fixture": false
+    },
+    {
+      "dataset_id": "km-imbalanced",
+      "algorithm": "kmeans",
+      "N": 100000,
+      "D": 32,
+      "K_reference": 8,
+      "seed": 42,
+      "distribution": "imbalanced",
+      "group": "sweeps",
+      "fixture": false
+    },
+    {
+      "dataset_id": "km-overlapping",
+      "algorithm": "kmeans",
+      "N": 100000,
+      "D": 32,
+      "K_reference": 8,
+      "seed": 42,
+      "distribution": "overlapping",
+      "group": "sweeps",
+      "fixture": false
+    },
+    {
+      "dataset_id": "dp-xlarge",
+      "algorithm": "dot_product",
+      "N": 100000000,
+      "seed": 42,
+      "distribution": "uniform",
+      "group": "xlarge",
+      "fixture": false
+    },
+    {
+      "dataset_id": "km-xlarge",
+      "algorithm": "kmeans",
+      "N": 5000000,
+      "D": 32,
+      "K_reference": 8,
+      "seed": 42,
+      "distribution": "balanced",
+      "group": "xlarge",
+      "fixture": false
+    }
+  ]
+}

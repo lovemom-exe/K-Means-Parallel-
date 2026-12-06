@@ -1,0 +1,26 @@
+\section{A2 · K-means}
+\begin{frame}{A2 · Mục tiêu phân cụm}
+  \[
+    \mathrm{SSE} = \sum_{i=1}^{N} \lVert x_i - \mu_{c_i} \rVert_2^2 .
+  \]
+  Dữ liệu gồm $N$ điểm, $D$ chiều và $K$ cụm. Một vòng Lloyd gồm gán cụm và cập nhật tâm.
+\end{frame}
+\begin{frame}{A2 · PCAM dự kiến}
+  \begin{itemize}
+    \item Phân hoạch theo điểm, đọc chung tâm hiện tại.
+    \item Đồng bộ trước khi dùng tâm của vòng tiếp theo.
+    \item Gom khối điểm theo luồng; đối chiếu lập lịch trên máy đo.
+    \item Kiểm tra cân bằng tải ở dữ liệu đều và dữ liệu lệch cụm.
+  \end{itemize}
+\end{frame}
+\begin{frame}{A2 · Đối chứng và chi phí đồng bộ}
+  \begin{itemize}
+    \item Tuần tự làm đường cơ sở khi cùng dataset và điều kiện khởi tạo.
+    \item Hai phương án dự kiến dùng atomic hoặc tổng hợp cục bộ của từng luồng.
+    \item Đo riêng thời gian gán, cộng dồn, hợp nhất và cập nhật tâm.
+    \item Đối chiếu số vòng, SSE và chính sách cụm rỗng sau khi có core.
+  \end{itemize}
+\end{frame}
+\begin{frame}{A2 · Kết quả E1–E6}
+  \ResultsFor{kmeans}{slide}
+\end{frame}

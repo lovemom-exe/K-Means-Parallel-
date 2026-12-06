@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "repetitions": 5,
+  "warmups": 1,
+  "timeout_s": 300,
+  "order_seed": 42,
+  "algorithm": "kmeans",
+  "sweeps": [
+    {
+      "experiment": "SMOKE",
+      "datasets": [
+        "km-known"
+      ],
+      "variants": [
+        "seq"
+      ],
+      "threads": [
+        1
+      ]
+    }
+  ]
+}

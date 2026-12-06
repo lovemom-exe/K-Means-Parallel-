@@ -1,0 +1,42 @@
+{
+  "dataset_id": "dp-known",
+  "algorithm": "dot_product",
+  "N": 3,
+  "seed": 42,
+  "distribution": "uniform",
+  "group": "fixtures",
+  "fixture": true,
+  "schema_version": 1,
+  "generator_version": 1,
+  "numpy_version": "2.5.5",
+  "rng": null,
+  "source": "Group 89 source fixtures",
+  "license": "MIT",
+  "preprocessing": "none",
+  "inputs": {
+    "left": {
+      "file": "left.csv",
+      "shape": [
+        3,
+        1
+      ],
+      "dtype": "<f8",
+      "format": "csv",
+      "bytes": 6,
+      "sha256": "14c5e74c4b96ccef41cd94db73a9ec3348038ac094feca4fd897cecffa07cdae"
+    },
+    "right": {
+      "file": "right.csv",
+      "shape": [
+        3,
+        1
+      ],
+      "dtype": "<f8",
+      "format": "csv",
+      "bytes": 6,
+      "sha256": "af8d1f9b519f8f041c8ce4f11d0558665b4e8d5a16ee242c93e4ee3f5e8bd6bf"
+    }
+  },
+  "attachments": {},
+  "expected_dot": 32
+}

@@ -1,0 +1,42 @@
+{
+  "dataset_id": "dp-negative",
+  "algorithm": "dot_product",
+  "N": 3,
+  "seed": 42,
+  "distribution": "uniform",
+  "group": "fixtures",
+  "fixture": true,
+  "schema_version": 1,
+  "generator_version": 1,
+  "numpy_version": "2.5.5",
+  "rng": null,
+  "source": "Group 89 source fixtures",
+  "license": "MIT",
+  "preprocessing": "none",
+  "inputs": {
+    "left": {
+      "file": "left.csv",
+      "shape": [
+        3,
+        1
+      ],
+      "dtype": "<f8",
+      "format": "csv",
+      "bytes": 8,
+      "sha256": "216555002a41cb700e81729c7a7da55e0ce34715a853a24c5e078484b0205574"
+    },
+    "right": {
+      "file": "right.csv",
+      "shape": [
+        3,
+        1
+      ],
+      "dtype": "<f8",
+      "format": "csv",
+      "bytes": 7,
+      "sha256": "fd92b9323ccc2b1ca4199d77a69a9e1f9066d493f04834079067354bbc5a1507"
+    }
+  },
+  "attachments": {},
+  "expected_dot": -32
+}

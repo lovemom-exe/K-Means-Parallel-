@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "repetitions": 5,
+  "warmups": 1,
+  "timeout_s": 300,
+  "order_seed": 42,
+  "algorithm": "kmeans",
+  "sweeps": [
+    {
+      "experiment": "E1",
+      "datasets": [
+        "km-small",
+        "km-medium",
+        "km-large"
+      ],
+      "variants": [
+        "seq",
+        "atomic",
+        "local"
+      ],
+      "threads": [
+        1,
+        2,
+        4,
+        8,
+        16
+      ]
+    },
+    {
+      "experiment": "E2",
+      "datasets": [
+        "km-large"
+      ],
+      "variants": [
+        "seq",
+        "atomic",
+        "local"
+      ],
+      "threads": [
+        1,
+        2,
+        4,
+        8,
+        16
+      ]
+    },
+    {
+      "experiment": "E3",
+      "datasets": [
+        "km-d2",
+        "km-d8",
+        "km-medium",
+        "km-d128"
+      ],
+      "variants": [
+        "seq",
+        "local"
+      ],
+      "threads": [
+        4
+      ]
+    },
+    {
+      "experiment": "E4",
+      "datasets": [
+        "km-k4",
+        "km-medium",
+        "km-k16",
+        "km-k32"
+      ],
+      "variants": [
+        "seq",
+        "atomic",
+        "local"
+      ],
+      "threads": [
+        4
+      ]
+    },
+    {
+      "experiment": "E5",
+      "datasets": [
+        "km-medium",
+        "km-imbalanced"
+      ],
+      "variants": [
+        "seq",
+        "atomic",
+        "local"
+      ],
+      "threads": [
+        4
+      ]
+    },
+    {
+      "experiment": "E6",
+      "datasets": [
+        "km-medium"
+      ],
+      "variants": [
+        "seq",
+        "local"
+      ],
+      "threads": [
+        4
+      ],
+      "inits": [
+        "random",
+        "kmeans++"
+      ],
+      "seeds": [
+        123,
+        124,
+        125,
+        126,
+        127
+      ]
+    }
+  ]
+}
