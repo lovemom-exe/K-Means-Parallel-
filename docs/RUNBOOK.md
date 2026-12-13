@@ -123,3 +123,176 @@ Lượt tải mới bổ sung ở snapshot đầu bị ngắt với exit 143 khi
 Kết quả nghiệm thu dựa trên snapshot độc lập đã tải đủ, đối chiếu 22/22 hash và
 chạy lại toàn bộ QA với downloader đã sửa. Hai log lần ngắt lưu cục bộ ở
 `build/phase-a-first-download-error.log` và `build/phase-a-extra-download.log`.
+
+## Kiểm tra lại slide HUST ngày 07/12/2026
+
+- `make -C latex check` PASS / exit 0 với TeX Live cài local. Slide HUST xanh
+  có 16 trang, 453.54×255.12 pt. Report A4 có 2 trang.
+- Sao thư mục `latex/` sang thư mục tạm với rsync, bỏ `build/`, `generated/`
+  và `private/`. `make -C <snapshot> check` PASS / exit 0.
+- `pdfinfo`, `pdftotext` và đối chiếu tiêu đề/mốc ngày/A1/A2 đều PASS.
+  Bản sao sạch hiển thị hai chỗ “Chưa có số liệu thực nghiệm” trong từng PDF.
+- `sha256sum -c --quiet latex/build/hust-theme-vendor.sha256` PASS / exit 0
+  đối với style và toàn bộ PNG đã có trước phiên. Kiểm tra hash dùng danh sách
+  lưu local lúc bắt đầu. Log build local tại `latex/build/hust-check.log`
+  và `latex/build/hust-clean-check.log`.
+- SKIP cập nhật từ lượt đo thật trong phiên chỉnh khung slide. R11 tiếp tục
+  chờ số liệu và reviewer. [R01–R12](REQUIREMENTS.md)
+
+## Kiểm tra bản PDF có danh sách thành viên ngày 07/12/2026
+
+- TV1 cung cấp roster của hai thành viên cho tệp offline
+  `latex/private/roster.local.tex`.
+- `make -C latex private` PASS / exit 0. Kiểm tra văn bản trang bìa
+  bằng `pdftotext` xác nhận cả slide và report riêng có đủ hai bản ghi.
+- `make -C latex check` PASS / exit 0 sau khi tạo roster local.
+  Kiểm tra PDF công khai bằng `pdftotext` và `pdfinfo`, cùng danh sách
+  input `.fls`, xác nhận chỉ bản riêng đọc roster.
+- `git check-ignore -v latex/private/roster.local.tex latex/private/build/slides.pdf latex/private/build/report.pdf`
+  xác nhận cả roster và PDF riêng được bỏ qua. Số liệu thực nghiệm SKIP trong phiên này.
+
+## Parallel engineering stage — 12/12/2026
+
+Session `codex-lead-20261212-095333-ict`, branch `feature/parallel-kmeans`,
+base `0a26571`; existing HUST/roster edits preserved. Scope amended by explicit
+user instruction; all new kernels are AI implementation with student review pending.
+Detailed contract and timer limitations: [DESIGN](DESIGN.md).
+
+| Command / check | Actual outcome |
+|---|---|
+| `cmake -S . -B build-final -DCMAKE_BUILD_TYPE=Release -DPython3_EXECUTABLE="$PWD/.venv/bin/python"`; `cmake --build build-final --parallel 2`; `ctest --test-dir build-final --output-on-failure` | PASS / 0, 3/3 CTest; 702 oracle comparisons (including Iris), 30 raw storage combinations, fixed-iteration tests for all 13 variants |
+| `.venv/bin/python -m pytest -q tests/infra` | PASS / 0; latest count 37, including bounded-response, retry/resume, rejected-response rollback, legacy tail continuity and lossless readback |
+| Debug `build-asan` with `-fsanitize=address,undefined -fno-omit-frame-pointer`, CTest | PASS / 0, 3/3; logs `build/asan-final-gate.log` |
+| Release `build-avx2` with `-mavx2 -mfma`, CTest | PASS on this AVX2 host; default Release remains portable. AVX-512 SKIP: CPU lacks ISA |
+| `OMP_DYNAMIC=FALSE OMP_SCHEDULE=dynamic,3 OMP_PROC_BIND=close OMP_PLACES=cores taskset -c 0-7 .venv/bin/python tests/correctness/check_parallel.py build-final/kmeans` | PASS / 0; same command with `guided,2` and `spread` PASS / 0; these are correctness checks, not schedule performance evidence |
+| GCC `-fopt-info-vec-optimized` on `simd.cpp` | PASS / 0, reports 16-byte vectorization in portable build; report local `build/simd-vectorization.txt` |
+| TSan build and std_thread CLI pilot | **FAIL / 66 diagnostic**: warning around OpenMP reduction/stack reuse; independent `tests/infra/openmp_tsan_probe.cpp` also reports warning / 66. Full race validation **unverified**, no broad suppression or race-free claim |
+| `perf stat -e cycles,instructions,cache-misses -- true` | SKIP / 127: perf not installed; no sudo/install performed |
+| Resource observation | i5-1345U, 10 physical/12 logical, AVX2, L3 12MiB. Started ~6.2GiB available RAM/7.5GiB disk; later observation ~4.59GB available and ~723MB swap used. Shared host, not controlled official environment. Global Python lacked psutil (exit 1); corrected to `.venv/bin/python` (0). |
+| Synthetic pilot C via `prepare_parallel_screening.py`, runner with CPU mask 0–7, static/close/cores | PASS / 0, 78 configurations / 156 OK trials, one warmup + one measured trial; N=10K/100K/1M,D=32,K=8,P=1/4, max_iter=3. Final SSE agrees per dataset (rel_tol=1e-10). Binary predates final cache reuse/fixed-mode/capability extensions; no current-version speed claim |
+| `summarize.py --algorithm kmeans --run-id pilot-p01-p14-20261212-c --results-root build/parallel-pilots` | PASS rejection / 2: repetitions<5. Raw A/B remain interrupted exploratory runs; C also screening only because background download and one measured trial |
+| `git diff --check` | PASS / 0 at stage checks; no changes to `src/dot_product/`; no commit/push/merge/identity/sudo |
+
+Raw pilots, logs, source/representation files and sanitized hardware snapshots stay
+local. Review slices: `build/parallel-review/` (13 kernel slices plus common integration).
+They are coupled review slices: common registration references every implemented
+kernel, so the full set is required to build. They exclude prior LaTeX changes.
+No independent, buildable commit series is claimed; humans review/stage dependencies.
+
+Remaining: P12 evidence-based hybrid; controlled ablations; parallel-merge isolation;
+streaming/out-of-core; full storage timing; peak RSS/throughput instrumentation;
+SIFT large-scale tournament; >=5 valid repetitions; official sequential integration;
+clean-clone reproduction and student review. No new figures/observations or numeric
+results were inserted into official LaTeX.
+
+### Race diagnostic refinement
+
+After moving P13 trace/final assignment to explicit std::thread, the same TSan
+command on 10K,D32,K8,P4,max_iter3 exits **0**, empty stderr
+(`build/tsan-thread-final.*`). The earlier /66 warning came from the shared OpenMP
+trace/final helper. OpenMP race gate remains unverified; no blanket race-free claim.
+Final sanitizer/AVX2 delivery logs are `build/asan-delivery.log` and
+`build/avx2-delivery.log`. Download uses a four-request 1MiB sliding window now;
+all requests stay within the required source prefix, no sparse/unchecked payload is published.
+
+- P13-only full TSan test matrix: `.venv/bin/python tests/correctness/check_parallel.py
+  build-tsan/kmeans std_thread` PASS / 0: 54 oracle comparisons, 30 raw storage
+  combinations, fixed mode and invalid inputs. Log `build/tsan-std-thread-matrix.log`.
+
+### SIFT completion and prefix pilots
+
+- `python3 scripts/download_sift.py` PASS /0 after bounded resume; final size
+  1280000008, header [10000000,128], SHA-256 `3f92342f582ebe3aa50751be105791e11894c4caac5b9d3321999457c56b054d`.
+  `python3 scripts/download_sift.py --workers 1` idempotent recheck PASS /0.
+- `.venv/bin/python scripts/prepare_sift_screening.py` PASS /0, five logical views
+  share one file. `verify_data.py` on the five manifests PASS /0.
+- `benchmark.py --build-dir build-final --config build/sift-screening/config.json
+  --run-id pilot-sift100k-20261212-a --results-root build/parallel-pilots` with
+  static/close/cores, CPU mask 0–7: PASS /0, 26 configs/52 OK trials, all 13 methods,
+  P1/4, one update; SSE agrees (rel_tol=1e-10), no official ranking.
+- `convert_storage.py --source data/kmeans/public/sift-10m/points.u8bin --output
+  data/kmeans/generated/sift100k-u16-aosoa.raw --n 100000 --dtype u16 --layout aosoa`
+  PASS /0, 25,600,000 bytes, readback/hash. Local K8,P4,max_iter1 with raw u16/AoSoA
+  via mmap and memory both PASS /0, SSE agrees with uint8 SIFT-100K pilot.
+- `pilot_large_sift.py` first large raw records retained; original RSS fields superseded:
+  shell exec can preserve child rusage counters. Helper now forks a fresh worker and
+  asserts empty child counters before launching exactly one C++ child. Only `*-pilot-b.json`
+  RSS values may be used as pilot evidence. This is Linux ru_maxrss, not a sampled peak.
+- Background checksum/conversion work overlapped the first large pilot; all large runs
+  remain one-trial screening, uncontrolled cache/load, not official benchmark data.
+- Latest infra tests: 38 PASS, including an explicit gate that rejects any pilot study
+  from official summaries even when repetitions>=5.
+
+- Corrected large pilots PASS /0: SIFT10M/local compute 19600.660ms,
+  RSS 1364525056 bytes; SIFT5M/blocked compute 9400.717ms,
+  RSS 684711936 bytes. One update + final assignment, P4,D128,K8;
+  separate fresh-fork workers, no cold-cache or full-convergence claim. Different
+  workloads/methods, not a ranking. Commands/helper/raw IDs in latest HANDOFF.
+
+## K89-ROCKY — tái lập trên máy chủ, 13/12/2026
+
+Từ repository HUST, dưới tài khoản chủ project. Dùng snapshot migration + patch
+Rocky; `0a26571` đơn lẻ không có các file untracked. Giữ bản gốc, không chạy
+bootstrap lại. Không cần môi trường Python của Hermes. Không đụng đến project khác.
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install --no-cache-dir --only-binary=:all: -r requirements.txt
+.venv/bin/python -m pip check
+mkdir -p build-rocky/{logs,tmp,checkpoints}
+cmake -S . -B build-final -DCMAKE_BUILD_TYPE=Release
+cmake --build build-final --parallel 4
+ctest --test-dir build-final --output-on-failure
+PYTHONPATH=scripts .venv/bin/python -m pytest -q tests/infra
+bash scripts/rocky_build.sh
+bash scripts/rocky_build.sh portable
+```
+
+Ma trận dùng `-O3 -DNDEBUG -ffp-contract=off`, không fast-math. `final` là mặc
+định của GCC Rocky (x86-64-v3); `portable` dùng `-march=x86-64 -mtune=generic`.
+`scalar`: tắt tree/SLP vectorization và pragma SIMD. `avx2`: -mavx2 -mf16c,
+ưu tiên 256 bit. `avx512`: F/BW/VL, F16C, ưu tiên 512 bit. `native` dùng
+-march=native -mtune=native; `no-simd` chỉ bỏ pragma SIMD trên nền native.
+Đọc `compile_commands.json` và file gate từng build. Chỉ chạy các bản có ISA
+được host hỗ trợ. Cấu hình portable không chứng minh binary liên kết động chạy
+trên hệ điều hành khác. Không tạo lại build khi đang resume.
+
+### Runner tách Gateway
+
+Lệnh dưới đây tái lập cách chạy bằng service tạm thời. Chạy từ thư mục HUST,
+qua tài khoản quản trị đã được phép. Không chạy trực tiếp runner trong Gateway.
+Chỉ dùng tên unit và mã run an toàn. Dùng ID mới cho phép đo mới; ID cũ chỉ để
+resume với manifest giống hệt. Tạo thư mục log trước như trên.
+
+```bash
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+sudo -n systemd-run --unit=k89-replay-a --uid=minhon --gid=minhon \
+  --working-directory="$root" -p Type=exec -p MemoryMax=20G -p MemorySwapMax=0 \
+  -p RuntimeMaxSec=10800 -p TimeoutStopSec=15 -p TasksMax=128 \
+  -p NoNewPrivileges=yes -p PrivateNetwork=yes -p PrivateTmp=yes \
+  -p ProtectSystem=strict -p ProtectHome=read-only -p ReadWritePaths="$root" \
+  -p RestrictSUIDSGID=yes -p UMask=0027 --setenv=TMPDIR="$root/build-rocky/tmp" \
+  --setenv=OPENBLAS_NUM_THREADS=1 --setenv=OMP_DYNAMIC=FALSE \
+  --setenv=PYTHONDONTWRITEBYTECODE=1 \
+  /bin/bash -ec 'exec .venv/bin/python scripts/rocky_tournament.py rocky89-a >>build-rocky/logs/replay-a.out 2>>build-rocky/logs/replay-a.err'
+systemctl show k89-replay-a -p MainPID -p User -p ControlGroup -p MemoryMax -p MemorySwapMax
+```
+
+Với lượt bổ sung dùng unit khác, `scripts/rocky_extra.py rocky89-b` và log riêng sau
+khi A kết thúc. Đọc `progress.json` và `job-*.json` từng thư mục. Khi cần hủy,
+chủ máy đối chiếu unit/cgroup và dùng `sudo systemctl stop k89-replay-a.service`
+(chỉ unit benchmark tương ứng). Không dừng Gateway. Timeout mỗi sample 120 giây.
+Để resume, chạy lại cùng script và run ID trong một unit mới. Không ghi đè số liệu.
+
+```bash
+export MPLCONFIGDIR="$PWD/build-rocky/mpl"
+.venv/bin/python scripts/rocky_report.py rocky89-a --charts
+.venv/bin/python scripts/rocky_report.py rocky89-b
+```
+
+Raw, manifest, telemetry, các file centers đầu vào và CSV/PNG nằm trong
+`build-rocky/rocky89-{a,b}/`; sao lưu trước khi dọn build. `verified` chỉ được
+tạo từ run đầy đủ; `partial` là snapshot giữa chừng. Đồ thị không tự đi vào LaTeX.
+Dữ liệu pilot cũ trên laptop không được suy diễn hoặc điền lại. CLI `--format raw`
+yêu cầu `--centers-format f64le` hoặc CSV tương ứng. So sánh với TV2 vẫn PENDING.

@@ -1,10 +1,15 @@
 \usepackage{fontspec}
-\setmainfont{Noto Serif}
-\setsansfont{Noto Sans}
+\IfFontExistsTF{Noto Serif}{\setmainfont{Noto Serif}}{\setmainfont{Liberation Serif}}
+% Prefer static faces: old XeTeX cannot embed the Rocky variable Noto Sans.
+\IfFontExistsTF{Liberation Sans}{\setsansfont{Liberation Sans}}{\setsansfont{Noto Sans}}
 \usepackage{amsmath}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \newcommand{\GroupTitle}{Tích vô hướng và K-means song song}
-\newcommand{\GroupDate}{28/12/2026}
+\newcommand{\GroupDate}{26/12/2026}
+\newcommand{\GroupMembers}{Nhóm 89 · TV1 và TV2}
+\ifdefined\GroupPrivateRoster
+  \input{private/roster.local.tex}
+\fi
 \newcommand{\ResultsFor}[2]{%
   \InputIfFileExists{generated/#1/#2.tex}{}{Chưa có số liệu thực nghiệm.}}

@@ -1,0 +1,48 @@
+{
+  "dataset_id": "km-medium",
+  "algorithm": "kmeans",
+  "N": 100000,
+  "D": 32,
+  "K_reference": 8,
+  "seed": 42,
+  "distribution": "balanced",
+  "group": "standard",
+  "fixture": false,
+  "schema_version": 1,
+  "generator_version": 1,
+  "numpy_version": "2.5.5",
+  "rng": "PCG64",
+  "source": "Group 89 synthetic generator",
+  "license": "MIT",
+  "preprocessing": "none",
+  "distribution_parameters": {
+    "center_std": 4.0,
+    "noise_std": 1.0,
+    "majority_fraction": null
+  },
+  "inputs": {
+    "points": {
+      "file": "points.f64le",
+      "shape": [
+        100000,
+        32
+      ],
+      "dtype": "<f8",
+      "format": "f64le",
+      "bytes": 25600000,
+      "sha256": "1a2e2b4119158cc577ce9cd323c7efb1aed99d2a26fa8b7ede6efac12c3c24c8"
+    }
+  },
+  "attachments": {
+    "labels": {
+      "file": "labels.csv",
+      "shape": [
+        100000,
+        1
+      ],
+      "dtype": "int64",
+      "bytes": 200006,
+      "sha256": "9e2d180d32703a8dfd753c7f442e84676a9e518347a6246f4cfb7808f89802e1"
+    }
+  }
+}

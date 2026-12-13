@@ -60,7 +60,7 @@ def build_environment(build, algorithm):
     if database.is_file():
         for row in load_json(database):
             source = Path(row["file"])
-            if algorithm and source.parent.name not in (algorithm, "common"):
+            if algorithm and not (source.is_relative_to(ROOT / "src" / algorithm) or source.parent.name == "common"):
                 continue
             entries.append({"source": str(source).replace(str(ROOT) + "/", ""),
                             "command": row["command"].replace(str(ROOT), "<repo>")})

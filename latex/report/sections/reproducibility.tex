@@ -1,9 +1,10 @@
-\section{Tái lập và đối chiếu}
-Hai bài dùng runtime theo từng phạm vi, median và độ phân tán. Hồ sơ mỗi
-lượt đo lưu môi trường, cấu hình, phiên bản Git và mã băm dữ liệu.
-Speedup và hiệu suất được tính theo baseline tuần tự cùng điều kiện.
-Nhãn của dữ liệu Iris, Pendigits và Covertype được tách riêng.
-\section{Kiểm chứng và đóng góp}
-Các mục còn chờ gồm mã core, kiểm tra sai số, race condition, deadlock,
-rò rỉ tài nguyên và duyệt chéo. Hồ sơ đóng góp và khai báo AI được duy trì
-trong kho mã. Phần kết luận sẽ bổ sung từ lượt đo đã được nhóm kiểm chứng.
+\section{Tái lập và giới hạn}
+Bản thảo dựa trên dữ liệu đã kiểm tra ở checkpoint 04. Xem
+\texttt{docs/PERFORMANCE\_ANALYSIS.md}, bản ghi từng lượt và SHA-256 của dữ liệu,
+tâm đầu và binary. Giá trị seed 89 trên CLI không thay thế file tâm cố định.
+Nhóm đã đối chiếu kết quả nhỏ bằng oracle độc lập. Chưa thấy sai lệch nhãn
+trong phép thử tái lập theo ba lịch trên fixture SIFT. Archer với Clang và libomp
+không báo lỗi trong bộ kiểm tra đã chạy; đây không phải bằng chứng tuyệt đối
+cho mọi lịch hay cho binary GCC. Kernel tuần tự, Dot Product và khởi tạo chính thức
+thuộc TV2. Tăng tốc và hiệu suất so với tuần tự chưa có. Phần song song, công cụ
+và tổng hợp có AI hỗ trợ theo phạm vi TV1 giao; chưa xác nhận duyệt cuối kỳ.

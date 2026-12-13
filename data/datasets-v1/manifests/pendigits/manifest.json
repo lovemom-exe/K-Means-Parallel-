@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "dataset_id": "pendigits",
+  "algorithm": "kmeans",
+  "N": 10992,
+  "D": 16,
+  "K_reference": 10,
+  "seed": null,
+  "uci_id": 81,
+  "citation_doi": "10.24432/C5MG6K",
+  "license": "CC-BY-4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://archive.ics.uci.edu/dataset/81/pen+based+recognition+of+handwritten+digits",
+  "source_file": "https://archive.ics.uci.edu/static/public/81/data.csv",
+  "metadata_url": "https://archive.ics.uci.edu/api/dataset?id=81",
+  "feature_names": [
+    "Attribute1",
+    "Attribute2",
+    "Attribute3",
+    "Attribute4",
+    "Attribute5",
+    "Attribute6",
+    "Attribute7",
+    "Attribute8",
+    "Attribute9",
+    "Attribute10",
+    "Attribute11",
+    "Attribute12",
+    "Attribute13",
+    "Attribute14",
+    "Attribute15",
+    "Attribute16"
+  ],
+  "label_name": "Class",
+  "numpy_version": "2.5.5",
+  "pandas_version": "3.1.2",
+  "preprocessing": "select UCI Feature columns, cast to float64",
+  "inputs": {
+    "points": {
+      "file": "points.f64le",
+      "shape": [
+        10992,
+        16
+      ],
+      "dtype": "<f8",
+      "format": "f64le",
+      "bytes": 1406976,
+      "sha256": "12e5c745f43d6541ecf86968aa33119853cebd7f7a11cb89b236c38fddfd08e9"
+    }
+  },
+  "attachments": {
+    "raw": {
+      "file": "uci-data.csv",
+      "bytes": 539812,
+      "sha256": "3a3043879657816e18af4bc0822cb89aff03b30988511590e2c05454ce092656"
+    },
+    "labels": {
+      "file": "labels.csv",
+      "bytes": 21990,
+      "sha256": "84569ed276235fd6582662422f372b45b99f25b74c796e705dda3637fdbd0b08",
+      "dtype": "int64",
+      "shape": [
+        10992,
+        1
+      ]
+    }
+  }
+}

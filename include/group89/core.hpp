@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -18,11 +19,14 @@ struct DotOptions {
     int threads;
 };
 
+struct PointStorage;
+
 struct KMeansInput {
     std::size_t n;
     std::size_t d;
     std::vector<double> points;
     std::vector<double> initial_centers;  // Empty means use the selected initializer.
+    std::shared_ptr<PointStorage> storage{}; // Optional read-only uint8 row-major view.
 };
 
 struct KMeansOptions {
@@ -34,6 +38,7 @@ struct KMeansOptions {
     int max_iter;
     double tol;
     bool emit_solution;
+    bool fixed_iterations = false;
 };
 
 struct KMeansTiming {
@@ -43,6 +48,7 @@ struct KMeansTiming {
     double merge_update_ms;
     double iteration_wall_ms;
     double compute_ms;
+    double final_assignment_ms = 0;
 };
 
 struct DotResult {

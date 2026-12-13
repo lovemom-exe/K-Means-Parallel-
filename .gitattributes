@@ -1,0 +1,7 @@
+# SHA-256 pins exact upstream and measurement bytes, including UCI Iris CRLF.
+data/datasets-v1/** -text
+data/datasets-v1/small/iris/uci-data.csv whitespace=cr-at-eol
+data/*/samples/** -text
+results/kmeans/verified/** -text
+*.f64le binary
+*.png binary

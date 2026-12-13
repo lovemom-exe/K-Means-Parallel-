@@ -1,0 +1,48 @@
+{
+  "dataset_id": "km-imbalanced",
+  "algorithm": "kmeans",
+  "N": 100000,
+  "D": 32,
+  "K_reference": 8,
+  "seed": 42,
+  "distribution": "imbalanced",
+  "group": "sweeps",
+  "fixture": false,
+  "schema_version": 1,
+  "generator_version": 1,
+  "numpy_version": "2.5.5",
+  "rng": "PCG64",
+  "source": "Group 89 synthetic generator",
+  "license": "MIT",
+  "preprocessing": "none",
+  "distribution_parameters": {
+    "center_std": 4.0,
+    "noise_std": 1.0,
+    "majority_fraction": 0.8
+  },
+  "inputs": {
+    "points": {
+      "file": "points.f64le",
+      "shape": [
+        100000,
+        32
+      ],
+      "dtype": "<f8",
+      "format": "f64le",
+      "bytes": 25600000,
+      "sha256": "6e16c843648c4f54e0d7ed623becc381e94b497089fab8be1226ca8a5d6037f9"
+    }
+  },
+  "attachments": {
+    "labels": {
+      "file": "labels.csv",
+      "shape": [
+        100000,
+        1
+      ],
+      "dtype": "int64",
+      "bytes": 200006,
+      "sha256": "7e460fdb02dd940faf4df67eb3aa0a90fd3388ebd6239b2662fe205985f2ad23"
+    }
+  }
+}

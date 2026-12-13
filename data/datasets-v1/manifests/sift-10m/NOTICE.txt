@@ -1,0 +1,3 @@
+BIGANN — Big ANN Benchmarks, NeurIPS 2021. https://big-ann-benchmarks.com/neurips21.html
+CC0 https://creativecommons.org/publicdomain/zero/1.0/
+First 10M uint8 rows of the base file. Row-count header rewritten to 10000000. See manifest for source and prefix hash.

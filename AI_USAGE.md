@@ -102,6 +102,28 @@
 - Commit/issue liên quan: chưa commit, chưa có SHA cho phần hạ tầng; base `8aace17750cb`.
 - Trạng thái: VERIFIED cho infra đã kiểm thử bởi Codex; TV1/TV2 review pending, correctness và benchmark thật SKIP.
 
+### AI-20261207-001 — Chuyển khung thuyết trình sang theme HUST
+
+- Thời gian: 07/12/2026, bắt đầu khoảng 13:58 ICT.
+- Session: `codex-tv1-20261207-135819-ict`. Người sử dụng: TV1.
+- Công cụ/mô hình: Codex (GPT-6; biến thể cụ thể chưa xác định), shell, XeLaTeX/latexmk và công cụ kiểm tra PDF.
+- Yêu cầu: dùng theme HUST TV1 đã đưa vào latex và đổi nội dung mẫu thành khung thuyết trình nhóm 89.
+- Kết quả: tích hợp `Slide_HUST.tex`, chuyển các section vào theme, dựng 16 trang và giữ hai điểm nhận kết quả tự động.
+- Phần đã sử dụng/chỉnh sửa của nhóm: TV1 cung cấp bundle. Bản tích hợp ở working tree, chờ hai thành viên duyệt nội dung.
+- Kiểm chứng: `make -C latex check` exit 0 ở workspace và bản sao sạch, `pdfinfo` và `pdftotext` exit 0, so checksum style/PNG exit 0. Update từ dữ liệu thật SKIP. [RUNBOOK](docs/RUNBOOK.md)
+- Commit/issue: pending. Trạng thái: VERIFIED cho build/khung slide; human review pending.
+
+### AI-20261207-002 — Ghi danh sách thành viên nội bộ
+
+- Thời gian: 07/12/2026, bắt đầu khoảng 14:29 ICT.
+- Session: `codex-tv1-20261207-142937-ict`. Người sử dụng: TV1.
+- Công cụ/mô hình: Codex (GPT-6; biến thể cụ thể chưa xác định), shell, XeLaTeX/latexmk và công cụ kiểm tra PDF.
+- Yêu cầu: lưu danh sách TV1 và TV2 cho LaTeX và ghi sự việc ở các nhật ký cần duy trì.
+- Kết quả và phần đã dùng: duy trì một danh sách offline để xuất bìa slide/report riêng cho giảng viên. Log công khai dùng mã TV1/TV2.
+- Chỉnh sửa của nhóm: TV1 cung cấp thông tin; nhóm sẽ đối chiếu bìa trước khi nộp.
+- Kiểm chứng: build riêng và công khai exit 0; kiểm tra văn bản PDF, input LaTeX và Git ignore PASS. [RUNBOOK](docs/RUNBOOK.md)
+- Commit/issue: pending. Trạng thái: VERIFIED cho lưu offline và build; xác nhận nội dung cuối kỳ pending.
+
 ## Mẫu entry tiếp theo (điền theo phiên thực tế)
 
 ### AI-YYYYMMDD-NNN
@@ -120,3 +142,108 @@
 ## Tuyên bố
 
 Nhóm chịu trách nhiệm về tính đúng đắn, bản quyền, số liệu thực nghiệm và mọi nội dung đã nộp. Nhóm phải hiểu các dòng mã đã sử dụng, kiểm thử và rà soát race condition, deadlock, sai số, rò rỉ tài nguyên theo phạm vi áp dụng. Không sử dụng AI để tạo số liệu, biểu đồ, log hoặc trích dẫn giả; không che giấu việc sử dụng AI.
+
+### AI-20261212-001 — Explicit parallel implementation scope and first engineering stage
+
+- Time: 12/12/2026, start 09:53:33 ICT; session `codex-lead-20261212-095333-ict`.
+- User: lead member (TV1 public code); tool/model: Codex, GPT-6, precise variant unknown.
+- Prompt: authorize AI implementation only for lead-owned Parallel K-means;
+  audit, bounded SIFT10M, P01–P14, storage, correctness, tournament and honest disclosure.
+- Scope amendment: AGENTS and plan now permit parallel implementation; Dot Product,
+  sequential K-means and official initializers remain teammate-owned. Student
+  understanding, review, verification and final responsibility remain mandatory.
+- Actual output: P01–P11/P13/P14 prototypes, shared Lloyd dispatch/contract,
+  correctness oracle, bounded downloader, storage converter/views, pilot tools and docs.
+  Full hybrid/tournament/streaming remain pending. No official benchmark or fabricated result.
+- Used portion: working tree proposal; human acceptance/review and human modifications pending.
+- Evidence: [session log](docs/ai_logs/codex-lead-20261212-095333-ict.md), RUNBOOK/HANDOFF.
+  No manual programming contribution is attributed to the student for Codex code.
+- Commit/issue: pending; no commit/push/merge/identity/system change.
+
+- Follow-up in this session: lead requested durable handoff for coordinating later
+  coding agents. Added live checkpoint, task/path routing proposals and the standing
+  checkpoint rule in AGENTS; proposals are not recorded as actual agent claims.
+
+- Later actual evidence: SIFT10M/header/checksum + five logical views verified;
+  SIFT-100K pilot 26 configs/52 OK trials and real u16 AoSoA mmap/memory SSE equivalence.
+  P13-only TSan matrix PASS (54 oracle, 30 storage combinations, fixed mode).
+  Infra suite grew to 38 PASS. Large-pilot RSS counter inheritance was detected;
+  old raw retained/superseded and helper corrected with fresh-fork isolation before rerun.
+
+### AI-20261212-002 — Readiness / review map and server portability clarification
+
+- Time: 2026-12-12T10:28:09+07:00; session `codex-lead-20261212-102737-ict`; user: lead member (TV1 public code).
+- Tool/model: Codex, GPT-6; precise deployed variant unknown.
+- Prompt summary: which datasets/storage types have actually run, whether coding is
+  complete, source locations for review, and whether a 32GB mini-PC can run the work.
+- Output: inspected current code, Git state and saved pilot/conversion evidence;
+  clarified small correctness vs actual SIFT runs, unfinished scope, review order,
+  payload-size estimates and portable rebuild/transfer boundaries in HANDOFF/chat.
+- Accepted portion: documentation/status clarification only; human code review pending.
+- Human changes: none recorded. Verification: read-only shell/JSON inspection exit 0;
+  no tests rerun or server run, because no executable code changed and server unavailable.
+- New benchmark/server validation: SKIP; no server CPU/OS/affinity measured.
+- Commit/issue: pending; no commit/push/merge, no algorithm or existing data changes.
+
+### AI-20261213-001 · TV1 · hermes-tv1-20261213-2114
+
+- 13/12/2026 21:14–21:29 ICT (execution; documentation follows). Hermes Desktop,
+  `gpt-6.3-astra-900k`, `openai-codex`. Local execution as project owner. No external coding worker.
+- Prompt summary: preserve the laptop workspace, audit and complete parallel Lloyd P01–P14,
+  streaming, storage, correctness and a controlled CPU tournament. Do not implement
+  TV2 algorithms, invent measurements, publish commits or change LaTeX before review.
+- AI output: reviewed 13 kernels, implemented P12 and block reader, fixed raw option
+  validation and local team count, extended oracle, CMake and scripts/rocky_*, generated
+  measured tables/chart and reproducibility notes. Alternative rejected: clone alone or
+  replay laptop numbers. Development RED tests: missing hybrid, stream, ignored backend,
+  protocol/report modules. No fake result inserted. Early 6-method screen was not ranked.
+- Verification (rc=0 except noted): `bash scripts/rocky_build.sh`, portable branch,
+  `ctest --test-dir build-final --output-on-failure`, `PYTHONPATH=scripts .venv/bin/python -m pytest -q tests/infra`,
+  `tests/correctness/check_parallel.py` with instrumented binaries via Python, tournament
+  and report scripts per RUNBOOK. System TSan initially could not link (rc=1); project-local
+  verified runtimes enabled ASan, UBSan, P13 TSan. OpenMP diagnostic false-positive risk
+  (probe rc=66): SKIP. See ROCKY_RESULTS for limits and run IDs in WORKLOG.
+- AI-generated changes applied to local working tree for review. Human acceptance,
+  manual edits, independent reviewer, final commit/issue and submission: PENDING.
+
+### AI-20261213-002 · TV1 · hermes-tv1-20261213-K
+
+13/12/2026 23:10–23:29 ICT checkpoint; Hermes Desktop, openai-codex,
+`gpt-6.3-astra-900k` as displayed. Prompt summary: conditionally accept P12,
+verify A/B independently, continue bounded CPU convergence, strong scaling,
+profiling, representations, correctness and four Vietnamese study notes. Do not
+publish or replace TV2. Hermes alone used local owner-scoped services, CMake/GCC,
+Python, perf and project-local signed LLVM RPMs. No worker API or Git publication.
+Changes: P12 experimental switches, scripts/phase_k*, tests/infra/test_{phase_k,k_*},
+four docs and task logs. Applied to local dirty tree for review. Verification rc=0:
+`.venv/bin/python scripts/phase_k_audit.py`, `PYTHONPATH=scripts .venv/bin/python -m pytest -q tests/infra`,
+Archer probe + 3 schedules, `scripts/phase_k_repro.py check`, controls and jobs per
+WORKLOG. First tests intentionally failed before implementation. Corrected report
+N/repetition naming conflict. Retained unconverged 300-iteration pilot, did not
+interpret previous P16 result as causal. SIFT10M scaling and later groups unfinished
+at this entry. TV1 changes/reviewer/acceptance, independent review and commit: pending.
+
+### AI-20261213-003 · TV1 · hermes-tv1-20261213-K · 23:29–23:45 ICT
+Same Hermes Desktop model as entry 002. Scope: present verified data, check P8
+sensitivity and update reviewer material. Added phase_k_plots.py and phase_k_repeat.py,
+tests and phase-k.png. RED then targeted pytest PASS; scale, repeat, convergence
+comparators and K-grid completed rc=0 (WORKLOG checkpoint 02). Preserved original
+P05 sample, disclosed concurrent post-processing, did not replace medians. Later
+groups still in progress. TV1 acceptance and any commit/issue remain pending.
+
+### AI-20261214-001 · TV1 · hermes-tv1-20261214-K03 · 01:26–01:38 ICT (Rocky)
+
+Hermes Desktop, gpt-6.3-astra-900k / openai-codex. Prompt: continue conditional
+Phase K, prioritize independent checks, convergence, scaling, storage and defense
+notes, preserve unfinished data and TV2 scope. Resumed an existing service rather
+than launching a second tournament. New scripts/phase_k_verify.py and regression
+tests, four Vietnamese teaching notes extended and measured evidence ZIP. RED:
+missing module then missing emit_review; GREEN 55 infra tests, independent A/B
+replay, 107-cell K verification, digest-checked packaging all rc=0. No acceptance
+of incomplete million or silhouette results. Logs in build-k89/logs/ck03-*.
+Applied locally for review only. No human edits, authorship approval, independent
+student review, final choice or commit inferred. All pending.
+
+### AI-20261214-002 · TV1 · hermes-tv1-20261214-share · 02:04–02:48 ICT
+
+Hermes Desktop / gpt-6.3-astra-900k / openai-codex. TV1 requested K04 completion, common dataset delivery with verified licenses/checksums, LaTeX update and gated GitHub integration. AI checked the existing jobs without rerunning them; added release packaging, resume/retry, fixed-center replay, sanitized evidence export and documentation. Kept the supplied theme private and built a public fallback. Initial tests failed before each feature. Corrected the XeLaTeX variable font issue by using a static Liberation font. Verification: `scripts/export_evidence.py`, pytest, CTest, downloader checksums, CLI dry runs, XeLaTeX and visual checks as in WORKLOG; test commands passed except explicitly unimplemented TV2 paths and host-only skips. Auth and protected-file gates not passed. No fabricated baseline, no publication claimed. Independent review requested. Human acceptance, changes, attribution review and commits pending.
