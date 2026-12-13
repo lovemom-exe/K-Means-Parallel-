@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "dataset_id": "iris",
+  "algorithm": "kmeans",
+  "N": 150,
+  "D": 4,
+  "K_reference": 3,
+  "seed": null,
+  "uci_id": 53,
+  "citation_doi": "10.24432/C56C76",
+  "license": "CC-BY-4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://archive.ics.uci.edu/dataset/53/iris",
+  "source_file": "https://archive.ics.uci.edu/static/public/53/data.csv",
+  "metadata_url": "https://archive.ics.uci.edu/api/dataset?id=53",
+  "feature_names": [
+    "sepal length",
+    "sepal width",
+    "petal length",
+    "petal width"
+  ],
+  "label_name": "class",
+  "numpy_version": "2.5.5",
+  "pandas_version": "3.1.2",
+  "preprocessing": "select UCI Feature columns, cast to float64",
+  "inputs": {
+    "points": {
+      "file": "points.f64le",
+      "shape": [
+        150,
+        4
+      ],
+      "dtype": "<f8",
+      "format": "f64le",
+      "bytes": 4800,
+      "sha256": "58280bb559506628655ae68c493688079f736a0f3142f8b526ee3983cae22030"
+    }
+  },
+  "attachments": {
+    "raw": {
+      "file": "uci-data.csv",
+      "bytes": 4615,
+      "sha256": "daaeb5e3e889d07fbdd44544f5a39fe2372a07172e25899d577be0ad74df9e65"
+    },
+    "labels": {
+      "file": "labels.csv",
+      "bytes": 2156,
+      "sha256": "5c6140ed9388f4233383c973cb7e8171d47725b8ef9ef37b6c08a91016463210",
+      "dtype": "str",
+      "shape": [
+        150,
+        1
+      ]
+    }
+  }
+}

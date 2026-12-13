@@ -1,15 +1,61 @@
-\section{A2. K-means}
-Mục tiêu là giảm tổng bình phương khoảng cách từ điểm tới tâm cụm được gán.
-Thiết kế Lloyd dự kiến quét $N$ điểm và $K$ tâm cho bước gán cụm,
-với chi phí dự kiến $O(NKD)$ mỗi vòng.
-\subsection{Thiết kế PCAM dự kiến}
-Phân hoạch theo điểm (Partitioning). Các luồng đọc tâm chung; kết quả cộng
-dồn cần đồng bộ trước lần gán tiếp theo (Communication). Gom các điểm theo
-chunk và đánh giá chi phí bộ nhớ của vùng cộng dồn cục bộ (Agglomeration).
-Ánh xạ các chunk lên nhóm luồng OpenMP và kiểm tra cân bằng tải (Mapping).
-\subsection{Kiểm tra tính đúng}
-Nhóm sẽ quyết định tie-breaking, cụm rỗng, dung sai và thời điểm tính
-SSE cuối. Các đối chứng sẽ cùng dữ liệu và tâm ban đầu; kiểm tra SSE và
-tâm cụm với phép hoán vị nhãn.
-\subsection{Thực nghiệm E1–E6}
-\ResultsFor{kmeans}{report}
+\section{A2. K-means song song}
+Với điểm $x_i$, nhãn $z_i$ và tâm $\mu_c$, mục tiêu là giảm
+$\mathrm{SSE}=\sum_i\lVert x_i-\mu_{z_i}\rVert_2^2$. Trong mỗi vòng Lloyd,
+nhãn được tính theo tâm cũ; khi hòa chọn chỉ số nhỏ hơn. Cụm rỗng giữ tâm trước.
+Tâm mới là trung bình các điểm thuộc cụm. Dừng khi độ dịch Euclid lớn nhất
+không vượt $10^{-4}$ hoặc sau 600 vòng đối với các lượt hội tụ Phase K.
+Gán lại nhãn với tâm cuối trước khi báo SSE. Không lấy nhãn đã biết làm đầu vào.
+
+\subsection{Phân hoạch, đồng bộ và bộ nhớ}
+Có 14 đường thực thi. P03 bảo vệ từng phép cộng bằng atomic. P05 tách gán nhãn
+và cộng riêng theo luồng. P09 dùng bộ đệm có căn chỉnh. P12 kết hợp khối 128
+điểm, SIMD theo chiều và cộng vào tổng riêng ngay khi gán nhãn. Sau hàng rào,
+mỗi tâm được giao cho một luồng gộp. PCAM: phân hoạch theo $N$, đọc chung tâm,
+gom điểm thành khối và ánh xạ lên đội OpenMP. Chi phí gán mỗi vòng là
+$O(NKD)$; partial cần $O(PKD)$ phần tử. Không tạo ma trận khoảng cách $N\times K$.
+
+\subsection{Kết quả hội tụ của P12}
+Intel Core i9-11900H, 8 lõi vật lý, 16 luồng SMT, RAM 30 GiB; GCC 14.4.1,
+C++17, OpenMP, Release native, tắt co phép nhân cộng. Mỗi hàng dùng $P=K=8$,
+tám điểm đầu làm tâm cố định, một lượt làm nóng rồi năm lượt đo. Cả năm đều
+hội tụ ở số vòng ghi dưới đây. Thời gian tính gồm trace và gán cuối; thời gian
+tổng gồm cả đọc đầu vào, chưa gồm ghi JSON. Đơn vị: giây.
+
+\begin{center}\small
+\begin{tabular}{lrrrr}\toprule
+Dữ liệu & Vòng & Trung vị tính & IQR & Trung vị tổng \\ \midrule
+Synthetic 100K, 32 chiều & 188 & 0,474 & 0,073 & 0,483 \\
+Synthetic 1M, 32 chiều & 286 & 7,584 & 0,039 & 7,665 \\
+SIFT100K, 128 chiều & 171 & 1,910 & 0,125 & 1,910 \\
+SIFT1M, 128 chiều & 497 & 57,097 & 0,740 & 57,097 \\
+SIFT5M, 128 chiều & 368 & 210,945 & 1,775 & 210,945 \\
+SIFT10M, 128 chiều & 377 & 431,964 & 1,449 & 431,964 \\ \bottomrule
+\end{tabular}\end{center}
+SIFT10M: khoảng 430,128--433,566 giây, SSE cuối xấp xỉ $1{,}097\times10^{12}$.
+Đây không phải thời gian của một cập nhật. Không suy ra P12 thắng mọi phương pháp
+khi chưa đối chiếu hội tụ đầy đủ trên cùng tập.
+
+\subsection{Thay đổi số luồng và từng kỹ thuật}
+Ở phép đo riêng chỉ một cập nhật và gán cuối trên SIFT10M, P12 giảm từ
+9,638 giây ở một luồng xuống 1,656 giây ở 16 luồng (tăng tốc nội bộ 5,818 lần,
+hiệu suất nội bộ 36,36\%). Kết quả P16 chậm hơn P8 trên SIFT100K ở một lượt trước
+không lặp lại khi xáo trộn thứ tự và cố định CPU. Không quy nguyên nhân cho riêng SMT.
+Trên SIFT100K, bốn cập nhật và gán cuối, bỏ chỉ thị SIMD làm trung vị tăng
+58,672 lên 107,836 ms. Tile 32 đạt 57,908 ms, chênh lệch nhỏ so với IQR.
+Trên SIFT10M, u8 AoS mmap có thời gian tổng thấp nhất trong năm kiểu lưu đã đo;
+kiểm tra hữu hạn và đường giải mã cũng khác nhau. Chưa suy ra tác động thuần của độ rộng kiểu.
+
+\subsection{Đối chứng hội tụ và lựa chọn số cụm}
+Ở $P=8$, $K=8$, mỗi phương pháp có năm lượt hội tụ sau một lượt làm nóng.
+Các giá trị là trung vị thời gian tính, đơn vị giây. Nhóm P12 và nhóm đối chứng
+chạy ở thời điểm khác nhau; máy không cách ly toàn bộ tác vụ nền.
+\begin{center}\small
+\begin{tabular}{lrrrrr}\toprule
+Tập dữ liệu & P03 & P05 & P09 & P10 & P12 \\ \midrule
+Synthetic 1M & 61,203 & 23,629 & 21,844 & 17,558 & 7,584 \\
+SIFT1M & 297,343 & 158,543 & 154,265 & 237,733 & 57,097 \\ \bottomrule
+\end{tabular}\end{center}
+Với SIFT100K và cùng 2.048 chỉ số mẫu (seed 89), Silhouette ứng với
+$K=4,8,16,32,64$ lần lượt là 0,05938; 0,05275; 0,04679; 0,04018; 0,02971.
+Mặc dù SSE giảm, không thể kết luận $K=8$ tối ưu. Đây chỉ là khảo sát trên một
+mẫu con và một quy tắc chọn tâm đầu. P12 là ứng viên để hai thành viên duyệt.

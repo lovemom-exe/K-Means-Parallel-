@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "dataset_id": "sift-10m-view",
+  "algorithm": "kmeans",
+  "N": 10000000,
+  "D": 128,
+  "K_reference": 8,
+  "fixture": false,
+  "distribution": "SIFT-prefix",
+  "seed": null,
+  "source": "https://dl.fbaipublicfiles.com/billion-scale-ann-benchmarks/bigann/base.1B.u8bin",
+  "license": "CC0",
+  "inputs": {
+    "points": {
+      "file": "points.u8bin",
+      "shape": [
+        10000000,
+        128
+      ],
+      "dtype": "|u1",
+      "format": "u8bin",
+      "bytes": 1280000008,
+      "sha256": "3f92342f582ebe3aa50751be105791e11894c4caac5b9d3321999457c56b054d"
+    }
+  }
+}

@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 import sys
+import struct
 
 import numpy as np
 
@@ -77,14 +78,23 @@ def verify_manifest(path, *, scan_arrays=False):
         entry = manifest["inputs"][key]
         file = path.parent / entry["file"]
         encoding = entry["format"]
-        if (file.name != entry["file"] or encoding not in ("csv", "f64le") or
-                entry["shape"] != shape or entry["dtype"] != "<f8"):
+        if (file.name != entry["file"] or encoding not in ("csv", "f64le", "u8bin") or
+                entry["shape"] != shape or entry["dtype"] != ("|u1" if encoding == "u8bin" else "<f8")):
             raise ValueError(f"invalid array metadata: {file.name}")
         if encoding == "f64le" and entry["bytes"] != shape[0] * shape[1] * DTYPE.itemsize:
             raise ValueError(f"invalid binary size in metadata: {file.name}")
+        if encoding == "u8bin":
+            with file.open("rb") as stream:
+                header = stream.read(8)
+            if len(header) != 8:
+                raise ValueError("missing u8bin header")
+            rows, dims = struct.unpack("<II", header)
+            if rows < shape[0] or dims != shape[1] or entry["bytes"] != 8+rows*dims:
+                raise ValueError("u8bin header/view mismatch")
         if scan_arrays:
             values = (np.loadtxt(file, dtype=DTYPE, delimiter=",", ndmin=2)
                       if encoding == "csv"
+                      else np.memmap(file, dtype="u1", mode="r", offset=8, shape=tuple(shape)) if encoding == "u8bin"
                       else np.memmap(file, dtype=DTYPE, mode="r", shape=tuple(shape)))
             if list(values.shape) != shape or not np.isfinite(values).all():
                 raise ValueError(f"invalid shape or values: {file.name}")

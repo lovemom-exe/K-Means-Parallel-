@@ -3,13 +3,25 @@
 - Học phần: Lập trình tính toán song song; chủ đề 6: K-means song song.
 - Repository: https://github.com/lovemom-exe/K-Means-Parallel-
 - Bắt đầu kế hoạch: 06/12/2026 (ICT, UTC+7).
-- Ngày thuyết trình: 28/12/2026. Đóng băng chức năng dự kiến 24/12; tổng duyệt 27/12.
+- Mốc TV1 chốt ngày 13/12: hoàn thành nội bộ 24/12/2026; bảo vệ 26/12/2026.
 - Nhóm: 2 sinh viên. Dùng mã TV1 và TV2 trong tài liệu giao agent; thông tin định danh đầy đủ giữ ở bản kế hoạch nội bộ, không gửi cho dịch vụ AI công cộng hoặc commit vào repo công khai.
 - Trạng thái: Phase A có hạ tầng và bằng chứng ở [RUNBOOK](docs/RUNBOOK.md);
   Phase B/C do TV1/TV2 thực hiện. Phần dưới giữ kế hoạch gốc và lịch dự kiến.
 - Repo đã kiểm tra qua GitHub ngày 06/12/2026: public, default branch `main`, chỉ có `LICENSE`, initial commit `8aace17750cbd0d0933c6055a6e245ad21805d7d` ngày 27/10/2026. Phải kiểm tra lại hiện trạng local/remote trước khi sửa; ngày bắt đầu đồ án chưa được xác nhận nên không kết luận đã đáp ứng mốc tạo Git trong hai tuần đầu.
 
 ## 0. Chỉ thị bắt buộc cho agent
+
+### Amendment effective 12/12/2026 — explicit authorization
+
+The lead member authorizes Codex to implement Parallel K-means P01–P14,
+its storage, tests and benchmark tools on `feature/parallel-kmeans`.
+This supersedes the original prohibitions below **only for that scope**.
+Dot Product, sequential K-means and official initializers remain teammate-owned.
+Use fixed external initial centers until their integration. No replacement baseline.
+AI code must be disclosed; student review, understanding, verification and final
+responsibility remain mandatory. No autonomous commit/push/merge or sudo.
+Updated TV1 milestones: internal completion 24/12/2026; defense 26/12/2026.
+The original plan below is retained as history, subject to this amendment.
 
 **Vai trò: Infrastructure / Reproducibility / Documentation Assistant, không phải người thực hiện thuật toán.** Hai sinh viên tự viết code thuật toán, tự lựa chọn phương án tối ưu, đo, kiểm chứng, phân tích và bảo vệ. Agent hỗ trợ setup, tạo khung, sinh dữ liệu, tooling, gợi ý test, giải thích lỗi, phản biện phương án và soạn tài liệu dựa trên bằng chứng. Chỉ thực hiện Phase A (INFRA-00 đến INFRA-07) trong phiên đầu; kết thúc bằng handoff. Phase B/C chỉ thực hiện các tác vụ hỗ trợ khi sinh viên yêu cầu sau này.
 
@@ -210,7 +222,7 @@ Danh mục này chốt phạm vi INFRA-04 cho cả A1 (Dot Product) và A2 (K-me
 - Tối 06/12: ưu tiên scaffolding, venv, tải ba bộ public nếu có mạng, sinh fixture và Small/Medium cho cả hai; sinh Large nếu đủ RAM/disk và thời gian, XLarge on-demand. Dữ liệu lớn không commit. Ma trận KM-Large float64 chiếm 256 MB; KM-XLarge 1.28 GB; DP-Large 160 MB; DP-XLarge 1.6 GB, chưa tính bộ nhớ phụ. Không chạy benchmark chính thức khi core NOT_IMPLEMENTED. Kiểm tra shape/hash/seed/size bằng lệnh thật; ghi PASS/FAIL/SKIP và log AI.
 - Git: commit generator/download scripts, manifest không chứa đường dẫn cá nhân, config, fixture nhỏ được phép phân phối, README và .gitignore; không commit venv, build, cache, raw dataset lớn, MSSV hoặc secret. Ghi nguồn/copyright/license trong THIRD_PARTY.md. Nếu không tải được, ghi blocker và lệnh tái lập; không tự khai đã tải. Người dùng review và tự commit/push.
 
-## 6. Phase C — thực nghiệm và báo cáo, 19–28/12
+## 6. Phase C — thực nghiệm và báo cáo, 19–26/12
 
 ### 6.1 Ma trận thực nghiệm đề xuất (thông số dự kiến, chỉnh sau pilot)
 
@@ -270,9 +282,9 @@ Beamer 16:9, tiếng Việt, 12–16 slide dự kiến (chưa biết thời lư�
 | 17–18/12 | Hai sinh viên | Correctness gate, pilot, chọn cấu hình, chốt mã đo |
 | 19–22/12 | Hai sinh viên; agent hỗ trợ tooling | Benchmark E0–E6, >=5 valid reps/config, raw/env/summary/figures |
 | 23–24/12 | Hai sinh viên | Phân tích, slide/report cập nhật, freeze chức năng 24/12 |
-| 25–26/12 | Hai sinh viên | Reproduce clean checkout, kiểm tra AI_USAGE, contributions, source/license, sửa lỗi thiết yếu |
-| 27/12 | Hai sinh viên | Tổng duyệt, PDF offline có roster, chuẩn bị demo và bản dự phòng |
-| 28/12 | Hai sinh viên | Thuyết trình; mang bản PDF và kết quả đã kiểm chứng |
+| Trước 24/12 | Hai sinh viên | Reproduce clean checkout, kiểm tra AI_USAGE, contributions, source/license, sửa lỗi thiết yếu |
+| 25/12 (đề xuất) | Hai sinh viên | Tổng duyệt, PDF offline có roster, chuẩn bị demo và bản dự phòng |
+| 26/12 | Hai sinh viên | Thuyết trình; mang bản PDF và kết quả đã kiểm chứng |
 
 Nếu trễ: bỏ V1, SIMD/MPI/dashboard trước; giảm số tổ hợp dư thừa nhưng vẫn đủ >=3 N, >=5 reps/config và tất cả chiều khảo sát bắt buộc; không hy sinh correctness, raw logs, PCAM, Dot Product, R01–R12. Ưu tiên code đúng hơn thêm tính năng. Timeline là kế hoạch, không phải deadline khác do thầy công bố.
 

@@ -1,0 +1,45 @@
+{
+  "dataset_id": "dp-small",
+  "algorithm": "dot_product",
+  "N": 10000,
+  "seed": 42,
+  "distribution": "uniform",
+  "group": "standard",
+  "fixture": false,
+  "schema_version": 1,
+  "generator_version": 1,
+  "numpy_version": "2.5.5",
+  "rng": "PCG64",
+  "source": "Group 89 synthetic generator",
+  "license": "MIT",
+  "preprocessing": "none",
+  "distribution_parameters": {
+    "low": -1,
+    "high": 1
+  },
+  "inputs": {
+    "left": {
+      "file": "left.f64le",
+      "shape": [
+        10000,
+        1
+      ],
+      "dtype": "<f8",
+      "format": "f64le",
+      "bytes": 80000,
+      "sha256": "165f3c83044929116e2fcf18798caaddbb52fd8f4bfcc82437b6c8b5d6c42d93"
+    },
+    "right": {
+      "file": "right.f64le",
+      "shape": [
+        10000,
+        1
+      ],
+      "dtype": "<f8",
+      "format": "f64le",
+      "bytes": 80000,
+      "sha256": "b64200d1d72bf4b6873cb7000f5b28b642afde35280456cc75511e900494b92b"
+    }
+  },
+  "attachments": {}
+}

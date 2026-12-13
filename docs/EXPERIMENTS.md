@@ -48,3 +48,74 @@ Các bước và ví dụ thật nằm trong [README](../README.md).
 - `update_latex.py` dùng pin tường minh, đối chiếu summary/figure và SHA đo sạch,
   nhận văn bản người duyệt theo [mẫu ghi chú](../results/README.md). Fixture và run thiếu
   core bị từ chối. Chưa có run thật trong Phase A; cả hai PDF hiển thị pending.
+
+## Parallel tournament status — 12/12/2026
+
+Current work is Round 0 correctness and exploratory pilot, not a completed tournament.
+`prepare_parallel_screening.py` creates a pilot configuration (three synthetic sizes,
+D=32,K=8,P=1/4,max_iter=3,tol=0, one warmup/one measured trial, seed 89 order).
+The iteration cap permits early convergence; it is **not** a forced fixed-iteration mode.
+Runner accepts repetitions<5 only with explicit `study_mode=pilot_*`; summarizer and
+publication gate still reject insufficient repetitions. Preserve failed/interrupted raw.
+Pilot A/B interrupted and unsuitable for ranking (overlap/affinity changes); C uses a
+fixed CPU mask 0–7 and tests/builds mask 8–11. Background dataset download means C
+also remains screening evidence, not official timing. Initial centers are fixed first-K
+points per dataset and their hash is included in the plan.
+
+Summaries now expose `internal_speedup` and `internal_efficiency_pct` from the same
+variant's P=1 result; official `speedup` remains null without a matched `seq` result.
+No claim that sklearn or a parallel 1-thread result is the official baseline.
+Full Round 1–6, warmup+>=5 valid reps, schedule/chunk/affinity sweeps, full convergence,
+storage timing, perf counters, peak-RSS measurement and hybrid ablations are pending.
+Large SIFT attempts require pilot-derived timeout and the memory/disk guards.
+No new data/observations have been inserted into official LaTeX.
+
+Latest extension (after pilot C): fixed_iterations can be supplied explicitly in a
+sweep; it is part of configuration/baseline identity and passed to the CLI. SIFT
+pilot preparation is `scripts/prepare_sift_screening.py`, to run only after checksum
+completion. No forced-iteration performance results are claimed from older pilot C.
+
+Publication safeguard: any `study_mode=pilot_*` run is explicitly rejected by
+summarize/read_summary even if it happens to contain >=5 repetitions. Pilot and
+formal results cannot be mixed by increasing the repetition count alone.
+
+## Rocky 13/12/2026 · protocol K89 (A2 only)
+
+Use `scripts/rocky_tournament.py` and `scripts/rocky_extra.py` from the HUST root.
+The dataset and runner/build provenance live in `build-rocky/<run>/manifest.json`,
+case inputs and fixed center hashes in `<index>-<round>/done.json`. Each job has
+an ID, PID, cgroup, timestamps and exit status; child `<job>-<i>.json` accompanies
+stdout and stderr. Preserve failed attempts. Only a complete `done.json` skips a
+configuration on resume. A failed or interrupted configuration is rerun from warmup.
+A single advisory lock serializes runner processes. No cost or API calls in the runner.
+
+- One warmup excluded; 2 measured runs for pilot-only cells; 5 valid runs for
+  official cells. No implicit substitution of pilots. Inclusive quartiles, IQR=Q3−Q1.
+  Compare median compute (incl. initialization, trace and final assignment, excluding
+  input load) and total (load included; neither includes process startup/output).
+  Throughput = N / compute seconds per invocation, not points per individual update.
+- K=8 unless a shape sweep overrides it. Same first K points serialized as f64le for
+  every compared pair. The CLI `--init random` is a required placeholder, not the
+  source of the initial centers. No TV2 initializer. SIFT uses a verified prefix of one
+  10M file, not independent draws. Synthetic uses the transferred f64le manifest files.
+- R1: all 14 methods P4 on 10K, 100K synthetic D32 and SIFT100K D128, two updates.
+  Rank by geometric mean of each median divided by that workload's best median.
+  R2: 1M synthetic; pilot all P8, scaling slices P1/2/4/8/16. R3: SIFT5M and 10M
+  pilots; separate one-update + full final assignment trials for selected methods.
+  R4: 5 dtypes × 3 layouts × 3 backends on SIFT10K, P4, P12. Conversion is excluded,
+  validation and loading count toward total. No claim about cold-cache disk speed.
+  R5: compiler/ISA and pragma ablation. `no-simd` disables explicit SIMD only,
+  not auto-vectorization. R6: P12 versus P05 on SIFT100K with matched thread sweep.
+  Shape controls vary D, K and distribution together; not isolated causal effects.
+  Full convergence is distinct: synthetic 10K, tol=1e-4, cap=300, P4, all methods.
+- OMP_DYNAMIC=FALSE; default static, schedule/chunk and spread probes separate.
+  Compact masks start at CPU 0; spread uses 0,2,4,6 on this topology. P13 uses
+  taskset but not OpenMP binding. Counts are team sizes, not utilization estimates.
+  Internal speedup = own median T1 / TP; efficiency = speedup / P, never Tseq / TP.
+  Record child peak RSS and before/after host RAM, swap, temperature and clock snapshots;
+  these are not continuous sensors. No service stopped and no cache flush or frequency lock.
+- The independent report checks CLI output against parsed records and recomputes
+  medians, min/max and IQR. Cross-case SSE uses rel_tol=1e-8 and abs_tol=1e-9;
+  agreement between methods does not replace the small-fixture oracle. Never infer
+  a sequential baseline from a one-thread parallel run. No claim of statistical
+  significance from five trials, nor of equal convergence from fixed iteration data.
