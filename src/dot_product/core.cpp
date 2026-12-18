@@ -1,10 +1,16 @@
 #include "group89/core.hpp"
-
+#include <cstddef>    // Cung cấp kiểu std::ptrdiff_t
 namespace group89 {
+namespace {
 
-// HUMAN CORE (H-01): keep the CLI contract when replacing this placeholder.
-std::optional<DotResult> run_dot_product(const DotInput&, const DotOptions&) {
-    return std::nullopt;
+double dot_seq(const double* left, const double* right, std::ptrdiff_t n) {
+    double sum = 0.0;
+    for (int std::ptrdiff_t = 0; i < n; ++i) {
+        sum += left[i] * right[i];
+    }
+    return sum;
 }
+
+}  // namespace
 
 }  // namespace group89
