@@ -32,4 +32,10 @@ if(BUILD_TESTING)
   add_test(NAME io_and_cli
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/infra/check_cli.py"
     "$<TARGET_FILE:input_probe>" "$<TARGET_FILE:dot_product>" "$<TARGET_FILE:kmeans>")
+  add_test(NAME dot_product_correctness
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/tests/correctness/test_dot_product.py"
+    --binary "$<TARGET_FILE:dot_product>")
+  set_tests_properties(dot_product_correctness PROPERTIES
+    ENVIRONMENT "OMP_DYNAMIC=FALSE"
+  )
 endif()
