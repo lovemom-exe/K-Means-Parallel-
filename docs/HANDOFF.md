@@ -65,3 +65,32 @@ Patch review `build/phase-a-review.patch` chỉ gồm nội dung Phase A đề x
 TV1 xem file mới/chỉnh, đối chiếu exit trong RUNBOOK, giữ LICENSE CRLF ngoài phạm vi commit.
 Thông điệp đề xuất `chore: bootstrap group 89 Phase A infrastructure`.
 Bổ sung nội dung commit: `AI-assisted infrastructure, evidence in AI-20261206-007.`
+
+## 19/12/2026 ICT — Kiểm chứng A1 dot_product (H-01), phiên antigravity-tv2-20261219-001213-ict
+
+- Người dùng TV2, công cụ Antigravity (Gemini Helium).
+- Branch `feature/sequential-and-dot-product` (đã đồng bộ với `origin/feature/sequential-and-dot-product`):
+  - Core `dot_product` (`run_dot_product` + 4 biến thể `seq`/`critical`/`atomic`/`reduction`): commit `8c0d419`.
+  - Bộ test kiểm chứng `tests/correctness/test_dot_product.py` + đăng ký CTest `dot_product_correctness` trong `CMakeLists.txt` + log [antigravity-tv2-20261219-001213-ict.md](ai_logs/antigravity-tv2-20261219-001213-ict.md): commit `466d47d`.
+- Core `src/kmeans/core.cpp` vẫn là placeholder `NOT_IMPLEMENTED`; chưa viết test thuật toán K-means.
+- **Lệnh chạy test (Windows PowerShell — lưu ý `PATH`)**:
+  Do `build/` được cấu hình với `C:/Strawberry/c/bin/c++.exe` (MinGW-W64 GCC 13.2.0) còn `D:\Anaconda\Library\mingw-w64\bin` đứng trước trong `PATH` mặc định, chạy trực tiếp `build\dot_product.exe` sẽ lỗi DLL exit `-1073741511` (`0xC0000139`, `STATUS_ENTRYPOINT_NOT_FOUND`). Cần ưu tiên `C:\Strawberry\c\bin` đầu `PATH`:
+  ```powershell
+  $env:PATH = "C:\Strawberry\c\bin;$env:PATH"
+  cmake --build --preset release --parallel
+  ctest --preset release --output-on-failure
+  ```
+  Hoặc chạy riêng test Python:
+  ```powershell
+  $env:PATH = "C:\Strawberry\c\bin;$env:PATH"
+  python tests/correctness/test_dot_product.py --binary build/dot_product.exe
+  ```
+- **Kết quả kiểm chứng đã chạy**:
+  - `cmake --build --preset release --parallel`: **PASS** (exit `0`).
+  - `ctest --preset release --output-on-failure`: **PASS**, 3/3 (`openmp_two_threads` 0.11s, `io_and_cli` 1.10s, `dot_product_correctness` 8.80s; tổng `10.08s`, exit `0`).
+  - `python -m pytest -v tests/correctness/test_dot_product.py` (với `GROUP89_DOT_PRODUCT_BIN`): **PASS**, 7/7 (`8.65s`, exit `0`).
+  - Linux/WSL2 và TSan với `libgomp`: **SKIP** (máy Windows hiện chưa cài WSL2).
+- **Bước tiếp theo**:
+  1. TV2 review diff `466d47d` và `8c0d419`, tích hợp các log `docs/ai_logs/*-tv2-*.md` tuần tự vào `AI_USAGE.md`, quyết định chuyển `H-01` sang `DONE`.
+  2. Chạy lại correctness test và đo chính thức `E-01` trên cùng một máy Linux/WSL2 ổn định (ghi nhận giới hạn TSan với `libgomp` nếu chạy race check).
+  3. Phối hợp với TV1 thực hiện `H-03` (PCAM/contract review) và `H-06` (review chéo, correctness tổng thể).
