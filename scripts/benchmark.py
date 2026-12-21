@@ -19,6 +19,8 @@ from experiment_io import MIN_REPETITIONS, SCOPES, VARIANTS, canonical_id, finit
 def dataset_index(root, algorithm):
     index = {}
     for path in sorted((root / algorithm).glob("*/*/manifest.json")):
+        if "inputs" not in load_json(path):
+            continue
         name = path.parent.name
         if name in index:
             raise ValueError(f"duplicate dataset directory: {name}")
@@ -30,7 +32,7 @@ def build_plan(config, data_root, max_threads, base_dir):
     algorithm = config["algorithm"]
     if config.get("schema_version") != 1 or algorithm not in VARIANTS:
         raise ValueError("unsupported benchmark configuration")
-    integer(config["repetitions"], "repetitions", MIN_REPETITIONS)
+    integer(config["repetitions"], "repetitions", 1 if config.get("study_mode", "").startswith("pilot_") else MIN_REPETITIONS)
     integer(config["warmups"], "warmups", 0)
     finite(config["timeout_s"], "timeout_s", 1)
     integer(config["order_seed"], "order_seed", 0)
@@ -101,6 +103,8 @@ def kmeans_cases(sweep, dataset, spec, options, base_dir):
         centers_path = base_dir / centers
         centers_sha = digest(centers_path)
         options = options + ["--initial-centers", str(centers_path)]
+        if sweep.get("centers_format"):
+            options += ["--centers-format", sweep["centers_format"]]
     inits = sweep.get("inits", ["random"])
     seeds = sweep.get("seeds", [123])
     if not inits or not seeds:
@@ -112,8 +116,16 @@ def kmeans_cases(sweep, dataset, spec, options, base_dir):
             raise ValueError("init seed outside uint64 range")
         detail = dict(spec, D=d, K=k, init=init, init_seed=seed, max_iter=max_iter, tol=tol,
                       initial_centers_sha256=centers_sha)
+        if sweep.get("centers_format"):
+            detail["initial_centers_format"] = sweep["centers_format"]
+        if "fixed_iterations" in sweep:
+            if type(sweep["fixed_iterations"]) is not bool:
+                raise ValueError("fixed_iterations must be boolean")
+            detail["fixed_iterations"]=sweep["fixed_iterations"]
         args = options + ["--d", str(d), "--k", str(k), "--init", init, "--seed", str(seed),
                           "--max-iter", str(max_iter), "--tol", str(tol)]
+        if "fixed_iterations" in sweep:
+            args += ["--fixed-iterations", "yes" if sweep["fixed_iterations"] else "no"]
         yield detail, args
 
 

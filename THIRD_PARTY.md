@@ -51,3 +51,25 @@ thay thế notice kèm theo wheel nếu nhóm phân phối lại binary.
 Khi chia sẻ dữ liệu, ghi credit, DOI, liên kết đến [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 và nêu thay đổi. Bản Phase A chỉ cung cấp downloader và manifest chứa SHA-256 của tệp raw,
 feature và nhãn. [Bằng chứng tải](data/manifests/phase-a.json)
+
+## Theme Beamer HUST
+
+Bundle `latex/HUST_THEME_BEAMER___LATEX_BY_FRC/` do TV1 đưa vào workspace
+ngày 07/12/2026. Header của `beamerthemeHUST.sty` ghi phiên bản 2025/12/12 và
+credit Habee, FRC – FaMI Rebel Club. File style và các PNG được dùng trực tiếp
+cho slide. Khung nội dung `Slide_HUST.tex` đã được thay bằng nội dung nhóm 89.
+Chưa tìm thấy notice giấy phép đi kèm hoặc nguồn upstream khớp bundle.
+Điều kiện tái phân phối theme và ảnh nhận diện cần TV1 xác nhận.
+
+## BIGANN verification — 12/12/2026
+
+[Official NeurIPS21 dataset table](https://big-ann-benchmarks.com/neurips21.html)
+lists BIGANN as uint8, 128 dimensions, L2, [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
+Source: https://dl.fbaipublicfiles.com/billion-scale-ann-benchmarks/bigann/base.1B.u8bin
+Only the first 10M vectors are requested. [USearch format reference](https://unum-cloud.github.io/USearch/benchmarks.html)
+is consulted for context; no USearch code or library is used in K-means.
+New parallel implementations are Codex-authored project code, not copied third-party kernels.
+
+## datasets-v1 · 14/12/2026
+
+Synthetic and hand-built examples: Group 89, MIT (repository LICENSE). Iris, Pendigits and Covertype: separate notices under `data/datasets-v1/manifests/`, exact source CSV plus float64 features and separated labels. The descriptors in SIFT10M are the first ten million originals, with only the count header changed; CC0 per the BIGANN listing. No raw photos or re-encoded dtype copies. `NOTICE.txt` is included in each ZIP. Source links apply to data, not an endorsement of the project. The supplied HUST style and images remain offline pending clearance.

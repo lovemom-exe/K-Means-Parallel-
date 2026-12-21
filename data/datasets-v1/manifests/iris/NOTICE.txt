@@ -1,0 +1,3 @@
+R. A. Fisher, Iris (1936). UCI Machine Learning Repository. https://doi.org/10.24432/C56C76
+CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+Unmodified source CSV; Group 89 converted feature columns to little-endian float64 and separated labels. No endorsement.

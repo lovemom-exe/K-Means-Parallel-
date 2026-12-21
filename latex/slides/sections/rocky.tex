@@ -1,0 +1,49 @@
+\begin{frame}{P12 · Hội tụ trên 10 triệu điểm}
+  \begin{block}{SIFT10M · 128 chiều · 8 luồng · 8 cụm}
+    \centering\Large 377 vòng \quad 431,964 giây
+  \end{block}
+  \begin{itemize}
+    \item Cả 5 lượt hội tụ. Trung vị thời gian tính, IQR 1,449 giây.
+    \item Cùng 8 tâm đầu, dung sai $10^{-4}$, tối đa 600 vòng.
+    \item SSE cuối $\approx 1{,}097\times10^{12}$. Gán lại nhãn sau cập nhật cuối.
+  \end{itemize}
+  \textbf{Không nhầm:} 1,811 giây ở A/B chỉ là một cập nhật và gán cuối.
+\end{frame}
+
+\begin{frame}{Cùng SIFT10M, thay số luồng}
+  \centering
+  P12, $K=8$, một cập nhật và gán cuối, không chạy đến hội tụ.\par\medskip
+  \begin{tabular}{rrrr}\toprule
+  Luồng & Tính (ms) & $T_1/T_p$ & Hiệu suất nội bộ \\ \midrule
+  1 & 9.637,814 & 1,000 & 100,00\% \\
+  2 & 5.196,772 & 1,855 & 92,73\% \\
+  4 & 2.971,926 & 3,243 & 81,07\% \\
+  8 & 2.095,568 & 4,599 & 57,49\% \\
+  16 & 1.656,479 & 5,818 & 36,36\% \\ \bottomrule
+  \end{tabular}\par\medskip
+  Máy có 8 lõi vật lý, 16 luồng SMT. $T_1$ là P12 một luồng, không phải bản tuần tự.
+\end{frame}
+
+\begin{frame}{Ablation · Có nên thay tile 128?}
+  \begin{itemize}
+    \item SIFT100K, $P=8$, $K=8$, bốn cập nhật và gán cuối.
+    \item P12: 58,672 ms. Bỏ chỉ thị SIMD: 107,836 ms.
+    \item Tile 32: 57,908 ms. Khoảng cách nhỏ so với IQR của cả hai cấu hình.
+    \item Trên SIFT10M, u8 AoS mmap có tổng thời gian thấp nhất trong năm kiểu lưu đã đo.
+  \end{itemize}
+  \textbf{Giới hạn:} P12 là ứng viên, không phải phương án tối ưu cho mọi tải. Chưa có đối chứng tuần tự của TV2.
+\end{frame}
+
+\begin{frame}{Hội tụ trên 1M · Đối chứng với P12}
+  \centering
+  Trung vị giây, 5 lượt sau warmup, $P=K=8$.\par\medskip
+  \begin{tabular}{lrrrrr}\toprule
+  Dữ liệu & P03 & P05 & P09 & P10 & P12 \\ \midrule
+  Synthetic & 61,203 & 23,629 & 21,844 & 17,558 & 7,584 \\
+  SIFT & 297,343 & 158,543 & 154,265 & 237,733 & 57,097 \\ \bottomrule
+  \end{tabular}\par\bigskip
+  \raggedright P12 thấp nhất trong các cấu hình này. Hai nhóm đo khác thời điểm.
+  Không suy ra thứ hạng hội tụ trên 10M từ phép đo một cập nhật.\par\medskip
+  Trên mẫu SIFT100K, Silhouette cao nhất ở $K=4$ trong năm giá trị đã thử.
+  Không kết luận $K=8$ tối ưu.
+\end{frame}

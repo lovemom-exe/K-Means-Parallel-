@@ -1,0 +1,48 @@
+{
+  "dataset_id": "km-d8",
+  "algorithm": "kmeans",
+  "N": 100000,
+  "D": 8,
+  "K_reference": 8,
+  "seed": 42,
+  "distribution": "balanced",
+  "group": "sweeps",
+  "fixture": false,
+  "schema_version": 1,
+  "generator_version": 1,
+  "numpy_version": "2.5.5",
+  "rng": "PCG64",
+  "source": "Group 89 synthetic generator",
+  "license": "MIT",
+  "preprocessing": "none",
+  "distribution_parameters": {
+    "center_std": 4.0,
+    "noise_std": 1.0,
+    "majority_fraction": null
+  },
+  "inputs": {
+    "points": {
+      "file": "points.f64le",
+      "shape": [
+        100000,
+        8
+      ],
+      "dtype": "<f8",
+      "format": "f64le",
+      "bytes": 6400000,
+      "sha256": "02588a8278012da09323ebfa096b2de2af70d11746133fae498162f71a0e0ef0"
+    }
+  },
+  "attachments": {
+    "labels": {
+      "file": "labels.csv",
+      "shape": [
+        100000,
+        1
+      ],
+      "dtype": "int64",
+      "bytes": 200006,
+      "sha256": "87e812b84f94c8ae2352da480c6be26cf4c7d1b3c327cb3b28df3bea556aa5c8"
+    }
+  }
+}

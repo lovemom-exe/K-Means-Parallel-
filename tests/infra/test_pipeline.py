@@ -92,3 +92,10 @@ def test_note_review_and_tex_escaping(tmp_path):
     reviewer, paragraphs = notes(path, "dot_product", "TEST")
     assert reviewer == "TV1"
     assert tex(paragraphs[0]) == r"Test \% \_ \textbackslash{}run."
+
+
+def test_pilot_cannot_become_official_summary():
+    from summarize import summarize_rows
+    import pytest
+    with pytest.raises(ValueError,match='pilot runs'):
+        summarize_rows('kmeans','pilot',{'study_mode':'pilot_example','repetitions':5}, {}, [])

@@ -11,7 +11,7 @@ from data_io import digest, identifier, integer, load_json
 
 ALGORITHMS = ("dot_product", "kmeans")
 VARIANTS = {"dot_product": ("seq", "critical", "atomic", "reduction"),
-            "kmeans": ("seq", "assignment", "atomic", "local")}
+            "kmeans": ("seq", "assignment", "critical", "atomic", "lock", "local", 'array_reduction', 'fused_reduction', 'cache_aware', 'simd', 'blocked', 'std_thread', 'tasks', 'persistent', 'hybrid')}
 SCOPES = {"dot_product": ("load", "compute", "total"),
           "kmeans": ("load", "init", "assignment", "accumulation", "merge_update",
                      "iteration_wall", "compute", "total")}
@@ -42,9 +42,11 @@ def validate(payload, spec, algorithm):
     if algorithm == "kmeans":
         expected.update({key: spec[key] for key in ("D", "K", "init", "max_iter", "tol")})
         expected["seed"] = spec["init_seed"]
+        if "fixed_iterations" in spec:
+            expected["fixed_iterations"] = spec["fixed_iterations"]
     for field, value in expected.items():
         observed = payload[field]
-        if observed != value or (type(value) is int and type(observed) is not int):
+        if observed != value or (type(value) in (int, bool) and type(observed) is not type(value)):
             raise ValueError(f"{field}={observed!r}, expected {value!r}")
     timing = payload["timing_ms"]
     for scope in SCOPES[algorithm]:

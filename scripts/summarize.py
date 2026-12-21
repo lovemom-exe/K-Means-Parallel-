@@ -27,6 +27,8 @@ def baseline_key(spec):
 
 
 def summarize_rows(algorithm, run_id, configuration, planned, rows):
+    if configuration.get("study_mode", "").startswith("pilot_"):
+        raise ValueError("pilot runs cannot form official summaries, even with >=5 trials")
     measured = defaultdict(list)
     valid = defaultdict(list)
     warmups_ok = defaultdict(set)
@@ -88,7 +90,16 @@ def summarize_rows(algorithm, run_id, configuration, planned, rows):
         summaries.append(summary)
     baselines = {baseline_key(planned[item["config_id"]]): item
                  for item in summaries if item["variant"] == "seq"}
+    internal = {(baseline_key(planned[item["config_id"]]), item["variant"]): item
+                for item in summaries if item["threads"] == 1}
     for item in summaries:
+        own = internal.get((baseline_key(planned[item["config_id"]]), item["variant"]))
+        item["internal_speedup"] = {}
+        item["internal_efficiency_pct"] = {}
+        for scope in ("compute", "total"):
+            ratio = own["timing_ms"][scope]["median"] / item["timing_ms"][scope]["median"] if own else None
+            item["internal_speedup"][scope] = ratio
+            item["internal_efficiency_pct"][scope] = ratio/item["threads_actual"]*100 if ratio else None
         # Only fields in the original plan form the baseline identity.
         baseline = baselines.get(baseline_key(planned[item["config_id"]]))
         reference = item if item["variant"] == "seq" else baseline
@@ -164,6 +175,8 @@ def summarize(results, algorithm, run_id):
 
 def read_summary(results, algorithm, run_id):
     root, manifest = read_run(results, algorithm, run_id)
+    if load_json(root / "config.json").get("study_mode", "").startswith("pilot_"):
+        raise ValueError("pilot runs cannot be published as official results")
     location = results / algorithm / "summary" / run_id
     artifacts = load_json(location / "manifest.json")["files"]
     if set(artifacts) != {"summary.json", "summary.csv"}:

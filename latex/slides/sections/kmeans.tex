@@ -5,7 +5,7 @@
   \]
   Dữ liệu gồm $N$ điểm, $D$ chiều và $K$ cụm. Một vòng Lloyd gồm gán cụm và cập nhật tâm.
 \end{frame}
-\begin{frame}{A2 · PCAM dự kiến}
+\begin{frame}{A2 · PCAM của P12}
   \begin{itemize}
     \item Phân hoạch theo điểm, đọc chung tâm hiện tại.
     \item Đồng bộ trước khi dùng tâm của vòng tiếp theo.
@@ -16,11 +16,8 @@
 \begin{frame}{A2 · Đối chứng và chi phí đồng bộ}
   \begin{itemize}
     \item Tuần tự làm đường cơ sở khi cùng dataset và điều kiện khởi tạo.
-    \item Hai phương án dự kiến dùng atomic hoặc tổng hợp cục bộ của từng luồng.
-    \item Đo riêng thời gian gán, cộng dồn, hợp nhất và cập nhật tâm.
-    \item Đối chiếu số vòng, SSE và chính sách cụm rỗng sau khi có core.
+    \item P03 dùng atomic; P12 gộp gán cụm và cộng dồn riêng theo luồng.
+    \item Cùng một lượt có thể vừa gán vừa cộng: không cộng chồng các timer.
+    \item Giữ tâm cũ khi cụm rỗng; gán lại nhãn trước khi báo SSE.
   \end{itemize}
-\end{frame}
-\begin{frame}{A2 · Kết quả E1–E6}
-  \ResultsFor{kmeans}{slide}
 \end{frame}

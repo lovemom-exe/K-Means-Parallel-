@@ -39,3 +39,41 @@ if(BUILD_TESTING)
     ENVIRONMENT "OMP_DYNAMIC=FALSE"
   )
 endif()
+
+find_package(Threads REQUIRED)
+target_link_libraries(kmeans PRIVATE Threads::Threads)
+target_sources(kmeans PRIVATE
+  src/kmeans/parallel/lloyd.cpp
+  src/kmeans/parallel/storage.cpp
+  src/kmeans/parallel/resource.cpp
+  src/kmeans/parallel/assignment.cpp
+  src/kmeans/parallel/critical.cpp
+  src/kmeans/parallel/atomic.cpp
+  src/kmeans/parallel/cluster_lock.cpp
+  src/kmeans/parallel/local_reduction.cpp
+  src/kmeans/parallel/array_reduction.cpp
+  src/kmeans/parallel/fused_reduction.cpp
+  src/kmeans/parallel/persistent_region.cpp
+  src/kmeans/parallel/cache_aware.cpp
+  src/kmeans/parallel/simd.cpp
+  src/kmeans/parallel/blocked.cpp
+  src/kmeans/parallel/hybrid.cpp
+  src/kmeans/parallel/std_thread.cpp
+  src/kmeans/parallel/tasks.cpp)
+
+include(CheckCXXSourceCompiles)
+set(CMAKE_REQUIRED_LIBRARIES OpenMP::OpenMP_CXX)
+check_cxx_source_compiles("
+int main() {
+  double storage[4] = {}; double* a = storage;
+  #pragma omp parallel for reduction(+:a[:4])
+  for (int i=0; i<4; ++i) a[i] += i;
+  return a[3] == 3 ? 0 : 1;
+}" GROUP89_HAVE_ARRAY_REDUCTION)
+unset(CMAKE_REQUIRED_LIBRARIES)
+target_compile_definitions(kmeans PRIVATE GROUP89_HAVE_ARRAY_REDUCTION=$<BOOL:${GROUP89_HAVE_ARRAY_REDUCTION}>)
+if(BUILD_TESTING)
+  add_test(NAME parallel_correctness COMMAND "${Python3_EXECUTABLE}"
+    "${CMAKE_SOURCE_DIR}/tests/correctness/check_parallel.py" "$<TARGET_FILE:kmeans>")
+  set_tests_properties(parallel_correctness PROPERTIES TIMEOUT 180)
+endif()

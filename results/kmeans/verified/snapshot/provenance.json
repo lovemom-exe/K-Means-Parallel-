@@ -1,0 +1,158 @@
+{
+  "base": "0a26571e3626f2e87dbe476431d4289e097c85ba",
+  "dirty": true,
+  "source_archive": "09fb1523c9d3f51a6dda558057b210616eee47fe2b1b66db99493b896ce5e70c",
+  "inputs": {
+    "CMakeLists.txt": "2a972666af0ec595e223df9bd1425c9d60c248d244bf15ef35a214ed77f63d19",
+    "include/group89/core.hpp": "db6c26eae2064daade3e0620b0c3d0393e51868d1da1a4d4ead2ef4b4f9deee0",
+    "include/group89/input.hpp": "94de7d59a89db81f4ca68b6da093f740a4aa47b8ea9e99a0656aac661522a35e",
+    "include/group89/parallel.hpp": "1082c4c98abba4b923380db6a902c05a0efe75704963a9331f94aad44afc7b94",
+    "src/common/input.cpp": "73d05007169dd04f4ed68e0610a1a1d36d6106a82293b09070f1c848441893e1",
+    "src/dot_product/core.cpp": "15434697d1356048aee91a695ad25a1183ad5255b1edf7dd075bdcb5530fe498",
+    "src/dot_product/main.cpp": "416be2813a3e3e6dc9b32ad45a783a443b99fc6c7a7cc2dbe2ab53a154c7b521",
+    "src/kmeans/core.cpp": "b761c5d3876a46637ffc901791176c2c3871b989aa71f1354bd1757c7ec854b4",
+    "src/kmeans/main.cpp": "49082cc07eaa9572754d04c973c61f5be0c2e1d137716e3e278a92b725917fb0",
+    "src/kmeans/parallel/array_reduction.cpp": "4511985b4af0d1679c2d1c2ac66b6b29616b86bf1b5b11b910a1f4d34c320d99",
+    "src/kmeans/parallel/assignment.cpp": "c84a277194b304a98a4b0b6e01e457469fc2719635440ae7c5fe574ddc0cc881",
+    "src/kmeans/parallel/atomic.cpp": "b3cf4bff59adb307110dfcacd7e60e8926578ba92479e24cbb92d6ad6ff0f20d",
+    "src/kmeans/parallel/blocked.cpp": "a27de6ee243e47ef647ad6ba8230c0392e22a6c12f2b33d5a4610b0e26a47661",
+    "src/kmeans/parallel/cache_aware.cpp": "b62ed898d62f4ef12628bf697091f0f80ec3489bb61414d9222fdd7f5fabca08",
+    "src/kmeans/parallel/cluster_lock.cpp": "e83e4dac91b4509e3ceb653f79cebdab0382340df830fbb6a60bca2a8c94bf7f",
+    "src/kmeans/parallel/common/iteration.hpp": "de8ed951aba67306f4960533f5a4014b8fdfc1d2e90f86b887725fa8838cb47c",
+    "src/kmeans/parallel/critical.cpp": "0c4bd971182a5dba82a4fdb0f76a19d998839278e3773a9bdaca9f89d6df7075",
+    "src/kmeans/parallel/fused_reduction.cpp": "7b74ff2711f9f93c8c25f6af2f0b8db460d9dd959ad94f804c4a7ccc1710e14a",
+    "src/kmeans/parallel/hybrid.cpp": "0a8e9dd65910292c6054fdae48d8b579fcf7f48d67d8957baca18cec0ea7f67e",
+    "src/kmeans/parallel/lloyd.cpp": "405326d906c1248856f8eca7e582b9a2dc2e588ff42a13646ad81e73423dd230",
+    "src/kmeans/parallel/local_reduction.cpp": "22548c6f4f8b49fdb6c299112b7e5796ad603892d72f9955e0d87ccae9a20954",
+    "src/kmeans/parallel/persistent_region.cpp": "9c080c4c4dc37c099c85e59bc47c910aca0680b1842b524635c878695b464099",
+    "src/kmeans/parallel/resource.cpp": "614ffb21899e731fe920cb6e2d7792df96c2bc22ef694061e2d0e699039b5e7c",
+    "src/kmeans/parallel/simd.cpp": "78b8c339474e5c8b12d634a7b695f2859863fa211fa61494584a4c29c0bd2f8f",
+    "src/kmeans/parallel/std_thread.cpp": "043afe3af5047f372405d39b630be03a2582302125a6d752c5473d3f8e366b65",
+    "src/kmeans/parallel/storage.cpp": "a47adf024aac297cf17345df05ae7b3f00e34c38d1b4b280c573f441c740ff0b",
+    "src/kmeans/parallel/tasks.cpp": "6c3f431ff088da7a0d9c971670b61c1391dee4eb960306b88cbb7741a2415986"
+  },
+  "builds": {
+    "build-avx2": {
+      "binary": "bd5a18b5ee7801a94dd45069be97725187319fde9004c8e0061e1f5e459970b9",
+      "flags": "-O3 -DNDEBUG -ffp-contract=off -mavx2 -mf16c -mprefer-vector-width=256"
+    },
+    "build-avx512": {
+      "binary": "a8170d1fc67620a418fd668c9779956e4ffcc26b33a32def0c2ef8ab62dc220e",
+      "flags": "-O3 -DNDEBUG -ffp-contract=off -mavx512f -mavx512bw -mavx512vl -mf16c -mprefer-vector-width=512"
+    },
+    "build-final": {
+      "binary": "bd5a18b5ee7801a94dd45069be97725187319fde9004c8e0061e1f5e459970b9",
+      "flags": "-O3 -DNDEBUG -ffp-contract=off"
+    },
+    "build-native": {
+      "binary": "90257fad919731abe6e332fcfb8bab75d4661ae9ad9e001d20a2b1f25918fade",
+      "flags": "-O3 -DNDEBUG -ffp-contract=off -march=native -mtune=native"
+    },
+    "build-no-simd": {
+      "binary": "e09d06b068762d179140a4ca1100925b853c31bd910b703a26108b7ec6efae6a",
+      "flags": "-O3 -DNDEBUG -ffp-contract=off -march=native -mtune=native -DK89_NO_SIMD"
+    },
+    "build-portable": {
+      "binary": "2eaf18777c9ce3cf0029103e6d889a4e5e56527d8f830c6413aa7293c1b4d83c",
+      "flags": "-O3 -DNDEBUG -ffp-contract=off -march=x86-64 -mtune=generic"
+    },
+    "build-scalar": {
+      "binary": "7f4c1e73e4b83b6d99fe3624b0cecd62e4910cdf12c51c6fe36d2de2c2730556",
+      "flags": "-O3 -DNDEBUG -ffp-contract=off -fno-tree-vectorize -fno-tree-slp-vectorize -DK89_NO_SIMD"
+    }
+  },
+  "controls": {
+    "base": {
+      "diff": [],
+      "source": "de5e8344df27466a41fd4bb0cabb7cdd59d0dd8ee6f7854f095886fcf2177c1c",
+      "binary": "90257fad919731abe6e332fcfb8bab75d4661ae9ad9e001d20a2b1f25918fade"
+    },
+    "fresh": {
+      "diff": [
+        "-DK89_FRESH"
+      ],
+      "source": "de5e8344df27466a41fd4bb0cabb7cdd59d0dd8ee6f7854f095886fcf2177c1c",
+      "binary": "7e367a0aa0616ab9338d912ed2d258afa731a01f51ba228c8314fb6c4ea74665"
+    },
+    "generic": {
+      "diff": [
+        "-DK89_GENERIC"
+      ],
+      "source": "de5e8344df27466a41fd4bb0cabb7cdd59d0dd8ee6f7854f095886fcf2177c1c",
+      "binary": "b15782ffcc91b5435849f0e29e6e874277d38ed9d98b9ecbf821b815ba54de9a"
+    },
+    "nosimd": {
+      "diff": [
+        "-DK89_NO_SIMD"
+      ],
+      "source": "de5e8344df27466a41fd4bb0cabb7cdd59d0dd8ee6f7854f095886fcf2177c1c",
+      "binary": "94eb8b42cbc078af803427753653bfbecb29a83c45dce6c1d9f8eb7bb2c1e8a8"
+    },
+    "notile": {
+      "diff": [
+        "-DK89_TILE=1"
+      ],
+      "source": "de5e8344df27466a41fd4bb0cabb7cdd59d0dd8ee6f7854f095886fcf2177c1c",
+      "binary": "adeafdc17a104fffe69ef905cc5576c9c32bf0eb1d690985a7e58ac70c01de64"
+    },
+    "serialmerge": {
+      "diff": [
+        "-DK89_SERIALMERGE"
+      ],
+      "source": "de5e8344df27466a41fd4bb0cabb7cdd59d0dd8ee6f7854f095886fcf2177c1c",
+      "binary": "704863516a879b557796132062fed22dcdc14902dc49db93eea89438eb47b7e9"
+    },
+    "tile1024": {
+      "diff": [
+        "-DK89_TILE=1024"
+      ],
+      "source": "de5e8344df27466a41fd4bb0cabb7cdd59d0dd8ee6f7854f095886fcf2177c1c",
+      "binary": "a86d9e4068accf6e730a7a01466f3f1e9f5e2b7620cc30da0ec0cbbcb0e55612"
+    },
+    "tile256": {
+      "diff": [
+        "-DK89_TILE=256"
+      ],
+      "source": "de5e8344df27466a41fd4bb0cabb7cdd59d0dd8ee6f7854f095886fcf2177c1c",
+      "binary": "7a5770e239edc3d2f2bfe761d0c60cb6bd89f9d0c33afe5f88501f2fb4f84743"
+    },
+    "tile32": {
+      "diff": [
+        "-DK89_TILE=32"
+      ],
+      "source": "de5e8344df27466a41fd4bb0cabb7cdd59d0dd8ee6f7854f095886fcf2177c1c",
+      "binary": "9bf4dcd160ebe9047bc6679e049b15d9bb0c3c0e5d9f445ec3b859228f04ad10"
+    },
+    "tile512": {
+      "diff": [
+        "-DK89_TILE=512"
+      ],
+      "source": "de5e8344df27466a41fd4bb0cabb7cdd59d0dd8ee6f7854f095886fcf2177c1c",
+      "binary": "40e546f3dd438c8efc471e692d7baab0aad3b6904ffb21f33266785c99e3ff27"
+    },
+    "tile64": {
+      "diff": [
+        "-DK89_TILE=64"
+      ],
+      "source": "de5e8344df27466a41fd4bb0cabb7cdd59d0dd8ee6f7854f095886fcf2177c1c",
+      "binary": "c8a81018e329f70673b38c97bc9fe91ce6b6a4ab11e92b937c2f76487592d5bd"
+    },
+    "unaligned": {
+      "diff": [
+        "-DK89_UNALIGNED"
+      ],
+      "source": "de5e8344df27466a41fd4bb0cabb7cdd59d0dd8ee6f7854f095886fcf2177c1c",
+      "binary": "db586761e225159d9673b15ae5be3856ab77485ad34cab3cc4baf211cb1b2257"
+    },
+    "unfused": {
+      "diff": [
+        "-DK89_UNFUSED"
+      ],
+      "source": "de5e8344df27466a41fd4bb0cabb7cdd59d0dd8ee6f7854f095886fcf2177c1c",
+      "binary": "bb732687b2759f4cf9e6b4d6a3066ee4cca5aaf39759f5f860b38c673d9037b3"
+    }
+  },
+  "hardware": "Intel Core i9-11900H, 8C/16T, 30 GiB RAM, CPU only, Rocky Linux",
+  "compiler": "g++ (GCC) 14.4.1 20260724 (Red Hat 14.4.1-5)",
+  "checkpoint": "checkpoint-04"
+}
