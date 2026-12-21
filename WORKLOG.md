@@ -244,3 +244,45 @@ status, history bundle and build recipes remain under `build-k89/snapshot/`.
 - ZIP files prepared locally in `build-sharing/release/assets`. Source-only recovery (pinned generator + UCI/BIGANN), offline ZIP restore and no-network cached pass each verified. 18 datasets, 56 payload checks. GitHub Release not published. `scripts/fetch_all_data.py`, `scripts/replay_case.py`, `scripts/package_datasets.py`, `scripts/export_evidence.py` and tests are in the working tree.
 - Validation: owner pytest 63 passed. Fresh anonymous checkout of main + local candidate overlay (NOT a post-merge clone), new venv, pip check, Release CTest 3/3, pytest 57 passed + 6 skipped for absent Rocky-only raw, oracle 756 comparisons. CLI dry-run 48 A1 and 69 A2 cases; not benchmark results. Replay `rocky89-a/21` matched recorded SSE. CLI seq and dot returned expected 78 (not implemented). Draft PDFs: 3-page report, 14-page public fallback and 17-page local HUST. No box overflow or missing glyphs; PDF bounds and renders checked.
 - Git fetch saw main, feature/parallel-kmeans and feature/sequential-and-dot-product at the same base. GitHub CLI not authenticated, HTTPS dry-run refused without username, no configured Git name/email for owner. No Git identity changed. A protected-instruction update was not approved. No commit, push, tag, PR or merge yet. Keep the project open.
+
+## 19/12/2026 ICT — Kiểm chứng A1 dot_product (H-01)
+
+- Session `antigravity-tv2-20261219-001213-ict`, 00:08:37–00:12:13 ICT (+07:00),
+  TV2 / Antigravity (Gemini Helium).
+- Branch `feature/sequential-and-dot-product`, base `8c0d419` (đã có core
+  `run_dot_product`), sau phiên đã commit và push tại `466d47d`
+  (`test: add dot_product correctness and contract tests`).
+- Task `H-01`, phạm vi file: thêm `tests/correctness/test_dot_product.py` và
+  đăng ký CTest `dot_product_correctness` trong `CMakeLists.txt` (giữ nguyên
+  `openmp_two_threads`, `io_and_cli`). Không sửa core hay test K-means.
+- Thay đổi thực tế: bộ test Python stdlib (`unittest`, hỗ trợ `--binary`,
+  `GROUP89_DOT_PRODUCT_BIN`, CTest và `pytest`) kiểm tra 4 fixture tracked từ
+  `manifest.json`, `N` không chia hết số luồng (`1, 3, 5, 7, 1003`), cancellation
+  (lũy thừa 2 `±2^36` và thập phân `±1e8`), dữ liệu lớn `N=10000` trên cả `csv`
+  và `f64le`, đối chiếu chéo với `seq` bằng `atol`/`rtol` tường minh, hợp đồng
+  JSON `OK` (`docs/DESIGN.md`) và 19 case lỗi exit `2` / `ERROR`; luôn đặt
+  `OMP_DYNAMIC=FALSE`.
+- Lệnh kiểm tra thật (Windows, MinGW-W64 GCC 13.2.0 `C:\Strawberry\c\bin`,
+  Python 3.13.9, `pytest 8.4.2`):
+  - `.\build\dot_product.exe` không ưu tiên `C:\Strawberry\c\bin` trong `PATH`:
+    **FAIL**, exit `-1073741511` (`0xC0000139`, `STATUS_ENTRYPOINT_NOT_FOUND`
+    do xung đột DLL MinGW/OpenMP với `D:\Anaconda\Library\mingw-w64\bin`).
+  - `cmake --build --preset release --parallel`: **PASS**, exit `0`.
+  - `python tests/correctness/test_dot_product.py --binary build/dot_product.exe`
+    (ưu tiên `C:\Strawberry\c\bin` đầu `PATH`): **PASS**, 7/7 test (`9.483s`), exit `0`.
+  - `ctest --preset release --output-on-failure` (ưu tiên `C:\Strawberry\c\bin`
+    đầu `PATH`): **PASS**, 3/3 test (`openmp_two_threads` 0.11s, `io_and_cli`
+    1.10s, `dot_product_correctness` 8.80s; tổng `10.08s`), exit `0`.
+  - `python -m pytest -v tests/correctness/test_dot_product.py` (ưu tiên
+    `C:\Strawberry\c\bin` đầu `PATH` + `GROUP89_DOT_PRODUCT_BIN`): **PASS**,
+    7/7 test (`8.65s`), exit `0`.
+  - WSL2/Linux và TSan với `libgomp`: **SKIP** (máy Windows chưa cài WSL2).
+  - Test thuật toán K-means: **SKIP** (core vẫn là placeholder `NOT_IMPLEMENTED`).
+- Blocker & xử lý: xung đột DLL trên Windows được khắc phục khi chạy bằng cách
+  đặt `C:\Strawberry\c\bin` lên đầu `PATH`.
+- Log AI: [antigravity-tv2-20261219-001213-ict.md](docs/ai_logs/antigravity-tv2-20261219-001213-ict.md)
+  (chờ tích hợp tuần tự vào `AI_USAGE.md`).
+- Commit/PR: `466d47d` (đã push lên `origin/feature/sequential-and-dot-product`);
+  core `dot_product` ở `8c0d419`.
+- Bàn giao & next owner: TV2 review kết quả `H-01`, tích hợp `AI_USAGE.md`, quyết
+  định kiểm chứng thêm trên Linux/WSL2 cho `E-01` và phối hợp TV1 ở `H-03`/`H-06`.
