@@ -553,3 +553,15 @@ All benchmark and deep-check jobs finished. No new benchmark needed. Handoff wor
 - **Bước tiếp theo:**
   1. **TV1**: cross-review `docs/DESIGN.md v1.2`, xác nhận quyền ghi `src/kmeans/core.cpp` (hoặc thống nhất tách `src/kmeans/sequential/`).
   2. **TV2**: triển khai `H-02` (K-means tuần tự, `random` init, bộ test correctness) theo đúng `v1.2`.
+
+## 22/12/2026 ICT — Bước 1 khung K-means tuần tự (H-02), phiên antigravity-tv2-20261222-232900-ict
+
+- Người dùng TV2, công cụ Antigravity (Gemini Neon (High) lượt 1; Gemini Helium (Medium) lượt 2).
+- Branch `feature/sequential-and-dot-product`, base `08416f3` (ahead 1 so với `origin/feature/sequential-and-dot-product`; không merge `main`).
+- **Thay đổi thực tế:**
+  - Tạo [sequential.hpp](../include/group89/sequential.hpp) và [sequential.cpp](../src/kmeans/sequential/sequential.cpp): khai báo `point_at`, `init_random_centers`, `run_sequential_kmeans`; cài đặt `point_at` (cả `input.storage` và `input.points`) và validation `v1.2` (ném `std::invalid_argument`, chống tràn `size_t`, quét `std::isfinite`); placeholder rõ ràng (`{}` / `std::nullopt`) cho P2–P3. Không sửa `core.cpp`, `main.cpp`, `parallel/*`, `CMakeLists.txt`.
+  - Cập nhật `AI_USAGE.md` (`AI-20261222-003` + gắn SHA `08416f3` vào `AI-20261222-002`), `CONTRIBUTIONS.md`, `TASKS.md` (`H-02` -> `DOING`), `WORKLOG.md` và [log phiên](ai_logs/antigravity-tv2-20261222-232900-ict.md).
+- **Kiểm chứng:** Compile-check đơn vị biên dịch `sequential.cpp` với `-std=c++17 -O3 -DNDEBUG -Wall -Wextra -Wpedantic` (MinGW GCC, `C:\Strawberry\c\bin` đầu `PATH`): **PASS** (exit `0`, 0 warning). `git diff --check`: **PASS** (exit `0`). Build/CTest toàn target `kmeans`: **SKIP**.
+- **Bước tiếp theo:**
+  1. **TV2**: triển khai `H-02` P2 (`init_random_centers` không lặp với `std::mt19937_64(seed)`) và P3 (Lloyd fused 1-pass, `inertia_trace`, `final_assignment`, `timing_ms`).
+  2. **TV1**: cross-review `docs/DESIGN.md v1.2` và thống nhất thời điểm nối `src/kmeans/core.cpp` + `CMakeLists.txt`.

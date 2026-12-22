@@ -335,5 +335,20 @@ Hermes Desktop / gpt-6.3-astra-900k / openai-codex. TV1 requested K04 completion
 - Phần đã sử dụng: Toàn bộ 7 phương án khuyến nghị được TV2 chấp nhận ghi nhận vào `docs/DESIGN.md` (`v1.2`).
 - Chỉnh sửa của nhóm: TV2 rà soát và duyệt lựa chọn khuyến nghị; TV1 cross-review `v1.2` đang chờ.
 - Kiểm chứng: Chỉ thay đổi Markdown; `git diff --check` và trạng thái commit/push ghi nhận trong `WORKLOG.md` và báo cáo phiên. Build/test K-means: SKIP (chưa triển khai `H-02`).
-- Commit/issue liên quan: pending khi ghi entry (base `febfaba`, branch `feature/sequential-and-dot-product`, không merge `main`).
+- Commit/issue liên quan: `08416f3` (base `febfaba`, branch `feature/sequential-and-dot-product`, không merge `main`).
 - Trạng thái: VERIFIED cho tài liệu hóa/phân tích; TV1 cross-review & triển khai `H-02` pending.
+
+### AI-20261222-003 — Khung K-means tuần tự bước 1 cho H-02 (`sequential.hpp`, `sequential.cpp`)
+
+- Thời gian: 22/12/2026 23:11–23:29 ICT (+07:00).
+- Session: `antigravity-tv2-20261222-232900-ict`.
+- Người sử dụng: TV2.
+- Công cụ/mô hình: Antigravity (Gemini Neon (High) lượt 1 tạo khung mã; Gemini Helium (Medium) lượt 2 cập nhật thông tin TV2, nhật ký và commit/push).
+- Mục đích: Thực hiện bước 1 của `H-02` tuân thủ `docs/DESIGN.md v1.2` (khai báo API, `point_at`, kiểm tra đầu vào, placeholder rõ ràng cho P2–P3), không sửa `core.cpp`, `main.cpp`, `parallel/*` hay `CMakeLists.txt`.
+- Prompt hoặc tóm tắt prompt: (1) Tạo `include/group89/sequential.hpp` và `src/kmeans/sequential/sequential.cpp` với `run_sequential_kmeans`, `init_random_centers`, `point_at` hỗ trợ cả `input.storage` và `input.points`, kiểm tra đầu vào `v1.2` chống tràn `size_t` và quét `std::isfinite`, để placeholder `std::nullopt`; (2) Xác nhận người dùng là TV2, bổ sung thông tin TV2 vào các file vừa sửa, commit và push chuẩn template.
+- Kết quả: Tạo `include/group89/sequential.hpp`, `src/kmeans/sequential/sequential.cpp`; bổ sung chú thích header `TV2` và cập nhật `AI_USAGE.md`, `CONTRIBUTIONS.md`, `TASKS.md`, `WORKLOG.md`, `docs/HANDOFF.md`, `docs/ai_logs/antigravity-tv2-20261222-232900-ict.md`.
+- Phần đã sử dụng: Toàn bộ 2 file khung bước 1 và cập nhật nhật ký.
+- Chỉnh sửa của nhóm: Chờ TV2 review diff và triển khai/kiểm chứng tiếp P2–P3; TV1 cross-review đang chờ.
+- Kiểm chứng: `g++ -std=c++17 -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Iinclude -c src/kmeans/sequential/sequential.cpp -o <temp>.o` (MinGW GCC, `C:\Strawberry\c\bin` đầu `PATH`): **PASS** (exit `0`, 0 warning). `git diff --check`: **PASS** (exit `0`). Build/CTest toàn target `kmeans`: **SKIP** (chưa nối `core.cpp`/`CMakeLists.txt`; `storage.cpp` cần Linux/WSL2 do `<sys/mman.h>`). Xem [log phiên](docs/ai_logs/antigravity-tv2-20261222-232900-ict.md).
+- Commit/issue liên quan: pending khi ghi entry (base `08416f3`, branch `feature/sequential-and-dot-product`, không merge `main`).
+- Trạng thái: PROPOSED (đã biên dịch kiểm tra cú pháp đơn vị biên dịch; chờ TV2 review và hoàn thiện P2–P3).

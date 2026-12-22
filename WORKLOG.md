@@ -347,3 +347,25 @@ status, history bundle and build recipes remain under `build-k89/snapshot/`.
 - AI_USAGE ID / CONTRIBUTIONS entry: `AI-20261222-002`; `CONTRIBUTIONS.md` §2.
 - Commit/PR: `docs: record TV2 design contract v1.2 for sequential K-means` trên `feature/sequential-and-dot-product` (không merge `main`).
 - Bàn giao và next owner: TV1 cross-review `docs/DESIGN.md v1.2` và xác nhận quyền ghi `src/kmeans/core.cpp`; TV2 bắt đầu triển khai `H-02`.
+
+## 22/12/2026 ICT — Bước 1 khung K-means tuần tự (`H-02`)
+
+- Date/time + timezone: 22/12/2026 23:11–23:29 ICT (+07:00).
+- Session ID / TV1 hoặc TV2 / tool-model: `antigravity-tv2-20261222-232900-ict` /
+  TV2 / Antigravity (Gemini Neon (High) lượt 1; Gemini Helium (Medium) lượt 2).
+- Branch / base SHA / dirty state: `feature/sequential-and-dot-product`, base `08416f3` (ahead 1 so với `origin/feature/sequential-and-dot-product`).
+- Task ID và phạm vi file: `H-02` bước 1. Tạo `include/group89/sequential.hpp`, `src/kmeans/sequential/sequential.cpp`; cập nhật `AI_USAGE.md`, `CONTRIBUTIONS.md`, `TASKS.md`, `WORKLOG.md`, `docs/HANDOFF.md`, thêm `docs/ai_logs/antigravity-tv2-20261222-232900-ict.md`. Không sửa `src/kmeans/core.cpp`, `src/kmeans/main.cpp`, `src/kmeans/parallel/*` hay `CMakeLists.txt`.
+- Thay đổi thực tế:
+  - Khai báo `point_at`, `init_random_centers`, `run_sequential_kmeans` trong `namespace group89`.
+  - Cài đặt `point_at` cho cả `input.storage` (nhánh nhanh `contiguous_u8` và `storage->value(i, j)`) và `input.points` row-major.
+  - Cài đặt validation đúng `docs/DESIGN.md v1.2` (ném `std::invalid_argument`, chống tràn `size_t`, quét `std::isfinite` cho `input.points` và `input.initial_centers`).
+  - Để thân `init_random_centers` và Lloyd ở dạng placeholder (`{}` / `std::nullopt`).
+  - Bổ sung ghi nhận `TV2`, cập nhật SHA `08416f3` cho `AI-20261222-002`, thêm `AI-20261222-003`.
+- Lệnh kiểm tra + exit code / PASS-FAIL-SKIP:
+  - `g++ -std=c++17 -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Iinclude -c src/kmeans/sequential/sequential.cpp -o <temp>.o` (`C:\Strawberry\c\bin` đầu `PATH`): **PASS** (exit `0`, 0 warning).
+  - `git diff --check`: **PASS** (exit `0`).
+  - Build/CTest toàn target `kmeans`: **SKIP** (chưa nối `core.cpp`/`CMakeLists.txt`; `storage.cpp` cần Linux/WSL2 do `<sys/mman.h>`).
+- Blocker và cách xử lý: `git push` có thể gặp lỗi chứng chỉ HTTPS (`SEC_E_UNTRUSTED_ROOT`) trên máy TV2; thử push bình thường và báo kết quả thực tế.
+- AI_USAGE ID / CONTRIBUTIONS entry: `AI-20261222-003`; `CONTRIBUTIONS.md` §2.
+- Commit/PR: `feat(kmeans): add TV2 sequential scaffold and v1.2 validation` trên `feature/sequential-and-dot-product` (không merge `main`).
+- Bàn giao và next owner: TV2 triển khai tiếp `H-02` P2 (`init_random_centers`) và P3 (Lloyd fused 1-pass), rồi thống nhất với TV1 nối `src/kmeans/core.cpp` và `CMakeLists.txt`.
