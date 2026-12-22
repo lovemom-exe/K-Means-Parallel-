@@ -578,3 +578,21 @@ All benchmark and deep-check jobs finished. No new benchmark needed. Handoff wor
 - **Bước tiếp theo:**
   1. **TV2** (+ AI hỗ trợ test harness): viết và chạy bộ unit test correctness cho `H-02` (có thể chạy trực tiếp trên Windows MinGW không vướng `<sys/mman.h>` của `storage.cpp`).
   2. **TV1**: cross-review `docs/DESIGN.md v1.2` và thống nhất thời điểm nối `src/kmeans/core.cpp` + `CMakeLists.txt`.
+
+## 23/12/2026 ICT — Bộ unit test correctness C++17 cho K-means tuần tự (H-02), phiên antigravity-tv2-20261223-000500-ict
+
+- Người dùng TV2, công cụ Antigravity (Gemini Neon (Medium)).
+- Branch `feature/sequential-and-dot-product`, base `052bc32` (đã đồng bộ với `origin/feature/sequential-and-dot-product`; không merge `main`).
+- **Thay đổi thực tế:**
+  - Tạo [test_sequential_kmeans.cpp](../tests/correctness/test_sequential_kmeans.cpp): 11 nhóm unit test độc lập chạy trực tiếp trên Windows MinGW (dùng stub test-only cho `PointStorage::value()`, không phụ thuộc `<sys/mman.h>` của `storage.cpp`), phủ toàn bộ yêu cầu `v1.2`: `known_clusters`, `k_equals_1`, `k_equals_n`, `empty_cluster_retention`, `tie_breaking_lowest_index`, `duplicate_points`, `fixed_iterations_and_tol_zero`, `init_random_centers`, `u8_storage` (AoS `contiguous_u8`, SoA `value()`, và `NaN` storage), `kmeans_pp_returns_nullopt`, và `invalid_arguments`.
+  - Cập nhật `AI_USAGE.md` (`AI-20261223-001` + gắn SHA `052bc32` vào `AI-20261222-004`), `CONTRIBUTIONS.md`, `TASKS.md`, `WORKLOG.md` và [log phiên](ai_logs/antigravity-tv2-20261223-000500-ict.md). Không sửa code C++ core hay `CMakeLists.txt`.
+- **Lệnh chạy lại trên Windows PowerShell:**
+  ```powershell
+  $env:PATH = "C:\Strawberry\c\bin;$env:PATH"
+  g++ -std=c++17 -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Iinclude tests/correctness/test_sequential_kmeans.cpp src/kmeans/sequential/sequential.cpp src/common/input.cpp -o $env:TEMP\test_sequential_kmeans.exe
+  & "$env:TEMP\test_sequential_kmeans.exe"
+  ```
+- **Kiểm chứng:** Build **PASS** (exit `0`, 0 warning); chạy test **PASS 11/11** (exit `0`); `git diff --check` **PASS** (exit `0`). Linux/WSL2 & tích hợp target `kmeans`: **SKIP**.
+- **Bước tiếp theo:**
+  1. **TV1**: cross-review `docs/DESIGN.md v1.2` và thống nhất thời điểm nối `src/kmeans/core.cpp` + đăng ký CTest trong `CMakeLists.txt`.
+  2. **TV2**: sau khi chốt tích hợp `H-02`, tiếp tục `H-05` (`kmeans++`) và chạy đối chiếu chéo `seq` vs OpenMP trên Linux (`H-06`).

@@ -369,5 +369,20 @@ Hermes Desktop / gpt-6.3-astra-900k / openai-codex. TV1 requested K04 completion
 - Phần bị từ chối: AI từ chối tự viết code `init_random_centers` và từ chối tự ghi đè `src/kmeans/sequential/sequential.cpp` theo quy tắc `AGENTS.md`.
 - Chỉnh sửa của nhóm: TV2 tự triển khai và lưu toàn bộ logic `init_random_centers` + Lloyd fused 1-pass trong `src/kmeans/sequential/sequential.cpp`. Còn 2 lưu ý nhỏ: thiếu newline cuối tệp (dòng 394) và biên `1e200` khớp `iteration.hpp`.
 - Kiểm chứng: `g++ -std=c++17 -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Iinclude -c src/kmeans/sequential/sequential.cpp -o <temp>.o` (MinGW GCC, `C:\Strawberry\c\bin` đầu `PATH`): **PASS** (exit `0`, 0 warning). `git diff --check`: **PASS** (exit `0`). Unit test & build toàn target `kmeans`: **SKIP**. Xem [log phiên](docs/ai_logs/antigravity-tv2-20261222-235842-ict.md).
-- Commit/issue liên quan: pending khi ghi entry (base `c9764e4`, branch `feature/sequential-and-dot-product`, không merge `main`).
-- Trạng thái: VERIFIED cho review & compile-check đơn vị biên dịch; unit test correctness & cross-review TV1 pending.
+- Commit/issue liên quan: `052bc32` (base `c9764e4`, branch `feature/sequential-and-dot-product`, không merge `main`).
+- Trạng thái: VERIFIED (đã qua bộ unit test `AI-20261223-001` 11/11 PASS trên Windows MinGW; cross-review TV1 & tích hợp `core.cpp` pending).
+
+### AI-20261223-001 — Bộ unit test correctness C++17 độc lập cho K-means tuần tự (`H-02`)
+
+- Thời gian: 23/12/2026 00:02–00:06 ICT (+07:00).
+- Session: `antigravity-tv2-20261223-000500-ict`.
+- Người sử dụng: TV2.
+- Công cụ/mô hình: Antigravity (Gemini Neon (Medium)).
+- Mục đích: Viết bộ unit test correctness C++17 cho `H-02` chạy trực tiếp trên Windows MinGW không vướng `<sys/mman.h>` của `src/kmeans/parallel/storage.cpp`, chạy kiểm chứng, cập nhật nhật ký và commit/push.
+- Prompt hoặc tóm tắt prompt: Viết bộ unit test correctness cho `H-02` kiểm tra cụm biết trước, `K=1`, `K=N`, cụm rỗng, tie-breaking chỉ số nhỏ nhất, điểm trùng, `fixed_iterations`, `tol=0`, `init_random_centers` không lặp & quyết định theo `seed`, `u8` storage, `kmeans++` trả `std::nullopt`, và toàn bộ case lỗi `std::invalid_argument`; cập nhật `AI_USAGE.md`, `WORKLOG.md`, `CONTRIBUTIONS.md`, `docs/HANDOFF.md`, commit và push.
+- Kết quả: Tạo `tests/correctness/test_sequential_kmeans.cpp` (11 nhóm test + stub test-only cho `PointStorage::value()` hỗ trợ SoA `u8` và `nan_test`, không chứa code thuật toán), chạy kiểm chứng 11/11 PASS, cập nhật `AI_USAGE.md`, `CONTRIBUTIONS.md`, `TASKS.md`, `WORKLOG.md`, `docs/HANDOFF.md` và `docs/ai_logs/antigravity-tv2-20261223-000500-ict.md`. Không sửa `src/kmeans/sequential/sequential.cpp`, `core.cpp`, `parallel/*` hay `CMakeLists.txt`.
+- Phần đã sử dụng: Toàn bộ file test và cập nhật tài liệu quản lý.
+- Chỉnh sửa của nhóm: Chờ TV2 review bộ test và thống nhất với TV1 để đăng ký CTest / nối `core.cpp`.
+- Kiểm chứng: `g++ -std=c++17 -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Iinclude tests/correctness/test_sequential_kmeans.cpp src/kmeans/sequential/sequential.cpp src/common/input.cpp -o <temp>.exe` (`C:\Strawberry\c\bin` đầu `PATH`): **PASS** (exit `0`, 0 warning); chạy `<temp>.exe`: **PASS**, **11/11** test (exit `0`); `git diff --check`: **PASS** (exit `0`). Linux/WSL2 & tích hợp target `kmeans`: **SKIP**. Xem [log phiên](docs/ai_logs/antigravity-tv2-20261223-000500-ict.md).
+- Commit/issue liên quan: pending khi ghi entry (base `052bc32`, branch `feature/sequential-and-dot-product`, không merge `main`).
+- Trạng thái: VERIFIED (Windows MinGW 11/11 PASS; TV1 cross-review & tích hợp `core.cpp`/Linux CTest pending).

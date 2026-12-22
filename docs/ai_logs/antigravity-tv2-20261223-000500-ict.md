@@ -1,0 +1,21 @@
+# Phiên `antigravity-tv2-20261223-000500-ict`
+
+- **Ngày giờ:** 23/12/2026 00:02–00:06 ICT (+07:00).
+- **Thành viên:** TV2.
+- **Công cụ / model hiển thị:** Antigravity (Gemini Neon (Medium)).
+- **Branch / base SHA:** `feature/sequential-and-dot-product`, base `052bc32` (đã đồng bộ với `origin/feature/sequential-and-dot-product`).
+- **Task ID & phạm vi file:** `H-02` (bộ unit test correctness cho K-means tuần tự và khởi tạo ngẫu nhiên).
+  - Tạo `tests/correctness/test_sequential_kmeans.cpp`.
+  - Cập nhật `AI_USAGE.md`, `CONTRIBUTIONS.md`, `TASKS.md`, `WORKLOG.md`, `docs/HANDOFF.md` và file log này.
+  - Không sửa `src/kmeans/sequential/sequential.cpp`, `src/kmeans/core.cpp`, `src/kmeans/main.cpp`, `src/kmeans/parallel/*` hay `CMakeLists.txt`.
+- **Mục đích & tóm tắt yêu cầu:** Viết bộ unit test C++17 độc lập cho `H-02` chạy trực tiếp trên Windows MinGW không phụ thuộc `<sys/mman.h>` của `src/kmeans/parallel/storage.cpp`, kiểm tra cụm biết trước, `K=1`, `K=N`, cụm rỗng, tie-breaking chỉ số nhỏ nhất, điểm trùng, `fixed_iterations`, `tol=0`, `init_random_centers` không lặp & quyết định theo `seed`, `u8` storage (`contiguous_u8` & non-contiguous `value()`), `kmeans++` trả `std::nullopt`, và toàn bộ case lỗi `std::invalid_argument`; sau đó cập nhật nhật ký, commit và push.
+- **Kết quả & phần được dùng / bị loại:**
+  - `tests/correctness/test_sequential_kmeans.cpp`: 11 nhóm test (`known_clusters`, `k_equals_1`, `k_equals_n`, `empty_cluster_retention`, `tie_breaking_lowest_index`, `duplicate_points`, `fixed_iterations_and_tol_zero`, `init_random_centers`, `u8_storage`, `kmeans_pp_returns_nullopt`, `invalid_arguments`) kèm stub tối giản `PointStorage::value()` chỉ dùng cho test (hỗ trợ `u8` SoA và `nan_test` kiểm tra non-finite storage). Không chứa thuật toán K-means hay initializer.
+- **Sửa đổi của thành viên & điều đang chờ:** Chờ TV2 review bộ test và thống nhất với TV1 để nối `src/kmeans/core.cpp`, đăng ký CTest trong `CMakeLists.txt` và chạy đối chiếu chéo `seq` vs OpenMP trên Linux.
+- **Kiểm chứng (Windows, MinGW-W64 GCC `C:\Strawberry\c\bin` đầu `PATH`):**
+  - Biên dịch: `g++ -std=c++17 -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Iinclude tests/correctness/test_sequential_kmeans.cpp src/kmeans/sequential/sequential.cpp src/common/input.cpp -o <temp>.exe`: **PASS** (exit `0`, 0 warning).
+  - Chạy test: `<temp>.exe`: **PASS**, **11/11** nhóm test (exit `0`; đã xóa `.exe` tạm).
+  - `git diff --check`: **PASS** (exit `0`).
+  - Build/CTest toàn target `kmeans` & Linux/WSL2: **SKIP** (chưa nối `core.cpp`/`CMakeLists.txt`; `storage.cpp` dùng `<sys/mman.h>`).
+- **Commit / PR:** Pending khi ghi log (sẽ commit trên `feature/sequential-and-dot-product`, không merge `main`; kết quả push ghi nhận theo lệnh thực tế).
+- **Bàn giao & blocker:** TV1 cross-review `docs/DESIGN.md v1.2` và thống nhất thời điểm nối `src/kmeans/core.cpp` + `CMakeLists.txt`; sau khi nối, chạy đối chiếu chéo `seq` vs OpenMP trên Linux (`H-06`).

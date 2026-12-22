@@ -389,3 +389,23 @@ status, history bundle and build recipes remain under `build-k89/snapshot/`.
 - AI_USAGE ID / CONTRIBUTIONS entry: `AI-20261222-004` (kèm gắn `c9764e4` vào `AI-20261222-003`); `CONTRIBUTIONS.md` §2.
 - Commit/PR: `feat(kmeans): implement TV2 sequential Lloyd and random init` trên `feature/sequential-and-dot-product` (không merge `main`).
 - Bàn giao và next owner: TV2/AI hỗ trợ viết unit test correctness cho `H-02` (chạy trên Windows MinGW không vướng `<sys/mman.h>` của `storage.cpp`); thống nhất với TV1 trước khi nối `src/kmeans/core.cpp` và `CMakeLists.txt`.
+
+## 23/12/2026 ICT — Bộ unit test correctness C++17 độc lập cho K-means tuần tự (`H-02`)
+
+- Date/time + timezone: 23/12/2026 00:02–00:06 ICT (+07:00).
+- Session ID / TV1 hoặc TV2 / tool-model: `antigravity-tv2-20261223-000500-ict` /
+  TV2 / Antigravity (Gemini Neon (Medium)).
+- Branch / base SHA / dirty state: `feature/sequential-and-dot-product`, base `052bc32` (đã đồng bộ với `origin/feature/sequential-and-dot-product`).
+- Task ID và phạm vi file: `H-02` correctness tests. Tạo `tests/correctness/test_sequential_kmeans.cpp`; cập nhật `AI_USAGE.md`, `CONTRIBUTIONS.md`, `TASKS.md`, `WORKLOG.md`, `docs/HANDOFF.md`, thêm `docs/ai_logs/antigravity-tv2-20261223-000500-ict.md`. Không sửa `src/kmeans/sequential/sequential.cpp`, `src/kmeans/core.cpp`, `src/kmeans/parallel/*` hay `CMakeLists.txt`.
+- Thay đổi thực tế:
+  - Tạo `tests/correctness/test_sequential_kmeans.cpp` với 11 nhóm test độc lập (kèm stub test-only cho `PointStorage::value()` để link trực tiếp trên Windows MinGW không vướng `<sys/mman.h>` của `storage.cpp`): `known_clusters` (cả `emit_solution=true/false`), `k_equals_1`, `k_equals_n`, `empty_cluster_retention`, `tie_breaking_lowest_index`, `duplicate_points`, `fixed_iterations_and_tol_zero`, `init_random_centers` (không lặp cho `K=1/8/N`, quyết định theo `seed`, ưu tiên `initial_centers` ngay cả khi `init="kmeans++"`), `u8_storage` (AoS `contiguous_u8`, SoA `value()`, và `NaN` storage), `kmeans_pp_returns_nullopt`, và `invalid_arguments` (tất cả điều kiện biên `v1.2`).
+  - Gắn SHA `052bc32` vào `AI-20261222-004` và `CONTRIBUTIONS.md`, bổ sung `AI-20261223-001`.
+- Lệnh kiểm tra + exit code / PASS-FAIL-SKIP:
+  - `g++ -std=c++17 -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Iinclude tests/correctness/test_sequential_kmeans.cpp src/kmeans/sequential/sequential.cpp src/common/input.cpp -o <temp>.exe` (`C:\Strawberry\c\bin` đầu `PATH`): **PASS** (exit `0`, 0 warning).
+  - Chạy `<temp>.exe`: **PASS**, **11/11** (`known_clusters`, `k_equals_1`, `k_equals_n`, `empty_cluster_retention`, `tie_breaking_lowest_index`, `duplicate_points`, `fixed_iterations_and_tol_zero`, `init_random_centers`, `u8_storage`, `kmeans_pp_returns_nullopt`, `invalid_arguments`, exit `0`).
+  - `git diff --check`: **PASS** (exit `0`).
+  - Build/CTest toàn target `kmeans` & đối chiếu chéo trên Linux/WSL2: **SKIP** (chưa nối `core.cpp`/`CMakeLists.txt`).
+- Blocker và cách xử lý: `git push` có thể gặp lỗi chứng chỉ HTTPS trên máy TV2; thử push bình thường và báo kết quả thực tế.
+- AI_USAGE ID / CONTRIBUTIONS entry: `AI-20261223-001`; `CONTRIBUTIONS.md` §2.
+- Commit/PR: `test(kmeans): add standalone H-02 sequential correctness unit tests` trên `feature/sequential-and-dot-product` (không merge `main`).
+- Bàn giao và next owner: TV1 cross-review `docs/DESIGN.md v1.2` và thống nhất thời điểm nối `src/kmeans/core.cpp` + đăng ký CTest trong `CMakeLists.txt`; TV2 tiếp tục `H-05` (`kmeans++`) sau khi chốt tích hợp `H-02`.
