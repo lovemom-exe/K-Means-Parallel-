@@ -13,10 +13,10 @@ Internal deadline 24/12/2026. Defense 26/12/2026. TV1 = project lead, TV2 = team
 | INFRA-06 | Codex + TV1 review | Beamer/report, pending và publication gate | 06–09/12 | DONE · hai PDF PASS; pin dữ liệu thật chờ E-01/E-02 |
 | INFRA-07 | Codex + TV1 review | Snapshot, diff, privacy scan và handoff | 06–09/12 | DONE · xem [RUNBOOK](docs/RUNBOOK.md); commit chưa duyệt |
 | H-01 | TV2 | Dot Product sequential, critical, atomic, reduction + correctness | 10/12 | DONE · core `d1cbf1b`..`8c0d419`, test `466d47d`, doc `954f2d8` (Windows Release CTest 3/3 PASS trên `954f2d8`; sau đồng bộ `94fe6a0` target `dot_product` build PASS nhưng `kmeans` lỗi `<sys/mman.h>` trên Windows và `dot_product_correctness` dao động `timing_ms.compute == 0` ở `n=1..3 seq`; Linux/WSL2 & TSan với `libgomp`: **SKIP**, bàn giao TV1 chạy kiểm chứng/benchmark `E-01` nếu có Linux) |
-| H-02 | TV2 | Sequential K-means, random initialization, test cases | 12/12 | DOING · core `src/kmeans/sequential/sequential.cpp` (`052bc32`) + unit test `tests/correctness/test_sequential_kmeans.cpp` **11/11 PASS** trên Windows MinGW (`AI-20261223-001`); chờ thống nhất với TV1 nối `src/kmeans/core.cpp`/CTest trong `CMakeLists.txt` và cross-review `v1.2` |
+| H-02 | TV2 | Sequential K-means, random initialization, test cases | 12/12 | DOING · core `src/kmeans/sequential/sequential.cpp` (`052bc32`) + unit test `tests/correctness/test_sequential_kmeans.cpp` (`e8ddf95`, **11/11 PASS** trên Windows MinGW ở `e8ddf95`, `AI-20261223-001`); chờ thống nhất với TV1 nối `src/kmeans/core.cpp`/CTest trong `CMakeLists.txt` và cross-review `v1.2` |
 | H-03 | TV1 | PCAM and shared contract review for both problems | 12/12 | TODO |
 | H-04 | TV1 | K-means OpenMP atomic and thread-local reduction; assignment-only optional | 16/12 | TODO |
-| H-05 | TV2 | K-means++ and convergence checks | 16/12 | TODO |
+| H-05 | TV2 | K-means++ and convergence checks | 16/12 | DOING · core `init_kmeans_pp_centers` + nối nhánh `options.init == "kmeans++"` do TV2 tự triển khai trong `include/group89/sequential.hpp` + `src/kmeans/sequential/sequential.cpp` (`AI-20261223-002`; compile-check 0 warning, 10/11 test `H-02` cũ PASS, chỉ `kmeans_pp_returns_nullopt` FAIL đúng kỳ vọng); chờ cập nhật unit test `H-05`, kiểm tra hội tụ và nối `core.cpp`/CTest với TV1 |
 | H-06 | TV1 + TV2 | Cross-review, correctness, race/safety, pilot and optimization | 18/12 | TODO |
 | E-01 | TV2 | Dot Product benchmark and verified analysis | 22/12 | TODO |
 | E-02 | TV1 | K-means benchmark and verified analysis | 22/12 | TODO |

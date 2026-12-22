@@ -384,5 +384,28 @@ Hermes Desktop / gpt-6.3-astra-900k / openai-codex. TV1 requested K04 completion
 - Phần đã sử dụng: Toàn bộ file test và cập nhật tài liệu quản lý.
 - Chỉnh sửa của nhóm: Chờ TV2 review bộ test và thống nhất với TV1 để đăng ký CTest / nối `core.cpp`.
 - Kiểm chứng: `g++ -std=c++17 -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Iinclude tests/correctness/test_sequential_kmeans.cpp src/kmeans/sequential/sequential.cpp src/common/input.cpp -o <temp>.exe` (`C:\Strawberry\c\bin` đầu `PATH`): **PASS** (exit `0`, 0 warning); chạy `<temp>.exe`: **PASS**, **11/11** test (exit `0`); `git diff --check`: **PASS** (exit `0`). Linux/WSL2 & tích hợp target `kmeans`: **SKIP**. Xem [log phiên](docs/ai_logs/antigravity-tv2-20261223-000500-ict.md).
-- Commit/issue liên quan: pending khi ghi entry (base `052bc32`, branch `feature/sequential-and-dot-product`, không merge `main`).
-- Trạng thái: VERIFIED (Windows MinGW 11/11 PASS; TV1 cross-review & tích hợp `core.cpp`/Linux CTest pending).
+- Commit/issue liên quan: `e8ddf95` (base `052bc32`, branch `feature/sequential-and-dot-product`, không merge `main`).
+- Trạng thái: VERIFIED (Windows MinGW 11/11 PASS trên `e8ddf95`; TV1 cross-review & tích hợp `core.cpp`/Linux CTest pending).
+
+### AI-20261223-002 — Thiết kế, review và đề xuất tối ưu `init_kmeans_pp_centers` (`H-05`)
+
+- Thời gian: 23/12/2026 00:15–00:48 ICT (+07:00).
+- Session: `antigravity-tv2-20261223-004638-ict`.
+- Người sử dụng: TV2.
+- Công cụ/mô hình: Antigravity (Gemini Carbon (High) lượt thiết kế & checklist biên; Gemini Helium (High) lượt từ chối tự viết code theo `AGENTS.md`; Gemini Neon (Medium) lượt review `sequential.hpp`; Gemini Neon (High) các lượt review/tối ưu `sequential.cpp`, kiểm chứng biên dịch và cập nhật nhật ký/commit/push).
+- Mục đích: Chuẩn bị thiết kế và checklist kiểm tra biên cho `H-05` (`init_kmeans_pp_centers` theo `docs/DESIGN.md v1.2` mục 5), review mã C++ do TV2 tự triển khai, kiểm tra biên dịch, cập nhật tài liệu quản lý, commit và push.
+- Prompt hoặc tóm tắt prompt: (1) Yêu cầu phân tích thiết kế, cấu trúc dữ liệu không `N×K`, độ phức tạp, ca biên/an toàn số học và danh sách unit test cho `H-05` (không tự sửa code C++); (2) Yêu cầu AI code giúp theo thiết kế — AI từ chối theo `AGENTS.md` và `PROJECT_PLAN_AGENT.md` §0; (3) TV2 tự viết `sequential.hpp` và 2 phiên bản `sequential.cpp` gửi AI review và gợi ý tối ưu; (4) Yêu cầu cập nhật các file Markdown tiến độ/lịch sử AI, commit và push có ý nghĩa.
+- Kết quả:
+  - Không tự chỉnh sửa file C++ hay `AGENTS.md`/`PROJECT_PLAN_AGENT.md`/`core.cpp`/`main.cpp`/`parallel/*`/`CMakeLists.txt`.
+  - Cung cấp bản thiết kế `H-05` (`O(N·K·D)` thời gian, `O(N + K·D)` bộ nhớ phụ, chốt chặn `last_positive_idx`, tách lỗi non-finite vs tràn `+inf`, ưu tiên `initial_centers`, danh sách 5 nhóm unit test) và 3 đề xuất tối ưu khi review (`copy_point_row` fast-path dùng chung, bỏ đọc `is_chosen` trong roulette wheel, thoát sớm nhánh suy biến `sum_dist_sq == 0.0` bằng `remaining` + partial Fisher–Yates).
+  - TV2 tự triển khai và lưu `include/group89/sequential.hpp` (28 dòng) và `src/kmeans/sequential/sequential.cpp` (535 dòng); agent cập nhật `AI_USAGE.md`, `CONTRIBUTIONS.md`, `TASKS.md`, `WORKLOG.md`, `docs/HANDOFF.md` và `docs/ai_logs/antigravity-tv2-20261223-004638-ict.md`.
+- Phần đã sử dụng: Bản thiết kế, checklist ca biên, 3 gợi ý tối ưu khi review và cập nhật tài liệu quản lý.
+- Phần bị từ chối: AI từ chối yêu cầu tự viết/ghi đè code thuật toán `kmeans++` theo quy tắc `AGENTS.md` và `PROJECT_PLAN_AGENT.md` §0.
+- Chỉnh sửa của nhóm: TV2 tự triển khai và lưu toàn bộ `init_kmeans_pp_centers` + `copy_point_row` + nhánh `options.init == "kmeans++"` trong `sequential.hpp` và `sequential.cpp` (còn lưu ý nhỏ: cả 2 file C++ thiếu newline cuối tệp).
+- Kiểm chứng:
+  - `g++ -std=c++17 -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Iinclude -c src/kmeans/sequential/sequential.cpp -o <temp>.o` (`C:\Strawberry\c\bin` đầu `PATH`): **PASS** (exit `0`, 0 warning).
+  - Biên dịch & chạy bộ test `H-02` cũ `tests/correctness/test_sequential_kmeans.cpp`: biên dịch **PASS** (exit `0`, 0 warning); chạy **10/11 PASS**, **1 FAIL** (`kmeans_pp_returns_nullopt`, exit `1` — đúng kỳ vọng vì `kmeans++` nay trả kết quả hợp lệ thay vì `std::nullopt`).
+  - `git diff --check`: **PASS** (exit `0`).
+  - Unit test chuyên biệt cho `H-05`, build toàn target `kmeans` & Linux/WSL2: **SKIP**. Xem [log phiên](docs/ai_logs/antigravity-tv2-20261223-004638-ict.md).
+- Commit/issue liên quan: pending khi ghi entry (base `e8ddf95`, branch `feature/sequential-and-dot-product`, không merge `main`).
+- Trạng thái: VERIFIED cho biên dịch & hồi quy 10/10 test `H-02` cũ; chờ cập nhật unit test `H-05`, TV1 cross-review & tích hợp `core.cpp`/Linux CTest.

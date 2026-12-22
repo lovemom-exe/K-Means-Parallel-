@@ -596,3 +596,20 @@ All benchmark and deep-check jobs finished. No new benchmark needed. Handoff wor
 - **Bước tiếp theo:**
   1. **TV1**: cross-review `docs/DESIGN.md v1.2` và thống nhất thời điểm nối `src/kmeans/core.cpp` + đăng ký CTest trong `CMakeLists.txt`.
   2. **TV2**: sau khi chốt tích hợp `H-02`, tiếp tục `H-05` (`kmeans++`) và chạy đối chiếu chéo `seq` vs OpenMP trên Linux (`H-06`).
+
+## 23/12/2026 ICT — Triển khai K-means++ (`init_kmeans_pp_centers`, `H-05`), phiên antigravity-tv2-20261223-004638-ict
+
+- Người dùng TV2, công cụ Antigravity (Gemini Carbon (High) lượt thiết kế; Gemini Helium (High) lượt từ chối tự viết code theo `AGENTS.md`; Gemini Neon (Medium/High) các lượt review, gợi ý tối ưu, kiểm chứng và cập nhật nhật ký/commit/push).
+- Branch `feature/sequential-and-dot-product`, base `e8ddf95` (đã đồng bộ với `origin/feature/sequential-and-dot-product`; không merge `main`).
+- **Thay đổi thực tế:**
+  - **Code do TV2 tự viết:** [sequential.hpp](../include/group89/sequential.hpp) (28 dòng) và [sequential.cpp](../src/kmeans/sequential/sequential.cpp) (535 dòng) — bổ sung `init_kmeans_pp_centers` (cập nhật tăng dần `min_dist_sq` dài `N` không cấp phát `N×K`, `std::mt19937_64(seed)`, `copy_point_row` fast-path dùng chung, bỏ đọc `is_chosen` trong roulette wheel + chốt chặn `last_positive_idx`, thoát sớm nhánh suy biến `sum(D(x)²) == 0` bằng `remaining` + partial Fisher–Yates, tách lỗi non-finite `std::invalid_argument` vs tràn `+inf` `std::runtime_error`) và nối vào nhánh `options.init == "kmeans++"` trong `run_sequential_kmeans` (giữ nguyên thứ tự ưu tiên tuyệt đối `input.initial_centers`). AI tuân thủ `AGENTS.md`: từ chối tự viết code thuật toán, chỉ phân tích thiết kế, review và gợi ý tối ưu.
+  - **Tài liệu:** cập nhật `AI_USAGE.md` (`AI-20261223-002` + gắn SHA `e8ddf95` vào `AI-20261223-001`), `CONTRIBUTIONS.md`, `TASKS.md` (`H-05` -> `DOING`), `WORKLOG.md` và [log phiên](ai_logs/antigravity-tv2-20261223-004638-ict.md). Không sửa `core.cpp`, `main.cpp`, `parallel/*`, `CMakeLists.txt` hay `test_sequential_kmeans.cpp`.
+- **Kiểm chứng (Windows MinGW GCC, `C:\Strawberry\c\bin` đầu `PATH`):**
+  - Compile-check `sequential.cpp` (`-std=c++17 -O3 -DNDEBUG -Wall -Wextra -Wpedantic`): **PASS** (exit `0`, 0 warning).
+  - Biên dịch & chạy bộ test `H-02` cũ `tests/correctness/test_sequential_kmeans.cpp`: biên dịch **PASS** (exit `0`, 0 warning); chạy **10/11 PASS**, **1 FAIL** (`kmeans_pp_returns_nullopt`, exit `1` — đúng kỳ vọng do `kmeans++` giờ trả kết quả hợp lệ thay vì `std::nullopt`).
+  - `git diff --check`: **PASS** (exit `0`).
+  - Unit test chuyên biệt cho `H-05`, build/CTest toàn target `kmeans` & Linux/WSL2: **SKIP**.
+- **Lưu ý nhỏ:** `sequential.hpp` và `sequential.cpp` hiện thiếu newline cuối tệp; bộ test `test_sequential_kmeans.cpp` cần cập nhật ở bước kế tiếp.
+- **Bước tiếp theo:**
+  1. **TV2** (+ AI hỗ trợ test): cập nhật [test_sequential_kmeans.cpp](../tests/correctness/test_sequential_kmeans.cpp) thay `kmeans_pp_returns_nullopt` bằng bộ unit test đầy đủ cho `H-05` (end-to-end, tất định/tỉ lệ $D(x)^2$, biên `K=1/N`, `sum(D(x)²) == 0`, underflow, `u8` AoS/SoA/NaN, tràn `+inf`) và chạy PASS toàn bộ trên MinGW GCC.
+  2. **TV1**: cross-review `docs/DESIGN.md v1.2` và thống nhất thời điểm nối `src/kmeans/core.cpp` + đăng ký CTest trong `CMakeLists.txt`, rồi chạy đối chiếu chéo `seq` vs OpenMP trên Linux (`H-06`).

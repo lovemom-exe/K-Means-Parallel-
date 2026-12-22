@@ -1,5 +1,5 @@
-// H-02 (TV2) — Sequential K-means coordinator, random initializer, and dual-source
-// point accessor per docs/DESIGN.md v1.2.
+// H-02 / H-05 (TV2) — Sequential K-means coordinator, random and K-means++
+// initializers, and dual-source point accessor per docs/DESIGN.md v1.2.
 
 #include "group89/sequential.hpp"
 #include "group89/input.hpp"
@@ -87,6 +87,32 @@ void validate_sequential_input(const KMeansInput& input, const KMeansOptions& op
     }
 }
 
+// Fast-path row copy for validated point sources; validates finiteness on non-contiguous storage.
+void copy_point_row(const KMeansInput& input, std::size_t point_idx, double* dst) {
+    const std::size_t d = input.d;
+    if (!input.storage) {
+        std::copy_n(input.points.data() + point_idx * d, d, dst);
+        return;
+    }
+
+    if (input.storage->contiguous_u8 && input.storage->u8 != nullptr) {
+        const std::uint8_t* src = input.storage->u8 + point_idx * d;
+        for (std::size_t j = 0; j < d; ++j) {
+            dst[j] = static_cast<double>(src[j]);
+        }
+        return;
+    }
+
+    const auto& storage = *input.storage;
+    for (std::size_t j = 0; j < d; ++j) {
+        const double val = storage.value(point_idx, j);
+        if (!std::isfinite(val)) {
+            throw std::invalid_argument("non-finite value in input point source");
+        }
+        dst[j] = val;
+    }
+}
+
 // Sparse partial Fisher-Yates sampling without replacement in O(K) time and memory.
 // Note (DESIGN.md v1.2 §5): std::uniform_int_distribution output sequences may differ
 // between libstdc++ and libc++; cross-machine/compiler comparisons must pass fixed
@@ -118,14 +144,7 @@ std::vector<double> init_random_centers_unchecked(const KMeansInput& input,
             swapped.erase(it_pick);
         }
 
-        const std::size_t center_offset = c * input.d;
-        for (std::size_t j = 0; j < input.d; ++j) {
-            const double val = point_at(input, chosen_idx, j);
-            if (!std::isfinite(val)) {
-                throw std::invalid_argument("non-finite value in input point source");
-            }
-            centers[center_offset + j] = val;
-        }
+        copy_point_row(input, chosen_idx, centers.data() + c * input.d);
     }
     return centers;
 }
@@ -177,6 +196,116 @@ inline double squared_distance(const T* row, const double* center, std::size_t d
     return sum;
 }
 
+// Standard K-means++ initialization in O(N * K * D) time (O(D) for K == 1;
+// O(N * U * D + N + K * D) when U < K distinct points trigger degenerate early exit)
+// and O(N + K * D) auxiliary memory (no N x K distance matrix).
+// Note (DESIGN.md v1.2 §5): std::uniform_int_distribution and
+// std::uniform_real_distribution output sequences may differ between libstdc++,
+// libc++, and MSVC STL; cross-machine/compiler comparisons must pass fixed
+// --initial-centers.
+std::vector<double> init_kmeans_pp_centers_unchecked(const KMeansInput& input,
+                                                     std::size_t k,
+                                                     std::uint64_t seed) {
+    const std::size_t n = input.n;
+    const std::size_t d = input.d;
+
+    std::mt19937_64 rng(seed);
+    std::vector<double> centers(k * d);
+
+    std::uniform_int_distribution<std::size_t> first_dist(0, n - 1);
+    const std::size_t first_idx = first_dist(rng);
+    copy_point_row(input, first_idx, centers.data());
+    if (k == 1) {
+        return centers;
+    }
+
+    std::vector<double> min_dist_sq(n, std::numeric_limits<double>::infinity());
+    std::vector<std::uint8_t> is_chosen(n, 0);
+    is_chosen[first_idx] = 1;
+    min_dist_sq[first_idx] = 0.0;
+
+    std::vector<double> row_buf;
+    if (input.storage && !(input.storage->contiguous_u8 && input.storage->u8 != nullptr)) {
+        row_buf.resize(d);
+    }
+
+    for (std::size_t c = 1; c < k; ++c) {
+        const double* prev_center = centers.data() + (c - 1) * d;
+        double sum_dist_sq = 0.0;
+        std::size_t last_positive_idx = n;
+
+        for_each_point_row(input, row_buf, [&](std::size_t i, const auto* row) {
+            if (is_chosen[i] != 0) {
+                return;
+            }
+            const double d2 = squared_distance(row, prev_center, d);
+            if (!std::isfinite(d2) || d2 < 0.0) {
+                throw std::runtime_error("non-finite squared distance in K-means++ initialization");
+            }
+            if (d2 < min_dist_sq[i]) {
+                min_dist_sq[i] = d2;
+            }
+            const double cur_min = min_dist_sq[i];
+            if (cur_min > 0.0) {
+                sum_dist_sq += cur_min;
+                last_positive_idx = i;
+            }
+        });
+
+        if (!std::isfinite(sum_dist_sq) || sum_dist_sq < 0.0) {
+            throw std::runtime_error("non-finite distance sum in K-means++ initialization");
+        }
+
+        if (sum_dist_sq > 0.0 && last_positive_idx < n) {
+            std::uniform_real_distribution<double> wheel_dist(0.0, sum_dist_sq);
+            const double threshold = wheel_dist(rng);
+
+            std::size_t next_idx = last_positive_idx;
+            double cumulative = 0.0;
+            for (std::size_t i = 0; i < n; ++i) {
+                // Chosen points always have min_dist_sq[i] == 0.0.
+                if (!(min_dist_sq[i] > 0.0)) {
+                    continue;
+                }
+                cumulative += min_dist_sq[i];
+                if (threshold < cumulative) {
+                    next_idx = i;
+                    break;
+                }
+            }
+
+            is_chosen[next_idx] = 1;
+            min_dist_sq[next_idx] = 0.0;
+            copy_point_row(input, next_idx, centers.data() + c * d);
+        } else {
+            // Degenerate sum(D(x)^2) == 0: min_dist_sq is monotonically non-increasing
+            // and >= 0, so all remaining steps c .. k - 1 stay at sum == 0.
+            // Collect unchosen indices once in O(N) and sample the remaining (k - c)
+            // centers via partial Fisher-Yates in O(K - c), then exit early.
+            std::vector<std::size_t> remaining;
+            remaining.reserve(n - c);
+            for (std::size_t i = 0; i < n; ++i) {
+                if (is_chosen[i] == 0) {
+                    remaining.push_back(i);
+                }
+            }
+            const std::size_t rem_count = remaining.size();
+            if (rem_count < k - c) {
+                throw std::runtime_error("failed to select fallback centers in K-means++ initialization");
+            }
+            for (std::size_t offset = 0; c + offset < k; ++offset) {
+                std::uniform_int_distribution<std::size_t> fallback_dist(offset, rem_count - 1);
+                const std::size_t pick = fallback_dist(rng);
+                std::swap(remaining[offset], remaining[pick]);
+                copy_point_row(input, remaining[offset], centers.data() + (c + offset) * d);
+            }
+            return centers;
+        }
+    }
+
+    return centers;
+}
+
 struct NearestCenter {
     std::size_t index;
     double dist_sq;
@@ -225,6 +354,19 @@ std::vector<double> init_random_centers(const KMeansInput& input,
     return init_random_centers_unchecked(input, k, seed);
 }
 
+std::vector<double> init_kmeans_pp_centers(const KMeansInput& input,
+                                           std::size_t k,
+                                           std::uint64_t seed) {
+    validate_point_source(input);
+    if (k == 0 || k > input.n) {
+        throw std::invalid_argument("invalid K for init_kmeans_pp_centers: require 0 < K <= N");
+    }
+    if (k > kMaxDoubleElements / input.d) {
+        throw std::invalid_argument("K * D overflows std::size_t in init_kmeans_pp_centers");
+    }
+    return init_kmeans_pp_centers_unchecked(input, k, seed);
+}
+
 std::optional<KMeansResult> run_sequential_kmeans(const KMeansInput& input,
                                                   const KMeansOptions& options) {
     const auto compute_start = Clock::now();
@@ -242,8 +384,7 @@ std::optional<KMeansResult> run_sequential_kmeans(const KMeansInput& input,
     } else if (options.init == "random") {
         centers = init_random_centers_unchecked(input, k, options.seed);
     } else if (options.init == "kmeans++") {
-        // Pending H-05.
-        return std::nullopt;
+        centers = init_kmeans_pp_centers_unchecked(input, k, options.seed);
     } else {
         throw std::invalid_argument("unsupported K-means initializer: " + options.init);
     }
