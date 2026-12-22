@@ -320,5 +320,20 @@ Hermes Desktop / gpt-6.3-astra-900k / openai-codex. TV1 requested K04 completion
 - Phần đã sử dụng: Toàn bộ cập nhật tài liệu chốt `H-01` và ghi nhận giới hạn Windows.
 - Chỉnh sửa của nhóm: Chờ TV2 review diff cuối cùng và TV1 cross-review ở `H-06`.
 - Kiểm chứng: `git pull --ff-only` FAIL exit `1` (`SEC_E_UNTRUSTED_ROOT`); `git merge --ff-only origin/feature/sequential-and-dot-product` PASS exit `0` (`954f2d8..94fe6a0`). Trên `954f2d8`: build PASS exit `0`, CTest 3/3 PASS (`10.55s`, exit `0`). Trên `94fe6a0`: build tổng FAIL exit `2` (`src/kmeans/parallel/storage.cpp:6` thiếu `<sys/mman.h>` trên Windows; riêng `dot_product.exe` build PASS); `ctest -R "^(openmp_two_threads|dot_product_correctness)$"` có `openmp_two_threads` PASS (`0.05s`) và `dot_product_correctness` FAIL exit `8` ở 2–3 subtest `n=1/2/3 seq` chỉ do `timing_ms.compute == 0` trên Windows `steady_clock` (mọi kiểm tra số học/cancellation/N=10000/19 error case đều PASS). Linux/WSL2 & TSan: SKIP.
-- Commit/issue liên quan: pending (sẽ ghi sau khi commit lên `feature/sequential-and-dot-product`, không merge `main`).
+- Commit/issue liên quan: `febfaba` (branch `feature/sequential-and-dot-product`, không merge `main`).
 - Trạng thái: VERIFIED cho phần tài liệu/kiểm tra đã chạy; TV1 cross-review & Linux/WSL2 verification pending.
+
+### AI-20261222-002 — Phân tích và chốt hợp đồng thiết kế `v1.2` cho K-means tuần tự (H-02)
+
+- Thời gian: 22/12/2026 20:22–21:11 ICT (+07:00).
+- Session: `antigravity-tv2-20261222-211034-ict`.
+- Người sử dụng: TV2.
+- Công cụ/mô hình: Antigravity (Gemini Helium (High)).
+- Mục đích: Phân tích, so sánh các phương án thiết kế trong `docs/DESIGN.md` và `include/group89/core.hpp` trước khi triển khai `H-02` (K-means tuần tự) và định hướng `H-05` (`kmeans++`); sau khi TV2 xác nhận, ghi các quyết định khuyến nghị vào tài liệu, commit và push.
+- Prompt hoặc tóm tắt prompt: (1) Đọc `docs/DESIGN.md` và `include/group89/core.hpp`, chỉ phân tích/so sánh/đề xuất 7 hạng mục thiết kế (distance/tie, empty cluster, convergence, dtype/memory, init, final SSE/trace, timing scope) kèm checklist xác nhận, không sửa file; (2) Chấp nhận phương án khuyến nghị, yêu cầu ghi vào các file markdown tương ứng, commit và push đúng template message.
+- Kết quả: Lượt 1 trả bảng phân tích 7 hạng mục đối chiếu với code song song `v1.1` (`lloyd.cpp`, `iteration.hpp`, `assignment.cpp`, `local_reduction.cpp`, `main.cpp`) và checklist tự chọn; lượt 2 ghi mục `v1.2` vào `docs/DESIGN.md` (giữ nguyên lịch sử `v1`, `v1.1`, `Rocky K89-D/E`), cập nhật `AI_USAGE.md`, `WORKLOG.md`, `TASKS.md`, `CONTRIBUTIONS.md`, `docs/HANDOFF.md` và tạo [log phiên](docs/ai_logs/antigravity-tv2-20261222-211034-ict.md). Không sửa file code thuật toán nào.
+- Phần đã sử dụng: Toàn bộ 7 phương án khuyến nghị được TV2 chấp nhận ghi nhận vào `docs/DESIGN.md` (`v1.2`).
+- Chỉnh sửa của nhóm: TV2 rà soát và duyệt lựa chọn khuyến nghị; TV1 cross-review `v1.2` đang chờ.
+- Kiểm chứng: Chỉ thay đổi Markdown; `git diff --check` và trạng thái commit/push ghi nhận trong `WORKLOG.md` và báo cáo phiên. Build/test K-means: SKIP (chưa triển khai `H-02`).
+- Commit/issue liên quan: pending khi ghi entry (base `febfaba`, branch `feature/sequential-and-dot-product`, không merge `main`).
+- Trạng thái: VERIFIED cho tài liệu hóa/phân tích; TV1 cross-review & triển khai `H-02` pending.

@@ -542,3 +542,14 @@ All benchmark and deep-check jobs finished. No new benchmark needed. Handoff wor
   2. **TV1 + TV2 — `E-01` (Dot Product benchmark) & kiểm chứng Linux**: bàn giao chạy lại `dot_product_correctness`, kiểm tra `libgomp`/TSan (ghi nhận giới hạn) và đo benchmark chính thức `E-01` trên máy Linux ổn định (nếu TV1 có môi trường Linux).
   3. **TV1 + TV2 — `H-03`/`H-06`**: cross-review `src/dot_product/core.cpp` (gồm 2 lưu ý thẩm mỹ nhỏ: dòng trống trước `{` ở dòng 24, `} //namespace` dòng 79) và đồng bộ contract `docs/DESIGN.md` (đặc biệt lưu ý `timing_ms.compute` khi N cực nhỏ).
   4. Lưu ý mốc thời gian mới từ `94fe6a0`: **hạn nội bộ 24/12/2026**, **ngày bảo vệ 26/12/2026**.
+
+## 22/12/2026 ICT — Ghi hợp đồng thiết kế `v1.2` cho H-02, phiên antigravity-tv2-20261222-211034-ict
+
+- Người dùng TV2, công cụ Antigravity (Gemini Helium (High)).
+- Branch `feature/sequential-and-dot-product`, base `febfaba` (đã gồm chốt `H-01`, không merge `main`).
+- **Thay đổi thực tế:** Ghi mục `Sequential & initializer contract v1.2` vào [DESIGN.md](DESIGN.md) theo 7 khuyến nghị TV2 đã chọn (giữ nguyên lịch sử `v1`, `v1.1`, `Rocky K89-D/E`); cập nhật `AI_USAGE.md` (`AI-20261222-002` + bổ sung SHA `febfaba` cho `AI-20261222-001`), `WORKLOG.md`, `TASKS.md` (`H-02` vẫn `TODO`), `CONTRIBUTIONS.md` và [log phiên](ai_logs/antigravity-tv2-20261222-211034-ict.md). **Không sửa file code nào.**
+- **Điểm chính của `v1.2`:** squared Euclidean + lowest-index tie; giữ nguyên tâm cụm rỗng; `max_c ||c_new - c_old||₂ <= tol` (`max_iter=100`, `tol=1e-4`, `--fixed-iterations`); `double`/`size_t`, không `N×K`, hỗ trợ `input.storage`; ưu tiên `--initial-centers`, `random` không lặp (`H-02`) và `kmeans++` `D(x)²` (`H-05`) dùng `std::mt19937_64(seed)`; `inertia_trace` sau update + luôn chạy `final_assignment`; bao chứa timer như `v1.1`, `seq` dùng fused 1-pass (`accumulation_ms = 0`).
+- **Kiểm chứng:** Chỉ chỉnh Markdown; `git diff --check` và trạng thái commit/push sẽ được ghi trong báo cáo kết thúc phiên. Build/test K-means: **SKIP** (`seq` vẫn `NOT_IMPLEMENTED`).
+- **Bước tiếp theo:**
+  1. **TV1**: cross-review `docs/DESIGN.md v1.2`, xác nhận quyền ghi `src/kmeans/core.cpp` (hoặc thống nhất tách `src/kmeans/sequential/`).
+  2. **TV2**: triển khai `H-02` (K-means tuần tự, `random` init, bộ test correctness) theo đúng `v1.2`.

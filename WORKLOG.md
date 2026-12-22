@@ -328,3 +328,22 @@ status, history bundle and build recipes remain under `build-k89/snapshot/`.
 - AI_USAGE ID / CONTRIBUTIONS entry: `AI-20261218-001..003`, `AI-20261219-001`, `AI-20261222-001`; `CONTRIBUTIONS.md` §2.
 - Commit/PR: pending trên `feature/sequential-and-dot-product` (không merge `main`).
 - Bàn giao và next owner: TV2 bắt đầu `H-02` (K-means tuần tự, random init, test); TV1 hỗ trợ chạy kiểm chứng Linux/WSL2 cho `H-01` & benchmark `E-01` (nếu có Linux), đồng thời kiểm tra cổng Windows cho `storage.cpp` và cross-review `H-06`.
+
+## 22/12/2026 ICT — Chốt hợp đồng thiết kế `v1.2` cho K-means tuần tự (H-02)
+
+- Date/time + timezone: 22/12/2026 20:22–21:11 ICT (+07:00).
+- Session ID / TV1 hoặc TV2 / tool-model: `antigravity-tv2-20261222-211034-ict` /
+  TV2 / Antigravity (Gemini Helium (High)).
+- Branch / base SHA / dirty state: `feature/sequential-and-dot-product`, base `febfaba` (sạch trước phiên).
+- Task ID và phạm vi file: Chuẩn bị thiết kế cho `H-02` (`H-05` định hướng). Chỉnh `docs/DESIGN.md`, `AI_USAGE.md`, `WORKLOG.md`, `TASKS.md`, `CONTRIBUTIONS.md`, `docs/HANDOFF.md`, thêm `docs/ai_logs/antigravity-tv2-20261222-211034-ict.md`. Không sửa code thuật toán hay build files.
+- Thay đổi thực tế:
+  - Phân tích/so sánh 7 hạng mục thiết kế đối chiếu với `docs/DESIGN.md` (`v1`/`v1.1`), `include/group89/core.hpp` và code song song hiện có (`lloyd.cpp`, `iteration.hpp`, `assignment.cpp`, `local_reduction.cpp`, `main.cpp`).
+  - TV2 chốt và ghi nhận mục `v1.2` vào `docs/DESIGN.md` (giữ nguyên toàn bộ lịch sử cũ): squared Euclidean + lowest-index tie, empty cluster unchanged, max displacement `<= tol` (`max_iter=100`, `tol=1e-4`, `--fixed-iterations`), `double` + `size_t` + không `N×K` + hỗ trợ `input.storage`, ưu tiên `--initial-centers` / `random` không lặp / `kmeans++` `D(x)²` với `std::mt19937_64(seed)`, `inertia_trace` sau update + `final_assignment` cuối, timer bao chứa như `v1.1` và `seq` fused 1-pass (`accumulation_ms = 0`).
+  - Ghi nhận đồng bộ `AI-20261222-002` (kèm cập nhật SHA commit `febfaba` cho `AI-20261222-001` đã tồn tại).
+- Lệnh kiểm tra + exit code / PASS-FAIL-SKIP:
+  - `git status --short --branch` / `git diff --check`: kiểm tra sau khi ghi file (không lỗi whitespace).
+  - Build/test thuật toán K-means: **SKIP** (chỉ chỉnh Markdown; `seq` vẫn `NOT_IMPLEMENTED`).
+- Blocker và cách xử lý: Lưu ý lỗi chứng chỉ HTTPS (`SEC_E_UNTRUSTED_ROOT`) có thể chặn `git push` trên máy TV2; sẽ thử push bình thường (không tắt kiểm tra SSL) và báo thực tế nếu bị chặn.
+- AI_USAGE ID / CONTRIBUTIONS entry: `AI-20261222-002`; `CONTRIBUTIONS.md` §2.
+- Commit/PR: `docs: record TV2 design contract v1.2 for sequential K-means` trên `feature/sequential-and-dot-product` (không merge `main`).
+- Bàn giao và next owner: TV1 cross-review `docs/DESIGN.md v1.2` và xác nhận quyền ghi `src/kmeans/core.cpp`; TV2 bắt đầu triển khai `H-02`.
