@@ -1,15 +1,20 @@
-// H-02 (TV2) — Step 1 scaffold per docs/DESIGN.md v1.2.
-// Input validation and point_at() are implemented; init_random_centers() and Lloyd loop
-// are intentional placeholders returning empty / std::nullopt until P2–P3.
+// H-02 (TV2) — Sequential K-means coordinator, random initializer, and dual-source
+// point accessor per docs/DESIGN.md v1.2.
 
 #include "group89/sequential.hpp"
+#include "group89/input.hpp"
 #include "group89/parallel.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <random>
 #include <stdexcept>
+#include <unordered_map>
+#include <utility>
+#include <vector>
 
 namespace group89 {
 namespace {
@@ -82,6 +87,119 @@ void validate_sequential_input(const KMeansInput& input, const KMeansOptions& op
     }
 }
 
+// Sparse partial Fisher-Yates sampling without replacement in O(K) time and memory.
+// Note (DESIGN.md v1.2 §5): std::uniform_int_distribution output sequences may differ
+// between libstdc++ and libc++; cross-machine/compiler comparisons must pass fixed
+// --initial-centers.
+std::vector<double> init_random_centers_unchecked(const KMeansInput& input,
+                                                  std::size_t k,
+                                                  std::uint64_t seed) {
+    std::mt19937_64 rng(seed);
+    std::unordered_map<std::size_t, std::size_t> swapped;
+    swapped.reserve(k);
+
+    std::vector<double> centers(k * input.d);
+    for (std::size_t c = 0; c < k; ++c) {
+        std::uniform_int_distribution<std::size_t> dist(c, input.n - 1);
+        const std::size_t pick = dist(rng);
+
+        const auto it_pick = swapped.find(pick);
+        const std::size_t chosen_idx = (it_pick != swapped.end()) ? it_pick->second : pick;
+
+        if (pick != c) {
+            std::size_t val_c = c;
+            const auto it_c = swapped.find(c);
+            if (it_c != swapped.end()) {
+                val_c = it_c->second;
+                swapped.erase(it_c);
+            }
+            swapped[pick] = val_c;
+        } else if (it_pick != swapped.end()) {
+            swapped.erase(it_pick);
+        }
+
+        const std::size_t center_offset = c * input.d;
+        for (std::size_t j = 0; j < input.d; ++j) {
+            const double val = point_at(input, chosen_idx, j);
+            if (!std::isfinite(val)) {
+                throw std::invalid_argument("non-finite value in input point source");
+            }
+            centers[center_offset + j] = val;
+        }
+    }
+    return centers;
+}
+
+// Caller pre-allocates row_buf with size D when input uses non-contiguous storage.
+template <typename RowFn>
+void for_each_point_row(const KMeansInput& input,
+                        std::vector<double>& row_buf,
+                        RowFn&& fn) {
+    const std::size_t n = input.n;
+    const std::size_t d = input.d;
+
+    if (!input.storage) {
+        const double* base = input.points.data();
+        for (std::size_t i = 0; i < n; ++i) {
+            fn(i, base + i * d);
+        }
+        return;
+    }
+
+    if (input.storage->contiguous_u8 && input.storage->u8 != nullptr) {
+        const std::uint8_t* base = input.storage->u8;
+        for (std::size_t i = 0; i < n; ++i) {
+            fn(i, base + i * d);
+        }
+        return;
+    }
+
+    const auto& storage = *input.storage;
+    for (std::size_t i = 0; i < n; ++i) {
+        for (std::size_t j = 0; j < d; ++j) {
+            const double val = storage.value(i, j);
+            if (!std::isfinite(val)) {
+                throw std::invalid_argument("non-finite value in input.storage");
+            }
+            row_buf[j] = val;
+        }
+        fn(i, row_buf.data());
+    }
+}
+
+template <typename T>
+inline double squared_distance(const T* row, const double* center, std::size_t d) {
+    double sum = 0.0;
+    for (std::size_t j = 0; j < d; ++j) {
+        const double diff = static_cast<double>(row[j]) - center[j];
+        sum += diff * diff;
+    }
+    return sum;
+}
+
+struct NearestCenter {
+    std::size_t index;
+    double dist_sq;
+};
+
+template <typename T>
+inline NearestCenter find_nearest_center(const T* row,
+                                         const double* centers,
+                                         std::size_t k,
+                                         std::size_t d) {
+    std::size_t best_cluster = 0;
+    double best_dist = squared_distance(row, centers, d);
+
+    for (std::size_t c = 1; c < k; ++c) {
+        const double dist_sq = squared_distance(row, centers + c * d, d);
+        if (dist_sq < best_dist) {
+            best_dist = dist_sq;
+            best_cluster = c;
+        }
+    }
+    return {best_cluster, best_dist};
+}
+
 }  // namespace
 
 double point_at(const KMeansInput& input, std::size_t i, std::size_t j) {
@@ -97,36 +215,180 @@ double point_at(const KMeansInput& input, std::size_t i, std::size_t j) {
 std::vector<double> init_random_centers(const KMeansInput& input,
                                         std::size_t k,
                                         std::uint64_t seed) {
-    // Placeholder (H-02 P2): sampling without replacement with std::mt19937_64(seed)
-    // per docs/DESIGN.md v1.2 is intentionally left unimplemented in Step 1.
-    (void)input;
-    (void)k;
-    (void)seed;
-    return {};
+    validate_point_source(input);
+    if (k == 0 || k > input.n) {
+        throw std::invalid_argument("invalid K for init_random_centers: require 0 < K <= N");
+    }
+    if (k > kMaxDoubleElements / input.d) {
+        throw std::invalid_argument("K * D overflows std::size_t in init_random_centers");
+    }
+    return init_random_centers_unchecked(input, k, seed);
 }
 
 std::optional<KMeansResult> run_sequential_kmeans(const KMeansInput& input,
                                                   const KMeansOptions& options) {
+    const auto compute_start = Clock::now();
+    const auto init_start = compute_start;
+
     validate_sequential_input(input, options);
 
-    if (input.initial_centers.empty()) {
-        if (options.init == "random") {
-            const auto centers = init_random_centers(input, options.k, options.seed);
-            if (centers.empty()) {
-                // Placeholder (H-02 P2): random initializer not implemented yet.
-                return std::nullopt;
-            }
-        } else if (options.init == "kmeans++") {
-            // Pending H-05.
-            return std::nullopt;
-        } else {
-            throw std::invalid_argument("unsupported K-means initializer: " + options.init);
-        }
+    const std::size_t n = input.n;
+    const std::size_t d = input.d;
+    const std::size_t k = options.k;
+
+    std::vector<double> centers;
+    if (!input.initial_centers.empty()) {
+        centers = input.initial_centers;
+    } else if (options.init == "random") {
+        centers = init_random_centers_unchecked(input, k, options.seed);
+    } else if (options.init == "kmeans++") {
+        // Pending H-05.
+        return std::nullopt;
+    } else {
+        throw std::invalid_argument("unsupported K-means initializer: " + options.init);
     }
 
-    // Placeholder (H-02 P3): fused 1-pass sequential Lloyd loop, inertia_trace,
-    // final_assignment, and KMeansTiming per docs/DESIGN.md v1.2 not implemented yet.
-    return std::nullopt;
+    std::vector<double> sums(k * d, 0.0);
+    std::vector<std::size_t> counts(k, 0);
+    std::vector<std::size_t> labels(n, 0);
+    std::vector<double> row_buf;
+    if (input.storage && !(input.storage->contiguous_u8 && input.storage->u8 != nullptr)) {
+        row_buf.resize(d);
+    }
+
+    std::vector<double> inertia_trace;
+    inertia_trace.reserve(static_cast<std::size_t>(options.max_iter));
+
+    KMeansTiming timing{};
+    timing.init_ms = elapsed_ms(init_start, Clock::now());
+
+    int iterations = 0;
+    bool converged = false;
+
+    const auto iter_wall_start = Clock::now();
+    for (int iter = 0; iter < options.max_iter; ++iter) {
+        // Zero buffers before assignment scope to match lloyd.cpp timing boundaries.
+        std::fill(sums.begin(), sums.end(), 0.0);
+        std::fill(counts.begin(), counts.end(), 0);
+
+        // Fused 1-pass assignment + accumulation (accumulation_ms stays 0 per v1.2).
+        const auto assign_start = Clock::now();
+        const double* centers_ptr = centers.data();
+        bool non_finite_dist = false;
+
+        for_each_point_row(input, row_buf, [&](std::size_t i, const auto* row) {
+            const NearestCenter nearest = find_nearest_center(row, centers_ptr, k, d);
+            if (!std::isfinite(nearest.dist_sq)) {
+                non_finite_dist = true;
+            }
+            labels[i] = nearest.index;
+            ++counts[nearest.index];
+
+            double* sum_row = sums.data() + nearest.index * d;
+            for (std::size_t j = 0; j < d; ++j) {
+                sum_row[j] += static_cast<double>(row[j]);
+            }
+        });
+        if (non_finite_dist) {
+            throw std::runtime_error("non-finite squared distance in sequential K-means");
+        }
+        timing.assignment_ms += elapsed_ms(assign_start, Clock::now());
+
+        // Centroid update and max Euclidean displacement.
+        const auto update_start = Clock::now();
+        std::size_t count_sum = 0;
+        double max_shift = 0.0;
+
+        for (std::size_t c = 0; c < k; ++c) {
+            const std::size_t count = counts[c];
+            count_sum += count;
+            if (count == 0) {
+                // Empty cluster policy: retain previous centroid (shift = 0).
+                continue;
+            }
+
+            const double count_d = static_cast<double>(count);
+            const std::size_t offset = c * d;
+            double shift_sq = 0.0;
+            for (std::size_t j = 0; j < d; ++j) {
+                const double sum_val = sums[offset + j];
+                if (!std::isfinite(sum_val)) {
+                    throw std::runtime_error("non-finite cluster sum in sequential K-means");
+                }
+                const double next_val = sum_val / count_d;
+                if (!std::isfinite(next_val)) {
+                    throw std::runtime_error("non-finite centroid update in sequential K-means");
+                }
+                const double diff = next_val - centers[offset + j];
+                shift_sq += diff * diff;
+                centers[offset + j] = next_val;
+            }
+
+            const double shift = std::sqrt(shift_sq);
+            if (!std::isfinite(shift_sq) || !std::isfinite(shift)) {
+                throw std::runtime_error("non-finite centroid shift in sequential K-means");
+            }
+            if (shift > max_shift) {
+                max_shift = shift;
+            }
+        }
+
+        if (count_sum != n) {
+            throw std::runtime_error("cluster count sum mismatch in sequential K-means");
+        }
+        timing.merge_update_ms += elapsed_ms(update_start, Clock::now());
+
+        // SSE trace: fixed labels from this iteration evaluated against updated centers.
+        double iter_sse = 0.0;
+        centers_ptr = centers.data();
+        for_each_point_row(input, row_buf, [&](std::size_t i, const auto* row) {
+            const std::size_t c = labels[i];
+            iter_sse += squared_distance(row, centers_ptr + c * d, d);
+        });
+        if (!std::isfinite(iter_sse) || iter_sse < 0.0) {
+            throw std::runtime_error("invalid inertia trace value in sequential K-means");
+        }
+        inertia_trace.push_back(iter_sse);
+
+        iterations = iter + 1;
+        converged = (max_shift <= options.tol);
+        if (!options.fixed_iterations && converged) {
+            break;
+        }
+    }
+    timing.iteration_wall_ms = elapsed_ms(iter_wall_start, Clock::now());
+
+    // Final assignment pass against final centroids (always executed, even on max_iter).
+    const auto final_start = Clock::now();
+    double final_inertia = 0.0;
+    const double* final_centers_ptr = centers.data();
+    for_each_point_row(input, row_buf, [&](std::size_t i, const auto* row) {
+        const NearestCenter nearest = find_nearest_center(row, final_centers_ptr, k, d);
+        labels[i] = nearest.index;
+        final_inertia += nearest.dist_sq;
+    });
+    if (!std::isfinite(final_inertia) || final_inertia < 0.0) {
+        throw std::runtime_error("invalid final inertia in sequential K-means");
+    }
+    timing.final_assignment_ms = elapsed_ms(final_start, Clock::now());
+    timing.compute_ms = elapsed_ms(compute_start, Clock::now());
+
+    KMeansResult result{};
+    result.threads_actual = 1;
+    result.iterations = iterations;
+    result.converged = converged;
+    result.inertia = final_inertia;
+    result.timing = timing;
+    result.inertia_trace = std::move(inertia_trace);
+
+    if (options.emit_solution) {
+        KMeansSolution sol;
+        sol.labels = std::move(labels);
+        sol.centroids = std::move(centers);
+        result.solution = std::move(sol);
+    }
+
+    return result;
 }
 
 }  // namespace group89

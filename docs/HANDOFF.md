@@ -565,3 +565,16 @@ All benchmark and deep-check jobs finished. No new benchmark needed. Handoff wor
 - **Bước tiếp theo:**
   1. **TV2**: triển khai `H-02` P2 (`init_random_centers` không lặp với `std::mt19937_64(seed)`) và P3 (Lloyd fused 1-pass, `inertia_trace`, `final_assignment`, `timing_ms`).
   2. **TV1**: cross-review `docs/DESIGN.md v1.2` và thống nhất thời điểm nối `src/kmeans/core.cpp` + `CMakeLists.txt`.
+
+## 22/12/2026 ICT — Hoàn thiện `init_random_centers` & Lloyd fused 1-pass (H-02), phiên antigravity-tv2-20261222-235842-ict
+
+- Người dùng TV2, công cụ Antigravity (Gemini Neon (High) lượt hướng dẫn/review; Gemini Helium (Medium) lượt nhật ký & commit/push).
+- Branch `feature/sequential-and-dot-product`, base `c9764e4` (đã đồng bộ với `origin/feature/sequential-and-dot-product`; không merge `main`).
+- **Thay đổi thực tế:**
+  - **Code do TV2 tự viết:** [sequential.cpp](../src/kmeans/sequential/sequential.cpp) (394 dòng) — `init_random_centers` (Sparse Partial Fisher–Yates $O(k)$, `std::mt19937_64(seed)`, `isfinite`, comment `libstdc++`/`libc++`), ưu tiên `input.initial_centers`, giữ `kmeans++` trả `std::nullopt`, vòng lặp Lloyd tuần tự fused 1-pass (`for_each_point_row`, `find_nearest_center`, empty cluster unchanged, `count_sum == n`, `inertia_trace`, `final_assignment`, `timing_ms` khớp `lloyd.cpp`). AI tuân thủ `AGENTS.md`: chỉ hướng dẫn thiết kế và review, không tự sửa file C++.
+  - **Tài liệu:** cập nhật `AI_USAGE.md` (`AI-20261222-004`, gắn SHA `c9764e4` vào `AI-20261222-003`), `CONTRIBUTIONS.md`, `TASKS.md` (`H-02` giữ `DOING`), `WORKLOG.md` và [log phiên](ai_logs/antigravity-tv2-20261222-235842-ict.md).
+- **Kiểm chứng:** Compile-check `sequential.cpp` (`-std=c++17 -O3 -DNDEBUG -Wall -Wextra -Wpedantic`, MinGW GCC, `C:\Strawberry\c\bin` đầu `PATH`): **PASS** (exit `0`, 0 warning). `git diff --check`: **PASS** (exit `0`). Unit test correctness & build toàn `kmeans`: **SKIP**.
+- **Lưu ý nhỏ:** Thiếu newline cuối tệp dòng 394; hành vi biên `1e200` khi một cụm `+inf` khớp `iteration.hpp`.
+- **Bước tiếp theo:**
+  1. **TV2** (+ AI hỗ trợ test harness): viết và chạy bộ unit test correctness cho `H-02` (có thể chạy trực tiếp trên Windows MinGW không vướng `<sys/mman.h>` của `storage.cpp`).
+  2. **TV1**: cross-review `docs/DESIGN.md v1.2` và thống nhất thời điểm nối `src/kmeans/core.cpp` + `CMakeLists.txt`.

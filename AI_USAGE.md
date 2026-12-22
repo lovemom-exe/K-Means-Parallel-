@@ -350,5 +350,24 @@ Hermes Desktop / gpt-6.3-astra-900k / openai-codex. TV1 requested K04 completion
 - Phần đã sử dụng: Toàn bộ 2 file khung bước 1 và cập nhật nhật ký.
 - Chỉnh sửa của nhóm: Chờ TV2 review diff và triển khai/kiểm chứng tiếp P2–P3; TV1 cross-review đang chờ.
 - Kiểm chứng: `g++ -std=c++17 -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Iinclude -c src/kmeans/sequential/sequential.cpp -o <temp>.o` (MinGW GCC, `C:\Strawberry\c\bin` đầu `PATH`): **PASS** (exit `0`, 0 warning). `git diff --check`: **PASS** (exit `0`). Build/CTest toàn target `kmeans`: **SKIP** (chưa nối `core.cpp`/`CMakeLists.txt`; `storage.cpp` cần Linux/WSL2 do `<sys/mman.h>`). Xem [log phiên](docs/ai_logs/antigravity-tv2-20261222-232900-ict.md).
-- Commit/issue liên quan: pending khi ghi entry (base `08416f3`, branch `feature/sequential-and-dot-product`, không merge `main`).
-- Trạng thái: PROPOSED (đã biên dịch kiểm tra cú pháp đơn vị biên dịch; chờ TV2 review và hoàn thiện P2–P3).
+- Commit/issue liên quan: `c9764e4` (base `08416f3`, branch `feature/sequential-and-dot-product`, không merge `main`).
+- Trạng thái: VERIFIED (đã biên dịch kiểm tra đơn vị biên dịch; phần bước 2–3 được tiếp nối ở `AI-20261222-004`).
+
+### AI-20261222-004 — Hướng dẫn thiết kế, review và kiểm tra biên dịch `sequential.cpp` (`H-02` bước 2–3)
+
+- Thời gian: 22/12/2026 23:32–23:59 ICT (+07:00).
+- Session: `antigravity-tv2-20261222-235842-ict`.
+- Người sử dụng: TV2.
+- Công cụ/mô hình: Antigravity (Gemini Neon (High) lượt hướng dẫn/review; Gemini Helium (Medium) lượt cập nhật nhật ký và commit/push).
+- Mục đích: Hỗ trợ thiết kế (không tự viết code thuật toán theo `AGENTS.md`/`PROJECT_PLAN_AGENT.md`), review mã `src/kmeans/sequential/sequential.cpp` do TV2 tự triển khai, kiểm tra biên dịch và cập nhật nhật ký.
+- Prompt hoặc tóm tắt prompt: (1) Yêu cầu làm bước 2 (`init_random_centers`); AI từ chối tự viết code thuật toán và cung cấp thiết kế Sparse Partial Fisher–Yates $O(k)$ cùng checklist biên; (2) TV2 tự viết và gửi mã gồm `init_random_centers` + thân Lloyd fused 1-pass để AI review 2 lượt; (3) Yêu cầu cập nhật `AI_USAGE.md`, `WORKLOG.md`, `CONTRIBUTIONS.md`, `docs/HANDOFF.md`, commit và push.
+- Kết quả:
+  - Không tự sửa file C++ hay `AGENTS.md`/`PROJECT_PLAN_AGENT.md`.
+  - Gợi ý 5 điểm tinh chỉnh (dùng lại `group89/input.hpp` cho `Clock`/`elapsed_ms`, comment `libstdc++`/`libc++`, đưa `std::fill` trước `assign_start` khớp `lloyd.cpp`, bỏ `row_buf.resize(d)` dư thừa, cân nhắc vị trí kiểm tra `std::isfinite` trong vòng `K`) — TV2 tự áp dụng và lưu vào `src/kmeans/sequential/sequential.cpp` (394 dòng).
+  - Review bản đã lưu và cập nhật nhật ký phiên.
+- Phần đã sử dụng: Hướng dẫn thiết kế Sparse Partial Fisher–Yates, 5 gợi ý tinh chỉnh khi review, và cập nhật tài liệu quản lý.
+- Phần bị từ chối: AI từ chối tự viết code `init_random_centers` và từ chối tự ghi đè `src/kmeans/sequential/sequential.cpp` theo quy tắc `AGENTS.md`.
+- Chỉnh sửa của nhóm: TV2 tự triển khai và lưu toàn bộ logic `init_random_centers` + Lloyd fused 1-pass trong `src/kmeans/sequential/sequential.cpp`. Còn 2 lưu ý nhỏ: thiếu newline cuối tệp (dòng 394) và biên `1e200` khớp `iteration.hpp`.
+- Kiểm chứng: `g++ -std=c++17 -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Iinclude -c src/kmeans/sequential/sequential.cpp -o <temp>.o` (MinGW GCC, `C:\Strawberry\c\bin` đầu `PATH`): **PASS** (exit `0`, 0 warning). `git diff --check`: **PASS** (exit `0`). Unit test & build toàn target `kmeans`: **SKIP**. Xem [log phiên](docs/ai_logs/antigravity-tv2-20261222-235842-ict.md).
+- Commit/issue liên quan: pending khi ghi entry (base `c9764e4`, branch `feature/sequential-and-dot-product`, không merge `main`).
+- Trạng thái: VERIFIED cho review & compile-check đơn vị biên dịch; unit test correctness & cross-review TV1 pending.

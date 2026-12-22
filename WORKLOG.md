@@ -369,3 +369,23 @@ status, history bundle and build recipes remain under `build-k89/snapshot/`.
 - AI_USAGE ID / CONTRIBUTIONS entry: `AI-20261222-003`; `CONTRIBUTIONS.md` §2.
 - Commit/PR: `feat(kmeans): add TV2 sequential scaffold and v1.2 validation` trên `feature/sequential-and-dot-product` (không merge `main`).
 - Bàn giao và next owner: TV2 triển khai tiếp `H-02` P2 (`init_random_centers`) và P3 (Lloyd fused 1-pass), rồi thống nhất với TV1 nối `src/kmeans/core.cpp` và `CMakeLists.txt`.
+
+## 22/12/2026 ICT — TV2 hoàn thiện `init_random_centers` và Lloyd fused 1-pass (`H-02` bước 2–3)
+
+- Date/time + timezone: 22/12/2026 23:32–23:59 ICT (+07:00).
+- Session ID / TV1 hoặc TV2 / tool-model: `antigravity-tv2-20261222-235842-ict` /
+  TV2 / Antigravity (Gemini Neon (High) lượt hướng dẫn/review; Gemini Helium (Medium) lượt nhật ký & commit/push).
+- Branch / base SHA / dirty state: `feature/sequential-and-dot-product`, base `c9764e4` (đã đồng bộ với `origin/feature/sequential-and-dot-product`).
+- Task ID và phạm vi file: `H-02` bước 2–3. Code do TV2 tự sửa/lưu trong `src/kmeans/sequential/sequential.cpp` (agent không sửa file C++). Agent cập nhật `AI_USAGE.md`, `CONTRIBUTIONS.md`, `TASKS.md`, `WORKLOG.md`, `docs/HANDOFF.md` và thêm `docs/ai_logs/antigravity-tv2-20261222-235842-ict.md`.
+- Thay đổi thực tế:
+  - AI từ chối tự viết code thuật toán theo `AGENTS.md`/`PROJECT_PLAN_AGENT.md`, cung cấp hướng dẫn thiết kế Sparse Partial Fisher–Yates $O(k)$ và checklist biên.
+  - TV2 tự triển khai `init_random_centers` (không lặp, `std::mt19937_64(seed)`, kiểm tra `std::isfinite`, comment `libstdc++`/`libc++`), ưu tiên `input.initial_centers`, giữ `kmeans++` trả `std::nullopt`, và vòng lặp Lloyd tuần tự fused 1-pass (`for_each_point_row`, `find_nearest_center`, cụm rỗng giữ nguyên, `count_sum == n`, `inertia_trace`, `final_assignment`, `timing_ms` khớp `lloyd.cpp`).
+  - TV2 áp dụng 5 góp ý review từ AI (dùng lại `group89/input.hpp`, comment STL, `std::fill` trước `assign_start`, bỏ `row_buf.resize(d)` dư, kiểm tra `non_finite_dist` ngoài vòng `K`).
+- Lệnh kiểm tra + exit code / PASS-FAIL-SKIP:
+  - `g++ -std=c++17 -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Iinclude -c src/kmeans/sequential/sequential.cpp -o <temp>.o` (`C:\Strawberry\c\bin` đầu `PATH`): **PASS** (exit `0`, 0 warning).
+  - `git diff --check`: **PASS** (exit `0`).
+  - Unit test correctness & build/CTest toàn target `kmeans`: **SKIP** (chưa viết test và chưa nối `core.cpp`/`CMakeLists.txt`).
+- Blocker và cách xử lý: Còn 2 lưu ý nhỏ (thiếu newline cuối tệp dòng 394; biên `1e200` khớp `iteration.hpp`). `git push` có thể gặp lỗi chứng chỉ HTTPS trên máy TV2; thử push bình thường và báo kết quả thực tế.
+- AI_USAGE ID / CONTRIBUTIONS entry: `AI-20261222-004` (kèm gắn `c9764e4` vào `AI-20261222-003`); `CONTRIBUTIONS.md` §2.
+- Commit/PR: `feat(kmeans): implement TV2 sequential Lloyd and random init` trên `feature/sequential-and-dot-product` (không merge `main`).
+- Bàn giao và next owner: TV2/AI hỗ trợ viết unit test correctness cho `H-02` (chạy trên Windows MinGW không vướng `<sys/mman.h>` của `storage.cpp`); thống nhất với TV1 trước khi nối `src/kmeans/core.cpp` và `CMakeLists.txt`.
