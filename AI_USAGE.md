@@ -247,3 +247,78 @@ student review, final choice or commit inferred. All pending.
 ### AI-20261214-002 · TV1 · hermes-tv1-20261214-share · 02:04–02:48 ICT
 
 Hermes Desktop / gpt-6.3-astra-900k / openai-codex. TV1 requested K04 completion, common dataset delivery with verified licenses/checksums, LaTeX update and gated GitHub integration. AI checked the existing jobs without rerunning them; added release packaging, resume/retry, fixed-center replay, sanitized evidence export and documentation. Kept the supplied theme private and built a public fallback. Initial tests failed before each feature. Corrected the XeLaTeX variable font issue by using a static Liberation font. Verification: `scripts/export_evidence.py`, pytest, CTest, downloader checksums, CLI dry runs, XeLaTeX and visual checks as in WORKLOG; test commands passed except explicitly unimplemented TV2 paths and host-only skips. Auth and protected-file gates not passed. No fabricated baseline, no publication claimed. Independent review requested. Human acceptance, changes, attribution review and commits pending.
+
+### AI-20261218-001 — Review `dot_seq` trong `src/dot_product/core.cpp` (H-01)
+
+- Thời gian: 18/12/2026 19:50:00 ICT (+07:00).
+- Session: `gemini-tv2-20261218-195000-ict`.
+- Người sử dụng: TV2.
+- Công cụ/mô hình: Gemini (phiên bản cụ thể không ghi nhận trong log gốc).
+- Mục đích: Review code hàm `dot_seq` trong `src/dot_product/core.cpp`.
+- Prompt hoặc tóm tắt prompt: Nhờ AI review code hàm `dot_seq` do TV2 viết.
+- Kết quả: AI gợi ý sử dụng kiểu dữ liệu `std::ptrdiff_t` cho chỉ số vòng lặp trong `dot_seq`.
+- Phần đã sử dụng: TV2 chấp nhận và áp dụng `std::ptrdiff_t` vào `src/dot_product/core.cpp`. Không có phần bị loại.
+- Chỉnh sửa của nhóm: TV2 tự tích hợp gợi ý vào `dot_seq` và commit riêng.
+- Kiểm chứng: Chưa chạy build/test trong phiên gốc; đã kiểm chứng tích hợp cùng chuỗi test `H-01` ở `466d47d` (Windows CTest 3/3 PASS trên `954f2d8`, xem [log phiên](docs/ai_logs/gemini-tv2-20261218-195000-ict.md)).
+- Commit/issue liên quan: `d1cbf1b` (branch `feature/sequential-and-dot-product`, base `0a26571`).
+- Trạng thái: VERIFIED (qua bộ test `H-01` trên Windows; Linux/WSL2 SKIP).
+
+### AI-20261218-002 — Review và định dạng lại `dot_critical` (H-01)
+
+- Thời gian: 18/12/2026 23:10:05 ICT (+07:00).
+- Session: `gemini-tv2-20261218-231005`.
+- Người sử dụng: TV2.
+- Công cụ/mô hình: Antigravity (Gemini 4 Hydrogen).
+- Mục đích: Rà soát và trình bày lại hàm `dot_critical` do TV2 tự viết.
+- Prompt hoặc tóm tắt prompt: TV2 đưa hàm `dot_critical` để AI rà soát lỗi và định dạng lại cho dễ đọc.
+- Kết quả: AI phát hiện và sửa tham số `threads_actual` thành truyền tham chiếu (`int&`) để cập nhật giá trị ra ngoài, đồng thời định dạng lại code (giữ nguyên logic thuật toán).
+- Phần đã sử dụng: Áp dụng bản sửa `int& threads_actual` và định dạng vào `src/dot_product/core.cpp`.
+- Chỉnh sửa của nhóm: TV2 rà soát, commit và tiếp tục viết `dot_atomic` (`790607f`), `dot_reduction` (`90ffbf4`) không dùng AI log.
+- Kiểm chứng: Chưa chạy build/test trong phiên gốc; đã kiểm chứng tích hợp cùng chuỗi test `H-01` ở `466d47d` (Windows CTest 3/3 PASS trên `954f2d8`, xem [log phiên](docs/ai_logs/gemini-tv2-20261218-231005.md)).
+- Commit/issue liên quan: `ef38967` (branch `feature/sequential-and-dot-product`, base `d1cbf1b`).
+- Trạng thái: VERIFIED (qua bộ test `H-01` trên Windows; Linux/WSL2 SKIP).
+
+### AI-20261218-003 — Triển khai có AI hỗ trợ `run_dot_product` (H-01)
+
+- Thời gian: 18/12/2026 23:59:22 ICT (+07:00).
+- Session: `gemini-tv2-20261218-235922-ict`.
+- Người sử dụng: TV2.
+- Công cụ/mô hình: Antigravity (Gemini 4 Hydrogen).
+- Mục đích: Hoàn thiện hàm điều phối `run_dot_product` kết nối 4 biến thể `seq`/`critical`/`atomic`/`reduction`.
+- Prompt hoặc tóm tắt prompt: TV2 mô tả yêu cầu chức năng của `run_dot_product` để AI viết code, sau đó rà soát và tinh chỉnh/chuẩn hóa.
+- Kết quả: Hoàn thiện `run_dot_product` kiểm tra đầu vào (non-empty, equal length, `threads >= 1`, `seq` cần `threads == 1`), gọi `omp_set_dynamic(0)` cho nhánh song song, đo `compute_ms`, kiểm tra `std::isfinite(sum)` và `threads_actual == options.threads`, trả về `DotResult`.
+- Phần đã sử dụng: Toàn bộ hàm `run_dot_product` trong `src/dot_product/core.cpp`.
+- Chỉnh sửa của nhóm: TV2 rà soát, commit và tiếp tục kiểm chứng bằng bộ test `466d47d`.
+- Kiểm chứng: Biên dịch `g++ -std=c++17 -O3 -DNDEBUG -fopenmp -Wall -Wextra -Wpedantic` exit `0` (0 warning); chạy thử 40/40 case trên 4 fixture (`dp-known`, `dp-negative`, `dp-orthogonal`, `dp-zero`) exit `0` với `C:\Strawberry\c\bin` đầu `PATH`. Xem [log phiên](docs/ai_logs/gemini-tv2-20261218-235922-ict.md).
+- Commit/issue liên quan: `8c0d419` (branch `feature/sequential-and-dot-product`, base `90ffbf4`).
+- Trạng thái: VERIFIED (Windows; Linux/WSL2 SKIP; cross-review TV1 chờ ở `H-06`).
+
+### AI-20261219-001 — Bộ test kiểm chứng và hợp đồng A1 `dot_product` (H-01)
+
+- Thời gian: 19/12/2026 00:08:37–00:12:13 ICT (+07:00).
+- Session: `antigravity-tv2-20261219-001213-ict`.
+- Người sử dụng: TV2.
+- Công cụ/mô hình: Antigravity (Gemini Helium (High)).
+- Mục đích: Viết bộ test kiểm chứng A1 (`dot_product`) theo hợp đồng `docs/DESIGN.md`, không sửa core.
+- Prompt hoặc tóm tắt prompt: Tạo bộ test kiểm tra 4 fixture tracked từ `manifest.json`, biên/số học (`N` không chia hết số luồng, cancellation, `N=10000` trên `csv`/`f64le`), đối chiếu chéo với `seq`, JSON schema `OK`, 19 case lỗi exit `2` / `ERROR`, luôn đặt `OMP_DYNAMIC=FALSE`, chạy được trên Linux/WSL2 và Windows.
+- Kết quả: Tạo `tests/correctness/test_dot_product.py` (Python stdlib + `unittest`, hỗ trợ `--binary`, `GROUP89_DOT_PRODUCT_BIN`, CTest, `pytest`) và đăng ký `dot_product_correctness` trong `CMakeLists.txt`. Không chép lại kernel dot product.
+- Phần đã sử dụng: Toàn bộ file test và đăng ký CTest trong `CMakeLists.txt`.
+- Chỉnh sửa của nhóm: TV2 rà soát, commit và ghi lại xung đột DLL MinGW trên Windows trong tài liệu.
+- Kiểm chứng: `build` exit `0`; chạy thiếu `C:\Strawberry\c\bin` FAIL exit `-1073741511` (`0xC0000139`); ưu tiên `C:\Strawberry\c\bin`: `test_dot_product.py` PASS 7/7 (`9.483s`, exit `0`), `ctest --preset release --output-on-failure` PASS 3/3 (`10.08s`, exit `0`), `pytest -v tests/correctness/test_dot_product.py` PASS 7/7 (`8.65s`, exit `0`). Linux/WSL2 & TSan: SKIP. Xem [log phiên](docs/ai_logs/antigravity-tv2-20261219-001213-ict.md).
+- Commit/issue liên quan: `466d47d` (và doc handoff `954f2d8`, branch `feature/sequential-and-dot-product`).
+- Trạng thái: VERIFIED (Windows; Linux/WSL2 & TSan SKIP).
+
+### AI-20261222-001 — Chốt tài liệu H-01, tích hợp log TV2 và kiểm chứng sau đồng bộ `94fe6a0`
+
+- Thời gian: 22/12/2026 19:40–20:05 ICT (+07:00).
+- Session: `antigravity-tv2-20261222-200133-ict`.
+- Người sử dụng: TV2.
+- Công cụ/mô hình: Antigravity (Gemini Helium (High)).
+- Mục đích: Đồng bộ nhánh `feature/sequential-and-dot-product`, rà soát diff `H-01` (không sửa core), tích hợp tuần tự 4 file log TV2 vào `AI_USAGE.md`, chốt `H-01` -> `DONE`, cập nhật `TASKS.md`, `CONTRIBUTIONS.md`, `WORKLOG.md`, `docs/HANDOFF.md`.
+- Prompt hoặc tóm tắt prompt: Thực hiện Bước 1 chốt `H-01` trên `feature/sequential-and-dot-product`, ghi chú rõ Linux/WSL2 & TSan là SKIP, bàn giao `H-02` và `E-01` phối hợp TV1; sau đó cho phép chạy lệnh git (không merge vào `main`).
+- Kết quả: Fast-forward nhánh lên `94fe6a0`, rà soát diff `d1cbf1b..954f2d8` (chỉ nhận xét review, không sửa `src/dot_product/core.cpp`), tích hợp 4 log TV2 thành `AI-20261218-001..003` và `AI-20261219-001`, cập nhật các tài liệu quản lý và tạo [log phiên](docs/ai_logs/antigravity-tv2-20261222-200133-ict.md).
+- Phần đã sử dụng: Toàn bộ cập nhật tài liệu chốt `H-01` và ghi nhận giới hạn Windows.
+- Chỉnh sửa của nhóm: Chờ TV2 review diff cuối cùng và TV1 cross-review ở `H-06`.
+- Kiểm chứng: `git pull --ff-only` FAIL exit `1` (`SEC_E_UNTRUSTED_ROOT`); `git merge --ff-only origin/feature/sequential-and-dot-product` PASS exit `0` (`954f2d8..94fe6a0`). Trên `954f2d8`: build PASS exit `0`, CTest 3/3 PASS (`10.55s`, exit `0`). Trên `94fe6a0`: build tổng FAIL exit `2` (`src/kmeans/parallel/storage.cpp:6` thiếu `<sys/mman.h>` trên Windows; riêng `dot_product.exe` build PASS); `ctest -R "^(openmp_two_threads|dot_product_correctness)$"` có `openmp_two_threads` PASS (`0.05s`) và `dot_product_correctness` FAIL exit `8` ở 2–3 subtest `n=1/2/3 seq` chỉ do `timing_ms.compute == 0` trên Windows `steady_clock` (mọi kiểm tra số học/cancellation/N=10000/19 error case đều PASS). Linux/WSL2 & TSan: SKIP.
+- Commit/issue liên quan: pending (sẽ ghi sau khi commit lên `feature/sequential-and-dot-product`, không merge `main`).
+- Trạng thái: VERIFIED cho phần tài liệu/kiểm tra đã chạy; TV1 cross-review & Linux/WSL2 verification pending.

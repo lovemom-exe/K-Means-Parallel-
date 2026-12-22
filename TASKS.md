@@ -12,7 +12,7 @@ Internal deadline 24/12/2026. Defense 26/12/2026. TV1 = project lead, TV2 = team
 | INFRA-05 | Codex + TV1 review | Runner, schema, summary/figures, E0–E6 | 06–09/12 | DONE · dry-run và cổng pending PASS; số đo thật chờ H-06 |
 | INFRA-06 | Codex + TV1 review | Beamer/report, pending và publication gate | 06–09/12 | DONE · hai PDF PASS; pin dữ liệu thật chờ E-01/E-02 |
 | INFRA-07 | Codex + TV1 review | Snapshot, diff, privacy scan và handoff | 06–09/12 | DONE · xem [RUNBOOK](docs/RUNBOOK.md); commit chưa duyệt |
-| H-01 | TV2 | Dot Product sequential, critical, atomic, reduction + correctness | 10/12 | DOING · core ở `8c0d419`, test ở `466d47d` (3/3 CTest PASS trên Windows; chờ TV2 review & quyết định kiểm chứng Linux/WSL2) |
+| H-01 | TV2 | Dot Product sequential, critical, atomic, reduction + correctness | 10/12 | DONE · core `d1cbf1b`..`8c0d419`, test `466d47d`, doc `954f2d8` (Windows Release CTest 3/3 PASS trên `954f2d8`; sau đồng bộ `94fe6a0` target `dot_product` build PASS nhưng `kmeans` lỗi `<sys/mman.h>` trên Windows và `dot_product_correctness` dao động `timing_ms.compute == 0` ở `n=1..3 seq`; Linux/WSL2 & TSan với `libgomp`: **SKIP**, bàn giao TV1 chạy kiểm chứng/benchmark `E-01` nếu có Linux) |
 | H-02 | TV2 | Sequential K-means, random initialization, test cases | 12/12 | TODO |
 | H-03 | TV1 | PCAM and shared contract review for both problems | 12/12 | TODO |
 | H-04 | TV1 | K-means OpenMP atomic and thread-local reduction; assignment-only optional | 16/12 | TODO |

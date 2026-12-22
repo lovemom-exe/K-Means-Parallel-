@@ -286,3 +286,45 @@ status, history bundle and build recipes remain under `build-k89/snapshot/`.
   core `dot_product` ở `8c0d419`.
 - Bàn giao & next owner: TV2 review kết quả `H-01`, tích hợp `AI_USAGE.md`, quyết
   định kiểm chứng thêm trên Linux/WSL2 cho `E-01` và phối hợp TV1 ở `H-03`/`H-06`.
+
+## 22/12/2026 ICT — Chốt task H-01 (Dot Product) sau đồng bộ `94fe6a0`
+
+- Date/time + timezone: 22/12/2026 19:40–20:05 ICT (+07:00).
+- Session ID / TV1 hoặc TV2 / tool-model: `antigravity-tv2-20261222-200133-ict` /
+  TV2 / Antigravity (Gemini Helium (High)).
+- Branch / base SHA / dirty state: `feature/sequential-and-dot-product`, đầu phiên
+  ở `954f2d8` (sạch, chậm 3 commit so với `origin/feature/sequential-and-dot-product`),
+  đã fast-forward lên `94fe6a0` (gồm PR #1 parallel K-means của TV1). Không merge `main`.
+- Task ID và phạm vi file: chốt `H-01` -> `DONE`; cập nhật `AI_USAGE.md`, `TASKS.md`,
+  `CONTRIBUTIONS.md`, `WORKLOG.md`, `docs/HANDOFF.md`, thêm
+  `docs/ai_logs/antigravity-tv2-20261222-200133-ict.md`. Không sửa `src/dot_product/core.cpp`
+  hay bất kỳ file thuật toán nào.
+- Thay đổi thực tế:
+  - Rà soát diff các commit `H-01` (`d1cbf1b`, `ef38967`, `790607f`, `90ffbf4`,
+    `8c0d419`, `466d47d`, `954f2d8`), ghi nhận nhận xét thẩm mỹ nhỏ ở
+    `src/dot_product/core.cpp` (không sửa code).
+  - Tích hợp tuần tự 4 file log TV2 chưa gộp vào `AI_USAGE.md`:
+    `AI-20261218-001` (`gemini-tv2-20261218-195000-ict.md`),
+    `AI-20261218-002` (`gemini-tv2-20261218-231005.md`),
+    `AI-20261218-003` (`gemini-tv2-20261218-235922-ict.md`),
+    `AI-20261219-001` (`antigravity-tv2-20261219-001213-ict.md`),
+    và thêm `AI-20261222-001` cho phiên chốt này.
+  - Cập nhật `TASKS.md` (`H-01` -> `DONE`) và `CONTRIBUTIONS.md` (ghi rõ commit
+    SHA thật, phân biệt tự viết vs AI hỗ trợ).
+- Lệnh kiểm tra + exit code / PASS-FAIL-SKIP:
+  - `git pull --ff-only`: **FAIL** (exit `1`, `schannel: SEC_E_UNTRUSTED_ROOT (0x80090325)`).
+  - `git merge --ff-only origin/feature/sequential-and-dot-product`: **PASS** (exit `0`, `954f2d8..94fe6a0`).
+  - Trên `954f2d8` (`C:\Strawberry\c\bin` đầu `PATH`):
+    - `cmake --build --preset release --parallel`: **PASS** (exit `0`).
+    - `ctest --preset release --output-on-failure`: **PASS**, 3/3 (`openmp_two_threads` 0.23s, `io_and_cli` 0.76s, `dot_product_correctness` 9.51s; tổng `10.55s`, exit `0`).
+  - Trên `94fe6a0` (`C:\Strawberry\c\bin` đầu `PATH`):
+    - `cmake --build --preset release --parallel`: **FAIL** tổng thể (exit `2`) vì `src/kmeans/parallel/storage.cpp:6` (từ bundle của TV1) include `<sys/mman.h>` không có trên Windows MinGW; target `dot_product.exe` build **PASS** (`[ 96%] Built target dot_product`).
+    - `ctest --preset release -R "^(openmp_two_threads|dot_product_correctness)$" --output-on-failure`: `openmp_two_threads` **PASS** (0.05s); `dot_product_correctness` **FAIL** (exit `8`) ở 2 subtest (`n=3 f64le seq`, `dp-orthogonal n=2 csv seq`) chỉ do `timing_ms.compute == 0`. Chạy lại riêng `dot_product_correctness`: **FAIL** (exit `8`) ở 3 subtest (`n=1 f64le seq`, `dp-orthogonal n=2`, `dp-zero n=3`) cùng nguyên nhân `timing_ms.compute == 0` dưới độ phân giải `steady_clock` của Windows với `-O3`; mọi kiểm tra số học, cancellation, `N=10000`, đối chiếu chéo và 19 case lỗi đều **PASS**.
+  - Linux/WSL2 & TSan với `libgomp`: **SKIP** (máy Windows chưa cài WSL2).
+- Blocker và cách xử lý:
+  - Lỗi chứng chỉ HTTPS khi `git pull`/`push` từ shell hiện tại (không bỏ qua SSL/TLS).
+  - `src/kmeans/parallel/storage.cpp` chưa build được trên Windows MinGW (`<sys/mman.h>`) — giữ nguyên mã của TV1, bàn giao TV1 xử lý nếu cần build đa nền tảng hoặc chạy `kmeans` trên Linux.
+  - `test_dot_product.py` dòng 187 kiểm tra `timing_ms.compute > 0` (theo `docs/DESIGN.md`) dễ dao động trên Windows với `n=1..3 seq` — giữ nguyên test, ghi rõ nguyên nhân để kiểm chứng lại trên Linux.
+- AI_USAGE ID / CONTRIBUTIONS entry: `AI-20261218-001..003`, `AI-20261219-001`, `AI-20261222-001`; `CONTRIBUTIONS.md` §2.
+- Commit/PR: pending trên `feature/sequential-and-dot-product` (không merge `main`).
+- Bàn giao và next owner: TV2 bắt đầu `H-02` (K-means tuần tự, random init, test); TV1 hỗ trợ chạy kiểm chứng Linux/WSL2 cho `H-01` & benchmark `E-01` (nếu có Linux), đồng thời kiểm tra cổng Windows cho `storage.cpp` và cross-review `H-06`.

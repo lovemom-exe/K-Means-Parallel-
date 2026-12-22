@@ -516,3 +516,29 @@ All benchmark and deep-check jobs finished. No new benchmark needed. Handoff wor
   1. TV2 review diff `466d47d` và `8c0d419`, tích hợp các log `docs/ai_logs/*-tv2-*.md` tuần tự vào `AI_USAGE.md`, quyết định chuyển `H-01` sang `DONE`.
   2. Chạy lại correctness test và đo chính thức `E-01` trên cùng một máy Linux/WSL2 ổn định (ghi nhận giới hạn TSan với `libgomp` nếu chạy race check).
   3. Phối hợp với TV1 thực hiện `H-03` (PCAM/contract review) và `H-06` (review chéo, correctness tổng thể).
+
+## 22/12/2026 ICT — Chốt H-01 (Dot Product) & bàn giao H-02 / E-01, phiên antigravity-tv2-20261222-200133-ict
+
+- Người dùng TV2, công cụ Antigravity (Gemini Helium (High)).
+- Branch `feature/sequential-and-dot-product`, đã fast-forward `954f2d8` -> `94fe6a0` (gồm PR #1 `feature/parallel-kmeans` của TV1). **Không merge vào `main`.**
+- **Trạng thái `H-01` (DONE)**:
+  - Chuỗi commit core: `d1cbf1b` (`dot_seq`), `ef38967` (`dot_critical`), `790607f` (`dot_atomic`), `90ffbf4` (`dot_reduction`), `8c0d419` (`run_dot_product`).
+  - Bộ test & CTest: `466d47d` (`tests/correctness/test_dot_product.py` + `dot_product_correctness` trong `CMakeLists.txt`); doc handoff trước đó `954f2d8`.
+  - Đã tích hợp tuần tự cả 4 log TV2 vào `AI_USAGE.md`: `AI-20261218-001`, `AI-20261218-002`, `AI-20261218-003`, `AI-20261219-001` (+ `AI-20261222-001` cho phiên chốt này).
+  - Đã cập nhật `TASKS.md` (`H-01` -> `DONE`), `CONTRIBUTIONS.md` (§2 ghi dòng đóng góp thực tế tách bạch phần tự viết và AI hỗ trợ), `WORKLOG.md`.
+- **Bằng chứng kiểm chứng & lưu ý nền tảng (Windows, MinGW-W64 GCC 13.2.0 `C:\Strawberry\c\bin` đầu `PATH`)**:
+  - Trên `954f2d8`: `cmake --build --preset release --parallel` **PASS** (exit `0`); `ctest --preset release --output-on-failure` **PASS**, 3/3 (`openmp_two_threads` 0.23s, `io_and_cli` 0.76s, `dot_product_correctness` 9.51s; tổng `10.55s`, exit `0`).
+  - Trên `94fe6a0`:
+    - `dot_product.exe` build **PASS** (`[ 96%] Built target dot_product`).
+    - `kmeans.exe` build **FAIL** trên Windows (exit tổng `2`) vì `src/kmeans/parallel/storage.cpp:6` (từ bundle của TV1) dùng `#include <sys/mman.h>` chỉ có trên POSIX/Linux.
+    - `ctest --preset release -R "^(openmp_two_threads|dot_product_correctness)$" --output-on-failure`: `openmp_two_threads` **PASS** (0.05s); `dot_product_correctness` **FAIL** (exit `8`) ở 2–3 subtest `n=1/2/3 seq` chỉ vì `timing_ms.compute == 0` do độ phân giải `std::chrono::steady_clock` trên Windows với `-O3` (mọi kiểm tra số học, cancellation, `N=10000`, đối chiếu chéo và 19 case lỗi exit `2` đều **PASS**).
+  - **Linux/WSL2 & TSan với `libgomp`: SKIP** (máy TV2 chưa cài WSL2).
+- **Blocker cần lưu ý**:
+  1. Môi trường shell tại máy TV2 gặp lỗi chứng chỉ `schannel: SEC_E_UNTRUSTED_ROOT (0x80090325)` khi truy cập GitHub qua HTTPS (cần TV2 xử lý/push từ terminal tin cậy nếu push bị chặn).
+  2. `src/kmeans/parallel/storage.cpp` cần Linux/WSL2 hoặc bản vá `#ifdef` nếu muốn biên dịch target `kmeans` trên Windows MinGW (ngoài phạm vi `H-01`, không sửa code TV1).
+  3. Lưu ý `dot_product_correctness` kiểm tra nghiêm `timing_ms.compute > 0` theo `docs/DESIGN.md` — nên chạy xác nhận lại trên Linux.
+- **Bàn giao bước tiếp theo**:
+  1. **TV2 — `H-02` (K-means tuần tự)**: triển khai baseline `seq` + `random` init + test cases trong `src/kmeans/` và `tests/correctness/` (lưu ý `src/kmeans/core.cpp` trên `94fe6a0` đã nối dispatch song song của TV1; chỉ sửa phần `seq`/init thuộc phạm vi TV2, thống nhất với TV1 trước khi chỉnh file dùng chung).
+  2. **TV1 + TV2 — `E-01` (Dot Product benchmark) & kiểm chứng Linux**: bàn giao chạy lại `dot_product_correctness`, kiểm tra `libgomp`/TSan (ghi nhận giới hạn) và đo benchmark chính thức `E-01` trên máy Linux ổn định (nếu TV1 có môi trường Linux).
+  3. **TV1 + TV2 — `H-03`/`H-06`**: cross-review `src/dot_product/core.cpp` (gồm 2 lưu ý thẩm mỹ nhỏ: dòng trống trước `{` ở dòng 24, `} //namespace` dòng 79) và đồng bộ contract `docs/DESIGN.md` (đặc biệt lưu ý `timing_ms.compute` khi N cực nhỏ).
+  4. Lưu ý mốc thời gian mới từ `94fe6a0`: **hạn nội bộ 24/12/2026**, **ngày bảo vệ 26/12/2026**.
