@@ -1,0 +1,269 @@
+{
+  "warmups": 1,
+  "repetitions": 5,
+  "order_seed": 89,
+  "studies": {
+    "E0": {
+      "datasets": [
+        "dp-small",
+        "dp-medium",
+        "dp-large"
+      ],
+      "variants": [
+        "seq",
+        "critical",
+        "atomic",
+        "reduction"
+      ],
+      "threads": [
+        1,
+        2,
+        4,
+        8,
+        16
+      ]
+    },
+    "E0XL": {
+      "datasets": [
+        "dp-xlarge"
+      ],
+      "variants": [
+        "seq",
+        "critical",
+        "atomic",
+        "reduction"
+      ],
+      "threads": [
+        1,
+        2,
+        4,
+        8,
+        16
+      ],
+      "timeout": 3600
+    },
+    "E1": {
+      "datasets": [
+        "km-small",
+        "km-medium"
+      ],
+      "variants": [
+        "seq",
+        "assignment",
+        "critical",
+        "atomic",
+        "lock",
+        "local",
+        "array_reduction",
+        "fused_reduction",
+        "persistent",
+        "cache_aware",
+        "simd",
+        "blocked",
+        "hybrid",
+        "std_thread",
+        "tasks"
+      ],
+      "threads": [
+        4,
+        8
+      ],
+      "fixed": [
+        true
+      ]
+    },
+    "E1L": {
+      "datasets": [
+        "km-large"
+      ],
+      "variants": [
+        "seq",
+        "atomic",
+        "local",
+        "cache_aware",
+        "simd",
+        "std_thread",
+        "hybrid"
+      ],
+      "threads": [
+        4,
+        8
+      ],
+      "fixed": [
+        true
+      ],
+      "review_selection": true
+    },
+    "E2": {
+      "datasets": [
+        "km-medium"
+      ],
+      "variants": [
+        "seq",
+        "atomic",
+        "local",
+        "hybrid"
+      ],
+      "threads": [
+        1,
+        2,
+        4,
+        8,
+        16
+      ],
+      "fixed": [
+        true,
+        false
+      ]
+    },
+    "E3": {
+      "datasets": [
+        "km-d2",
+        "km-d8",
+        "km-medium",
+        "km-d128"
+      ],
+      "variants": [
+        "seq",
+        "local",
+        "hybrid"
+      ],
+      "threads": [
+        8
+      ],
+      "fixed": [
+        true
+      ]
+    },
+    "E4": {
+      "datasets": [
+        "km-medium"
+      ],
+      "variants": [
+        "seq",
+        "local",
+        "hybrid"
+      ],
+      "threads": [
+        8
+      ],
+      "clusters": [
+        4,
+        8,
+        16,
+        32,
+        64
+      ],
+      "fixed": [
+        true,
+        false
+      ]
+    },
+    "E5": {
+      "datasets": [
+        "km-medium",
+        "km-imbalanced",
+        "km-overlapping",
+        "iris"
+      ],
+      "variants": [
+        "seq",
+        "local",
+        "hybrid"
+      ],
+      "threads": [
+        8
+      ]
+    },
+    "SIFT": {
+      "datasets": [
+        "sift-10m-view"
+      ],
+      "variants": [
+        "seq",
+        "local",
+        "hybrid"
+      ],
+      "threads": [
+        8
+      ],
+      "timeout": 43200,
+      "limit": 600,
+      "fixed": [
+        true,
+        false
+      ]
+    },
+    "E6": {
+      "datasets": [
+        "km-small"
+      ],
+      "variants": [
+        "seq",
+        "local",
+        "hybrid"
+      ],
+      "threads": [
+        8
+      ],
+      "seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "inits": [
+        "random",
+        "kmeans++"
+      ]
+    },
+    "pilot-dot": {
+      "datasets": [
+        "dp-small"
+      ],
+      "variants": [
+        "seq",
+        "critical",
+        "atomic",
+        "reduction"
+      ],
+      "threads": [
+        4
+      ]
+    },
+    "pilot-km": {
+      "datasets": [
+        "km-small"
+      ],
+      "variants": [
+        "local",
+        "hybrid"
+      ],
+      "threads": [
+        1,
+        4
+      ],
+      "fixed": [
+        true
+      ]
+    },
+    "pilot-gate": {
+      "datasets": [
+        "km-small"
+      ],
+      "variants": [
+        "seq",
+        "local",
+        "hybrid"
+      ],
+      "threads": [
+        4
+      ],
+      "inits": [
+        "random",
+        "kmeans++"
+      ]
+    }
+  }
+}
