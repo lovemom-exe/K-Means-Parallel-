@@ -522,8 +522,68 @@ void test_u8_storage() {
     CHECK_INVALID_ARG(run_sequential_kmeans(nan_storage_input, opt));
 }
 
-// 10. kmeans++ with empty initial_centers returns std::nullopt (NOT_IMPLEMENTED / exit 78).
-void test_kmeans_pp_returns_nullopt() {
+// Test the initializer separately: Lloyd can mask bad initial centers.
+void test_pp_centers() {
+    KMeansInput x{4, 2, {0,0, 1,0, 10,10, 11,10}, {}};
+    CHECK_INVALID_ARG(init_kmeans_pp_centers(x, 0, 42));
+    CHECK_INVALID_ARG(init_kmeans_pp_centers(x, 5, 42));
+    for (std::size_t k : {1u, 2u, 4u}) {
+        auto c = init_kmeans_pp_centers(x, k, 42);
+        CHECK(c == init_kmeans_pp_centers(x, k, 42));
+        CHECK(c.size() == k * x.d);
+        std::set<std::vector<double>> rows{{0,0},{1,0},{10,10},{11,10}};
+        for (std::size_t j = 0; j < c.size(); j += 2) {
+            CHECK(rows.erase(std::vector<double>{c[j], c[j+1]}) == 1);
+        }
+        auto opt = make_default_options(k);
+        opt.init = "kmeans++";
+        auto result = run_sequential_kmeans(x, opt);
+        CHECK(result && result->solution && result->converged);
+        CHECK(result->solution->centroids.size() == 2*k);
+        if (k == x.n) CHECK(result->inertia == 0);
+        if (k == 1) CHECK(result->solution->centroids == std::vector<double>({5.5,5}));
+    }
+    for (double bad : {std::numeric_limits<double>::infinity(),
+                       std::numeric_limits<double>::quiet_NaN()}) {
+        x.points.back() = bad;
+        CHECK_INVALID_ARG(init_kmeans_pp_centers(x, 2, 42));
+    }
+}
+
+void test_pp_zero_weight() {
+    KMeansInput x{4, 1, {3,3,9,9}, {}};
+    auto c = init_kmeans_pp_centers(x, 4, 89);
+    CHECK(c.size() == 4 && c[0] != c[1]);
+    CHECK(std::multiset<double>(c.begin(), c.end()) == std::multiset<double>({3,3,9,9}));
+    x.points.assign(4, 7);
+    auto opt = make_default_options(3);
+    opt.init = "kmeans++";
+    CHECK(init_kmeans_pp_centers(x, 3, opt.seed) == std::vector<double>(3, 7));
+    auto r = run_sequential_kmeans(x, opt);
+    CHECK(r && r->solution && r->inertia == 0 && r->converged);
+    CHECK(r->solution->labels == std::vector<std::size_t>(4, 0));
+    CHECK(r->solution->centroids == std::vector<double>(3, 7));
+}
+
+void test_pp_override_and_stop() {
+    KMeansInput x{4, 1, {0,2,10,12}, {0,10,99}};
+    auto opt = make_default_options(3);
+    opt.init = "kmeans++";
+    opt.max_iter = 1;
+    auto r = run_sequential_kmeans(x, opt);
+    CHECK(r && r->solution && !r->converged && r->iterations == 1);
+    CHECK(r->solution->centroids == std::vector<double>({1,11,99}));
+    CHECK(r->solution->labels == std::vector<std::size_t>({0,0,1,1}));
+    CHECK(r->inertia == 4);
+    opt.seed = 99;
+    opt.tol = 1;
+    opt.max_iter = 10;
+    auto stopped = run_sequential_kmeans(x, opt);
+    CHECK(stopped && stopped->solution && stopped->converged && stopped->iterations == 1);
+    CHECK(stopped->solution->centroids == r->solution->centroids);
+}
+
+void test_pp_end_to_end() {
     KMeansInput input{};
     input.n = 4;
     input.d = 2;
@@ -532,7 +592,16 @@ void test_kmeans_pp_returns_nullopt() {
     auto opt = make_default_options(2);
     opt.init = "kmeans++";
     const auto res = run_sequential_kmeans(input, opt);
-    CHECK(!res.has_value());
+    CHECK(res && res->solution && res->converged);
+    CHECK_NEAR(res->inertia, 1.0, 1e-12);
+    const auto& labels = res->solution->labels;
+    CHECK(labels.size() == 4 && labels[0] == labels[1] && labels[2] == labels[3]);
+    CHECK(labels[0] != labels[2]);
+    input.initial_centers = init_kmeans_pp_centers(input, 2, opt.seed);
+    auto replay = run_sequential_kmeans(input, opt);
+    CHECK(replay && replay->solution && replay->solution->labels == labels);
+    CHECK(replay->solution->centroids == res->solution->centroids);
+    CHECK(replay->iterations == res->iterations && replay->inertia == res->inertia);
 }
 
 // 11. All std::invalid_argument error cases per docs/DESIGN.md v1.2.
@@ -712,7 +781,10 @@ int main() {
     run_test("fixed_iterations_and_tol_zero", test_fixed_iterations_and_tol_zero);
     run_test("init_random_centers", test_init_random_centers);
     run_test("u8_storage", test_u8_storage);
-    run_test("kmeans_pp_returns_nullopt", test_kmeans_pp_returns_nullopt);
+    run_test("pp_centers", test_pp_centers);
+    run_test("pp_zero_weight", test_pp_zero_weight);
+    run_test("pp_override_and_stop", test_pp_override_and_stop);
+    run_test("pp_end_to_end", test_pp_end_to_end);
     run_test("invalid_arguments", test_invalid_arguments);
 
     std::cout << "Summary: " << (g_tests_run - g_tests_failed) << '/' << g_tests_run << " passed.\n";

@@ -41,8 +41,8 @@ if(BUILD_TESTING)
 endif()
 
 find_package(Threads REQUIRED)
-target_link_libraries(kmeans PRIVATE Threads::Threads)
-target_sources(kmeans PRIVATE
+add_library(kmeans_kernels OBJECT
+  src/kmeans/sequential/sequential.cpp
   src/kmeans/parallel/lloyd.cpp
   src/kmeans/parallel/storage.cpp
   src/kmeans/parallel/resource.cpp
@@ -71,8 +71,22 @@ int main() {
   return a[3] == 3 ? 0 : 1;
 }" GROUP89_HAVE_ARRAY_REDUCTION)
 unset(CMAKE_REQUIRED_LIBRARIES)
-target_compile_definitions(kmeans PRIVATE GROUP89_HAVE_ARRAY_REDUCTION=$<BOOL:${GROUP89_HAVE_ARRAY_REDUCTION}>)
+target_compile_definitions(kmeans_kernels PUBLIC GROUP89_HAVE_ARRAY_REDUCTION=$<BOOL:${GROUP89_HAVE_ARRAY_REDUCTION}>)
+target_compile_options(kmeans_kernels PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(kmeans_kernels PUBLIC group89_common OpenMP::OpenMP_CXX Threads::Threads)
+target_link_libraries(kmeans PRIVATE kmeans_kernels)
+add_executable(export_initial_centers scripts/export_initial_centers.cpp)
+target_link_libraries(export_initial_centers PRIVATE kmeans_kernels)
 if(BUILD_TESTING)
+  # The standalone suite supplies a mock PointStorage::value, not the POSIX backend.
+  add_executable(sequential_test tests/correctness/test_sequential_kmeans.cpp
+    src/kmeans/sequential/sequential.cpp)
+  target_link_libraries(sequential_test PRIVATE group89_common)
+  add_test(NAME sequential_correctness COMMAND sequential_test)
+  add_executable(compare_kmeans tests/correctness/compare_kmeans.cpp)
+  target_link_libraries(compare_kmeans PRIVATE kmeans_kernels)
+  add_test(NAME sequential_vs_parallel COMMAND compare_kmeans)
+  set_tests_properties(sequential_vs_parallel PROPERTIES ENVIRONMENT "OMP_DYNAMIC=FALSE" TIMEOUT 90)
   add_test(NAME parallel_correctness COMMAND "${Python3_EXECUTABLE}"
     "${CMAKE_SOURCE_DIR}/tests/correctness/check_parallel.py" "$<TARGET_FILE:kmeans>")
   set_tests_properties(parallel_correctness PROPERTIES TIMEOUT 180)

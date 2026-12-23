@@ -1,4 +1,7 @@
 #include "common/iteration.hpp"
+#include "group89/sequential.hpp"
+#include <utility>
+
 namespace group89 {
 bool parallel_variant(const std::string& name) {
     return name=="assignment" || name=="critical" || name=="atomic" || name=="lock" || name=="local" || name=="array_reduction" || name=="fused_reduction" || name=="cache_aware" || name=="simd" || name=="blocked" || name=="std_thread" || name=="tasks" || name=="persistent" || name=="hybrid";
@@ -18,11 +21,22 @@ std::optional<KMeansResult> run_parallel_kmeans(const KMeansInput& x, const KMea
         if ((!x.storage->u8 && !x.storage->stream) || x.storage->rows!=x.n || x.storage->dimensions!=x.d || !x.points.empty())
             throw std::invalid_argument("invalid storage view");
     } else if (x.points.size()!=x.n*x.d) throw std::invalid_argument("invalid point shape");
-    for (const auto v:x.points) if (!std::isfinite(v)) throw std::invalid_argument("nonfinite point");
-    if (x.initial_centers.empty()) return std::nullopt; // Official initializer is pending.
-    if (x.initial_centers.size()!=o.k*x.d) throw std::invalid_argument("invalid center shape");
-    for (const auto v:x.initial_centers) if (!std::isfinite(v)) throw std::invalid_argument("nonfinite center");
-    State s{x,o,x.initial_centers,std::vector<double>(o.k*x.d),
+    std::vector<double> centers;
+    if (!x.initial_centers.empty()) {
+        // The public initializers validate the point source when called below.
+        for (const auto v:x.points) if (!std::isfinite(v)) throw std::invalid_argument("nonfinite point");
+        if (x.initial_centers.size()!=o.k*x.d) throw std::invalid_argument("invalid center shape");
+        centers = x.initial_centers;
+    } else if (o.init == "random") {
+        centers = init_random_centers(x, o.k, o.seed);
+    } else if (o.init == "kmeans++") {
+        centers = init_kmeans_pp_centers(x, o.k, o.seed);
+    } else {
+        throw std::invalid_argument("unsupported K-means initializer: " + o.init);
+    }
+    if (centers.size()!=o.k*x.d) throw std::invalid_argument("invalid center shape");
+    for (const auto v:centers) if (!std::isfinite(v)) throw std::invalid_argument("nonfinite center");
+    State s{x,o,std::move(centers),std::vector<double>(o.k*x.d),
             std::vector<std::size_t>(x.n),std::vector<std::size_t>(o.k)};
     KMeansResult result{};
     result.inertia_trace = std::vector<double>{};
