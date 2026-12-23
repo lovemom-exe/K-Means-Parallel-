@@ -107,3 +107,33 @@ code review, design justification, attribution review and publication are pendin
 ## DATA-SHARE-01 · 14/12/2026 · TV1
 
 TV1 set the release requirements, privacy limits, candidate method and conditional Git scope. Hermes assisted with K04 evidence verification, fixture and dataset packaging, code for downloading/replaying inputs, AI disclosure, release checks, Vietnamese instructions and draft LaTeX. This does not claim manual implementation or final review by TV1. TV2 owns the unfinished sequential algorithm, Dot Product and official initializers. Neither student’s final authorship review is assumed.
+
+## 23/12/2026 · K89-FINAL-INTEGRATION-01
+
+Actual: TV1 requested integration QA. Hermes supplied local build/test and benchmark
+tooling, ran checks and pilots and documented the gap; no claim that TV1 wrote
+these changes. TV2 algorithm sources and TV1 parallel kernels remain unchanged.
+Planned: TV1 wires the dispatcher and shared initialization and reviews results;
+TV2 handles slides/LaTeX. Neither official benchmark nor final approval is claimed.
+
+## K89-FINAL-INTEGRATION-02 · 23/12/2026
+
+Actual: TV1 approved narrowly scoped core integration. Hermes, not a student,
+wrote the dispatcher and initializer wiring in core.cpp and parallel/lloyd.cpp,
+ran regression checks and the native pilot. Student kernels and tests untouched
+in this session. Planned: TV1 reviews and takes responsibility for acceptance
+and official benchmarks; TV2 retains slides and LaTeX. See AI-20261223-004.
+
+## K89-FINAL-INTEGRATION-03 · 23/12/2026
+
+TV1 requested the review. Hermes performed regression checks, static runner review,
+affinity investigation and documentation updates. No student signoff, benchmark
+or publication claimed. TV1 owns the decision on P13 measurement policy.
+
+## K89-FINAL-INTEGRATION-04/04B · TV1 · 23/12/2026
+
+Hermes implemented worker diagnostics, per-process binding policy, benchmark
+checks, resume and regression tests under TV1 authorization. TV1 reviews the
+method and results; TV2 retains slides and LaTeX. No student kernel changes.
+Official measurements, publication bundle and final student review are pending
+at this commit; consult the separate evidence package for subsequent results.

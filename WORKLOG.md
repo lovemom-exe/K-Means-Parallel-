@@ -430,3 +430,36 @@ status, history bundle and build recipes remain under `build-k89/snapshot/`.
 - AI_USAGE ID / CONTRIBUTIONS entry: `AI-20261223-002`; `CONTRIBUTIONS.md` §2.
 - Commit/PR: `feat(kmeans): implement TV2 K-means++ initializer (H-05)` trên `feature/sequential-and-dot-product` (không merge `main`).
 - Bàn giao và next owner: TV2 (+ AI hỗ trợ test) cập nhật `tests/correctness/test_sequential_kmeans.cpp` cho `H-05` và chạy PASS toàn bộ trên MinGW GCC; TV1 cross-review `docs/DESIGN.md v1.2` và thống nhất thời điểm nối `src/kmeans/core.cpp` + đăng ký CTest trong `CMakeLists.txt`.
+
+## 23/12/2026 · K89-FINAL-INTEGRATION-01 · hermes-tv1-20261223-224129-final01
+
+TV1 requested isolated integration QA. No merge, commit or push. Standalone
+10/11 → 14/14; Release, Debug, ASan+UBSan CTest each 6/6. Direct seq vs all
+14 parallel variants passed. pytest 59 passed / 6 skipped. Independent CLI
+gate exit 78: 6 passed / 21 blocked. A1 and A2 small pilots only; native
+initializer pilot blocked. TV1 core work pending; see docs/FINAL_INTEGRATION.md.
+
+## K89-FINAL-INTEGRATION-02 · 23/12/2026 · hermes-tv1-20261223-230127-final02
+
+TV1-authorized Hermes integration: original release gate reproduced exit 78
+(6 passed, 21 blocked); wired the existing seq API and both TV2 initializers.
+Release/Debug/ASan+UBSan CTest 6/6 each; CLI gate 27/27 each. Standalone 14/14,
+Dot Product 7/7, oracle 756, API 42/42, explicit CLI 42/42 identical to before.
+pytest 59 passed/6 skipped. Native pilot 30 valid trials, 6 warmups. No official
+run or Git publication. TV1 review pending; see AI-20261223-004 and HANDOFF.
+
+## K89-FINAL-INTEGRATION-03 · 23/12/2026 · hermes-tv1-20261223-233524-final03
+
+Release/Debug/ASan+UBSan CTest 6/6 and CLI 27/27 per build. Sequential 14/14,
+Dot 7/7, oracle 756, direct comparison 42/42, pytest 59 passed/6 evidence skips.
+Static review identified a P13 affinity problem in E1. A separate runtime CPU mask
+check observed two logical CPUs of one core under spread/cores. This was not a
+timing run. No algorithm, test or runner changes. No stage, commit, push or PR.
+
+## K89-FINAL-INTEGRATION-04/04B · 23/12/2026 · TV1
+
+Hermes runner preflight: tests initially red on missing env/replay helpers, then
+63 infrastructure passes, 6 evidence skips. Three CTest builds 6/6, CLI 27/27.
+P13 workers now eligible for 16 logical CPUs instead of two sibling CPUs.
+Local runner validation pilots only before commit; no timing claims here.
+Full run logging and final disposition external to avoid changing measured SHA.

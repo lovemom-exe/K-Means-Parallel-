@@ -409,3 +409,41 @@ Hermes Desktop / gpt-6.3-astra-900k / openai-codex. TV1 requested K04 completion
   - Unit test chuyên biệt cho `H-05`, build toàn target `kmeans` & Linux/WSL2: **SKIP**. Xem [log phiên](docs/ai_logs/antigravity-tv2-20261223-004638-ict.md).
 - Commit/issue liên quan: pending khi ghi entry (base `e8ddf95`, branch `feature/sequential-and-dot-product`, không merge `main`).
 - Trạng thái: VERIFIED cho biên dịch & hồi quy 10/10 test `H-02` cũ; chờ cập nhật unit test `H-05`, TV1 cross-review & tích hợp `core.cpp`/Linux CTest.
+
+### AI-20261223-003 · TV1 · hermes-tv1-20261223-224129-final01
+
+23/12/2026 22:41–22:52 ICT · Hermes Desktop / gpt-6.3-astra-900k / openai-codex.
+TV1 requested final integration scaffolding, tests, audit and pilots, not algorithm
+edits. AI authored CMake, tests, initializer exporter calling TV2 APIs, benchmark
+plan/runner and technical handoff. Local only; acceptance, human changes, reviewer
+and commit pending. No production dispatcher or algorithm changes. See
+docs/ai_logs/hermes-tv1-20261223-224129-final01.md for verification and limitations.
+
+### AI-20261223-004 · TV1 · hermes-tv1-20261223-230127-final02
+
+23/12/2026 23:01–23:04 ICT · Hermes Desktop / gpt-6.3-astra-900k / openai-codex.
+TV1 explicitly authorized AI wiring in two files. Hermes implemented the seq
+dispatch in `src/kmeans/core.cpp` and initializer selection/validation and transfer
+to State in `src/kmeans/parallel/lloyd.cpp`. Existing student implementations
+were called, not rewritten. See [verification](docs/ai_logs/hermes-tv1-20261223-230127-final02.md).
+Human review, acceptance, edits and commit/issue pending; no official timings.
+
+### AI-20261223-005 · TV1 · hermes-tv1-20261223-233524-final03
+
+23/12/2026 23:35–23:39 ICT. Hermes Desktop / gpt-6.3-astra-900k / openai-codex.
+TV1 requested review of sessions 01 and 02 and publication conditional on no
+unresolved HIGH/CRITICAL findings. Hermes reviewed with a second read-only AI
+reviewer, verified correctness and corrected documentation. HIGH P13 affinity
+issue confirmed at runtime startup; release stopped before staging. No benchmark,
+pilot or code changes. See [review log](docs/ai_logs/hermes-tv1-20261223-233524-final03.md).
+Human review, acceptance, edits and commit/issue pending.
+
+### AI-20261223-006 · TV1 · hermes-tv1-20261223-235159-final04
+
+23/12/2026 23:51–23:56 ICT (pre-publication). TV1 authorized Hermes Desktop
+gpt-6.3-astra-900k / openai-codex to fix runner issues, verify, publish the feature
+only and measure two phases after clean rebuild. Hermes implemented tooling and
+tests; external analysis and figures also AI-assisted. No algorithm edits. See
+docs/ai_logs/hermes-tv1-20261223-235159-final04.md. Human review and approval
+of results pending. Actual SHAs, measurement outcomes and failures belong in the
+external run log, not in this pre-run snapshot.

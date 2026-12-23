@@ -613,3 +613,78 @@ All benchmark and deep-check jobs finished. No new benchmark needed. Handoff wor
 - **Bước tiếp theo:**
   1. **TV2** (+ AI hỗ trợ test): cập nhật [test_sequential_kmeans.cpp](../tests/correctness/test_sequential_kmeans.cpp) thay `kmeans_pp_returns_nullopt` bằng bộ unit test đầy đủ cho `H-05` (end-to-end, tất định/tỉ lệ $D(x)^2$, biên `K=1/N`, `sum(D(x)²) == 0`, underflow, `u8` AoS/SoA/NaN, tràn `+inf`) và chạy PASS toàn bộ trên MinGW GCC.
   2. **TV1**: cross-review `docs/DESIGN.md v1.2` và thống nhất thời điểm nối `src/kmeans/core.cpp` + đăng ký CTest trong `CMakeLists.txt`, rồi chạy đối chiếu chéo `seq` vs OpenMP trên Linux (`H-06`).
+
+## K89-FINAL-INTEGRATION-01 · TV1 · 23/12/2026 22:41 ICT · audit
+
+Fresh feature/final-integration at 61a3dc2, main 0d70cfe, base 94fe6a0.
+Merge-tree equals HEAD; no merge. SSH clone identity unset. Original standalone
+suite exit 1 (10/11, obsolete nullopt assertion at line 535). Missing: sequential
+target linkage, CTest registration, direct comparison, official dispatch and
+parallel initialization. Hermes owns only build/test/tools/docs during session.
+TV1 retains core.cpp and parallel/lloyd.cpp; no source algorithm change.
+Resume: `git status -sb; git diff --check; cmake -S . -B build-debug -DCMAKE_BUILD_TYPE=Debug`.
+
+## K89-FINAL-INTEGRATION-01 · 23/12/2026 22:52 ICT · TV1 review
+
+Branch feature/final-integration at 61a3dc2, base 94fe6a0, origin/main 0d70cfe.
+Unstaged changes and new files only (tests, CMake, tools, config, docs); no
+commit, merge or push. No job or exclusive writer retained. Milestones supersede
+earlier entries: 24/12 functionality, 25/12 official benchmark, 28/12 presentation.
+TV2 slide/LaTeX only. TV1 next: H-02/H-05 src/kmeans/core.cpp:8–9 and
+src/kmeans/parallel/lloyd.cpp:22, then H-06. Keep --initial-centers precedence.
+Release/Debug/sanitized CTest 6/6 each, direct seq vs parallel 42 comparisons,
+standalone 14/14, pytest 59 PASS 6 SKIP; CLI 21 BLOCKED, not ready for PR.
+No full run. From root with project venv active:
+`git status -sb; git diff --check; cmake --build build-release --parallel 4 && ctest --test-dir build-release --output-on-failure && python3 tests/correctness/check_final_cli.py build-release`
+Require exit 0 and 27/27 before re-running pilot-gate. See docs/FINAL_INTEGRATION.md
+for matrix, commands, evidence limits and E-01/E-02 sequencing.
+
+## K89-FINAL-INTEGRATION-02 · TV1 · 23/12/2026 23:04 ICT
+
+Supersedes the blocked CLI state in checkpoint 01. Resumed feature/final-integration
+HEAD 61a3dc2, base 94fe6a0; local origin/main 0d70cfe was not refreshed. Existing
+dirty workspace retained. Hermes was authorized to connect existing functions in
+src/kmeans/core.cpp and src/kmeans/parallel/lloyd.cpp only. No student algorithm,
+test or runner edits. No staging/commit/push/PR. No writer or job retained.
+
+Gate 6 passed/21 blocked → 27 passed/0 blocked. Release, Debug and build-checked
+ASan+UBSan CTest each 6/6; pytest 59 passed/6 evidence-dependent skips. Native
+pilot-gate: seq/local/hybrid × random/kmeans++, seed 89, 30 valid; not E6.
+Evidence directory sibling `evidence-20261223-230140/`, keep it outside Git.
+
+TV1 next: H-06 review both core files plus checkpoint 01 changes. From repo root:
+`unset PYTHONPATH PYTHONHOME; source ../env-20261221-160450/bin/activate`
+`git status -sb; git diff --check; git diff -- src/kmeans/core.cpp src/kmeans/parallel/lloyd.cpp`
+`cmake --build build-release --parallel 4 && ctest --test-dir build-release --output-on-failure && python3 tests/correctness/check_final_cli.py build-release`
+After human approval only: verify Git identity, clean reviewed commit and rebuild
+at that SHA before E-01/E-02. Runner also requires explicit approval. No full E0–E6,
+SIFT10M or TSan performed. TV2 retains slide/report work. See AI-20261223-004.
+
+## K89-FINAL-INTEGRATION-03 · TV1 · 23/12/2026 23:39 ICT · BLOCKED
+
+feature/final-integration HEAD 61a3dc2, base 94fe6a0, origin/main 0d70cfe.
+Merge-tree equals HEAD tree. Previous dirty changes retained; review docs and AI
+log added, index empty. Local TV1 identity verified. No worker or writer retained.
+All three builds passed CTest 6/6 and CLI 27/27; pytest 59 passed, 6 skipped.
+No benchmark/pilot; no release. HIGH: scripts/final_matrix.py:112–114,268–269
+passes spread/cores to std_thread as well as OpenMP. A standalone libgomp startup
+diagnostic narrowed 16 logical CPUs to CPU 0 and 8 (one core). E1 rankings unsafe.
+TV1 next: approve a runner-only per-child environment fix, check worker masks,
+add a no-measurement test and re-review. Compare scripts/rocky_tournament.py:152–153.
+Resume from root: `git status -sb; git diff --check; git rev-parse HEAD origin/main`.
+`unset PYTHONPATH PYTHONHOME; source ../env-20261221-160450/bin/activate`
+`ctest --test-dir build-release --output-on-failure && python3 tests/correctness/check_final_cli.py build-release`
+Do not stage or publish while HIGH remains. No automatic merge or performance runs.
+
+## K89-FINAL-INTEGRATION-04/04B · TV1 · 23/12/2026 23:56 ICT
+
+Pre-publication: feature/final-integration from 61a3dc2, base 94fe6a0, origin/main
+0d70cfe. Integration work pending commit, no benchmark active at this checkpoint.
+Hermes runner edits only this session. P13 masks checked 4/8T, E6 validation and
+resource/resume guards installed. CTest 6/6 and CLI 27/27 each on Release, Debug,
+ASan+UBSan; infrastructure 63 passed, six evidence skips. No TSan. Review current
+state with `git status -sb; git rev-parse HEAD; git diff --check`. Use one writer
+only. Before starting or resuming, check the external run log and active jobs.
+Run ID final-benchmark-20261223-235159, sibling directory of repository. Do not
+duplicate any run. Post-push status, actual commit and artifact checksums will be
+recorded there. No kernel edits, merge or commits after official measurements start.

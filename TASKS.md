@@ -1,6 +1,8 @@
 # Group 89 — Task board
 
-Internal deadline 24/12/2026. Defense 26/12/2026. TV1 = project lead, TV2 = teammate; private mapping kept offline. Both confirm assignments and review each other's work. Status values: TODO / DOING / BLOCKED / DONE (DONE only with evidence).
+Current milestones: functionality 24/12/2026, benchmarks 25/12/2026, presentation 28/12/2026. TV1 = project lead, TV2 = teammate; private mapping kept offline. Both confirm assignments and review each other's work. Status values: TODO / DOING / BLOCKED / DONE (DONE only with evidence).
+
+The original assignments and dates below are historical. See the latest checkpoints for current ownership: TV1 integration and benchmarks, TV2 slides and LaTeX.
 
 | ID | Owner | Deliverable | Target | Status |
 |---|---|---|---|---|
@@ -99,3 +101,35 @@ TV2 and sequential speedup/efficiency PENDING. Internal 24/12; defense 26/12.
 ## DATA-SHARE-01 · 14/12/2026 · TV1 · BLOCKED on publication only
 
 Hermes writer: verified K04 and staged release material outside Git. See WORKLOG and docs/HANDOFF.md. Technical publication rights granted conditionally; repository identity, GitHub auth and protected instruction approval still required. Do not publish unlicensed branding. TV2 baseline and final student signoff PENDING. Internal 24/12/2026, defense 26/12/2026.
+
+## K89-FINAL-INTEGRATION-01 · 23/12/2026 · TV1 · BLOCKED
+
+Hermes TV1 claim: CMake, tests, benchmark tooling and documentation only.
+TV1 owns core wiring; TV2 owns slides and LaTeX. Current milestones per TV1:
+24/12 functionality, 25/12 benchmarks, 28/12 presentation (2026).
+Build, tests and pilot tooling delivered locally. Hermes claim released.
+TV1: H-02/H-05 wiring and H-06 CLI gate (21 blocked); E-01/E-02 official
+runs still pending. See docs/FINAL_INTEGRATION.md. No student signoff assumed.
+
+## K89-FINAL-INTEGRATION-02 · 23/12/2026 23:02 ICT · TV1 · REVIEW PENDING
+
+TV1 explicitly authorized Hermes to wire existing implementations only in
+`src/kmeans/core.cpp` and `src/kmeans/parallel/lloyd.cpp`. Hermes claims those
+paths for this session plus mandatory disclosure and handoff; no kernel edits.
+23:04 ICT: claim released. Local CLI 27/27 and native pilot passed. TV1 review
+pending; official E-01/E-02 runs and publication not performed.
+
+## K89-FINAL-INTEGRATION-03 · 23/12/2026 23:37 ICT · TV1 · BLOCKED
+
+Hermes claim: review, documentation, regression checks and authorized feature
+publication only. No benchmark, pilot, algorithm changes or merge.
+23:39 ICT: claim released without staging. HIGH E1 affinity issue for P13;
+TV1 approval required for runner change and re-review. See latest HANDOFF.
+
+## K89-FINAL-INTEGRATION-04/04B · TV1 · 23/12/2026 23:53 ICT
+
+Hermes claims runner, matrix, regression tests, diagnostics and release notes.
+Authorized feature publication and serial two-phase measurements only after gates.
+No kernel edits, main push, PR merge, publication data in Git or TV2 slide edits.
+Pre-publication: HIGH-01 resolved on Rocky, regression passed. TV1 owns review.
+Serial measurements and packaging in external evidence only after push verification.
