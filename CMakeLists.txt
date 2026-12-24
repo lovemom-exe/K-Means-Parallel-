@@ -90,4 +90,7 @@ if(BUILD_TESTING)
   add_test(NAME parallel_correctness COMMAND "${Python3_EXECUTABLE}"
     "${CMAKE_SOURCE_DIR}/tests/correctness/check_parallel.py" "$<TARGET_FILE:kmeans>")
   set_tests_properties(parallel_correctness PROPERTIES TIMEOUT 180)
+  add_test(NAME final_cli_integration COMMAND "${Python3_EXECUTABLE}"
+    "${CMAKE_SOURCE_DIR}/tests/correctness/check_final_cli.py" "$<TARGET_FILE_DIR:kmeans>")
+  set_tests_properties(final_cli_integration PROPERTIES TIMEOUT 180 ENVIRONMENT "OMP_DYNAMIC=FALSE")
 endif()
