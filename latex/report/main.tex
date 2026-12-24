@@ -1,21 +1,123 @@
-\documentclass[11pt,a4paper]{article}
+% Technical Report — Group 89, HUST (A4, Vietnamese, XeLaTeX)
+\documentclass[11pt,a4paper,oneside]{report}
 \input{shared/preamble.tex}
-\usepackage[a4paper,margin=2.6cm]{geometry}
+
+\usepackage[a4paper,top=2.3cm,bottom=2.3cm,left=2.5cm,right=2.2cm]{geometry}
 \usepackage{longtable}
-\usepackage[hidelinks]{hyperref}
+\usepackage[hidelinks,colorlinks=true,linkcolor=hustblue,citecolor=hustteal,urlcolor=hustblue]{hyperref}
 \usepackage{bookmark}
+
+\linespread{1.15}\selectfont
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{2.5em}
+
+% Vietnamese headings
+\renewcommand{\chaptername}{Chương}
 \renewcommand{\contentsname}{Mục lục}
+\renewcommand{\listfigurename}{Danh mục hình vẽ}
+\renewcommand{\listtablename}{Danh mục bảng}
 \renewcommand{\figurename}{Hình}
 \renewcommand{\tablename}{Bảng}
-\title{\GroupTitle\\\large Bản thảo · Lập trình tính toán song song}
-\author{\GroupMembers}
-\date{\GroupDate}
+\renewcommand{\bibname}{Tài liệu tham khảo}
+\renewcommand{\appendixname}{Phụ lục}
+
 \begin{document}
-\maketitle
+
+% -------------------- TRANG BÌA --------------------
+\begin{titlepage}
+  \centering
+  \vspace*{0.8cm}
+  {\large\bfseries ĐẠI HỌC BÁCH KHOA HÀ NỘI}\\[4pt]
+  {\normalsize Học phần: \GroupCourse}\\[6pt]
+  {\color{hustblue}\rule{0.72\textwidth}{1.8pt}}\\[1.8cm]
+
+  {\color{hustslate}\large\bfseries BÁO CÁO ĐỒ ÁN MÔN HỌC · \GroupTopic}\\[0.6cm]
+  {\Huge\bfseries\color{hustblue}\GroupTitle}\\[0.5cm]
+  {\large\itshape Thiết kế PCAM, 14 biến thể song song OpenMP,\\
+  kiểm chứng thực nghiệm quy mô lớn (đến 10 triệu điểm) và phân tích hiệu năng}\\[1.6cm]
+
+  \begin{tikzpicture}
+    \node[draw=hustblue,line width=0.9pt,fill=hustsoftbg,rounded corners=4pt,
+          inner xsep=16pt,inner ysep=12pt,text width=0.72\textwidth,align=left] {
+      \begin{tabular}{@{}ll@{}}
+        \textbf{Nhóm thực hiện:} & \GroupMembers \\[4pt]
+        \textbf{Đề tài:}         & A1: \DotProd\ · A2: \KMeans\ song song \\[4pt]
+        \textbf{Phiên bản:}      & Bản V1 (trạng thái audit 21/12/2026) \\[4pt]
+        \textbf{Ngày bảo vệ:}    & \GroupDate \\[4pt]
+        \textbf{Kho mã nguồn:}   & \texttt{lovemom-exe/K-Means-Parallel-} \\
+      \end{tabular}
+    };
+  \end{tikzpicture}
+
+  \vfill
+  {\color{hustslate}\footnotesize\textit{Lưu ý: Bản báo cáo công khai sử dụng mã TV1/TV2 và không đính kèm MSSV/thông tin cá nhân.\\
+  Các nội dung thuộc phần triển khai/đo đối chứng của TV2 chưa tích hợp được đánh dấu \textbf{PENDING} rõ ràng.}}\\[0.5cm]
+  {\color{hustblue}\rule{0.72\textwidth}{1.0pt}}\\[6pt]
+  {\bfseries Hà Nội, tháng 12 năm 2026}
+\end{titlepage}
+
+% -------------------- TÓM TẮT --------------------
+\pagenumbering{roman}
+\chapter*{Tóm tắt}
+\addcontentsline{toc}{chapter}{Tóm tắt}
+
+Báo cáo này trình bày thiết kế, cài đặt, kiểm chứng độ đúng đắn và phân tích hiệu năng cho đồ án học phần \textit{Lập trình tính toán song song} (Nhóm 89, Chủ đề 06) tại Đại học Bách khoa Hà Nội, bao gồm hai bài toán: \textbf{A1 (\DotProd)} và \textbf{A2 (\KMeans\ song song)}.
+
+Trên nhánh \texttt{main} tại thời điểm rà soát (21/12/2026, commit \texttt{6bc2602}), bài toán A2 đã có 14 biến thể song song CPU-only (P01--P14) viết bằng C++17 và \OMP\ / \texttt{std::thread}, được đo kiểm độc lập trên máy Rocky Linux (Intel Core i9-11900H, 8 lõi vật lý / 16 luồng logic, $\approx 30\,\text{GiB}$ RAM, GCC 14.4.1). Bộ dữ liệu thực nghiệm đã kiểm chứng checksum \texttt{SHA256SUMS} (24/24 khớp) gồm \textbf{\KVerifiedTotalConfigs\ cấu hình}, \textbf{\KVerifiedRawRecords\ bản ghi thô} (\KVerifiedWarmupRecords\ warmup và \KVerifiedMeasuredRecords\ mẫu hợp lệ; 0 lỗi thực thi; 0 sai lệch khi tính lại từ \texttt{raw.jsonl}).
+
+Kết quả thực nghiệm trên các workload đã đo (sử dụng tâm khởi tạo cố định là $K$ dòng đầu của dataset) cho thấy \textbf{P12 Hybrid} — kết hợp tile 128 điểm, chỉ thị \texttt{\#pragma omp simd} theo chiều $D$, gộp pha gán-cộng dồn (fused), đường đọc trực tiếp con trỏ \texttt{uint8} AoS, vùng nhớ cục bộ căn 64 byte tái sử dụng qua các vòng và merge song song theo $K$ — đạt trung vị thời gian thấp nhất trong các bài so sánh 14 phương pháp R1 ($P=4$), đối chứng hội tụ 100K/1M ($P=8$) và strong scaling SIFT10M ($P=1\to 16$: \KSiftTenMSPOne\,ms xuống \KSiftTenMSPSixteen\,ms, $\SpInt = \KSiftTenMSpeedupSixteen\times$, $\EpInt = \KSiftTenMEffSixteen\%$ cho 1 update + gán cuối). Ở bài toán hội tụ đầy đủ trên SIFT10M ($N=10^7, D=128, K=8, P=8, \text{tol}=10^{-4}$), P12 hoàn tất sau \textbf{\KConvSiftTenMIter\ vòng} với trung vị compute \textbf{\KConvSiftTenMSec\,s} (IQR \KConvSiftTenMIqr\,s). Thí nghiệm ablation từng yếu tố chỉ ra việc bỏ pragma \SIMD\ làm tăng thời gian compute từ \KAblateBaseMs\,ms lên \KAblateNoSimdMs\,ms (+\KAblateNoSimdPct\%).
+
+\textbf{Các giới hạn và nội dung PENDING:} Bài toán A1 (\DotProd) đã có implementation và bộ kiểm thử trên nhánh phát triển PR \#2 (\texttt{feature/sequential-and-dot-product}) nhưng chưa merge vào \texttt{main} và chưa có benchmark E0 chính thức. Các thành phần thuộc TV2 gồm K-means tuần tự (\texttt{seq}), khởi tạo \texttt{random} và \KMeansPP, phép đo speedup/efficiency chính thức so với tuần tự ($\SpSeq/\EpSeq$) và thực nghiệm E6 đang ở trạng thái \textbf{PENDING}. Ngoài ra, dữ liệu benchmark ban đầu được thu từ working tree có thay đổi trên nền commit \texttt{0a26571} và chưa có kết luận chứng minh tuyệt đối không còn data race trên \OMP\ từ ThreadSanitizer.
+
+% -------------------- MỤC LỤC & DANH MỤC --------------------
 \tableofcontents
-\input{report/sections/dot-product.tex}
-\input{report/sections/kmeans.tex}
-\input{report/sections/reproducibility.tex}
-\section{Nguồn dữ liệu}
-\input{shared/sources.tex}
+\listoffigures
+\listoftables
+
+\chapter*{Danh mục ký hiệu và chữ viết tắt}
+\addcontentsline{toc}{chapter}{Danh mục ký hiệu và chữ viết tắt}
+\begin{tabular}{@{}ll@{}}
+  \toprule
+  Ký hiệu / Viết tắt & Ý nghĩa \\
+  \midrule
+  $N$ & Số điểm dữ liệu (hoặc chiều dài vector ở bài toán A1) \\
+  $D$ & Số chiều của mỗi điểm dữ liệu \\
+  $K$ & Số cụm cần phân hoạch \\
+  $I$ & Số vòng lặp Lloyd thực thi \\
+  $P$ & Số luồng song song được yêu cầu (\texttt{threads\_requested}) \\
+  $\boldsymbol{\mu}_c$ & Tâm (centroid) của cụm $c \in \{0,\dots,K-1\}$ \\
+  $\SSE$ & Tổng bình phương sai số (Sum of Squared Errors / inertia) \\
+  $\SpInt = T_1 / T_P$ & Tăng tốc nội bộ (so với bản song song chạy $P=1$, \emph{không} phải tuần tự) \\
+  $\EpInt = \SpInt / P$ & Hiệu suất song song nội bộ \\
+  $\SpSeq = T_{\mathrm{seq}} / T_P$ & Tăng tốc chính thức so với thuật toán tuần tự độc lập (PENDING) \\
+  $\EpSeq = \SpSeq / P$ & Hiệu suất song song chính thức (PENDING) \\
+  IQR & Khoảng tứ phân vị ($Q_3 - Q_1$), thước đo độ phân tán bền vững \\
+  RSS & Resident Set Size đo qua \texttt{wait4().ru\_maxrss} \\
+  SMT & Simultaneous Multithreading (Hyper-Threading trên CPU Intel) \\
+  AoS / SoA / AoSoA & Array of Structures / Structure of Arrays / Hybrid Block-32 \\
+  \PCAM & Partitioning, Communication, Agglomeration, Mapping (Foster) \\
+  \bottomrule
+\end{tabular}
+
+\clearpage
+\pagenumbering{arabic}
+
+% -------------------- CÁC CHƯƠNG NỘI DUNG --------------------
+\input{report/sections/01_intro_theory.tex}
+\input{report/sections/02_dotproduct_kmeans.tex}
+\input{report/sections/03_pcam_variants.tex}
+\input{report/sections/04_env_testing_protocol.tex}
+\input{report/sections/05_results_analysis.tex}
+\input{report/sections/06_conclusion.tex}
+
+% -------------------- TÀI LIỆU THAM KHẢO --------------------
+% Mirror of shared/references.bib so builds succeed without bibtex/biber.
+\addcontentsline{toc}{chapter}{Tài liệu tham khảo}
+\input{shared/references_inline.tex}
+
+% -------------------- PHỤ LỤC --------------------
+\appendix
+\input{report/appendix/01_appendix.tex}
+
 \end{document}

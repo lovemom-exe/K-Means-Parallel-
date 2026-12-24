@@ -244,3 +244,16 @@ status, history bundle and build recipes remain under `build-k89/snapshot/`.
 - ZIP files prepared locally in `build-sharing/release/assets`. Source-only recovery (pinned generator + UCI/BIGANN), offline ZIP restore and no-network cached pass each verified. 18 datasets, 56 payload checks. GitHub Release not published. `scripts/fetch_all_data.py`, `scripts/replay_case.py`, `scripts/package_datasets.py`, `scripts/export_evidence.py` and tests are in the working tree.
 - Validation: owner pytest 63 passed. Fresh anonymous checkout of main + local candidate overlay (NOT a post-merge clone), new venv, pip check, Release CTest 3/3, pytest 57 passed + 6 skipped for absent Rocky-only raw, oracle 756 comparisons. CLI dry-run 48 A1 and 69 A2 cases; not benchmark results. Replay `rocky89-a/21` matched recorded SSE. CLI seq and dot returned expected 78 (not implemented). Draft PDFs: 3-page report, 14-page public fallback and 17-page local HUST. No box overflow or missing glyphs; PDF bounds and renders checked.
 - Git fetch saw main, feature/parallel-kmeans and feature/sequential-and-dot-product at the same base. GitHub CLI not authenticated, HTTPS dry-run refused without username, no configured Git name/email for owner. No Git identity changed. A protected-instruction update was not approved. No commit, push, tag, PR or merge yet. Keep the project open.
+
+## K89-DOCS-01 · 25/12/2026 · TV1
+
+Backup SHA-256 PASS, build index 36/36/51 trang khớp bản tham chiếu 123/123.
+Kiểm thử clone có bổ sung bản vá và theme riêng PASS. Clone sạch V1 và
+publish BLOCKED. Xem [bằng chứng](docs/ai_logs/codex-tv1-20261225-002719.md).
+
+## K89-DOCS-01B · TV1 · 25/12/2026
+
+Đã loại 57 tệp FRC khỏi index, kiểm tra SHA-256 bản trên đĩa và archive.
+Đổi 6 CSV sang LF, so sánh 654 trường gồm tiêu đề, không thay giá trị.
+Kiểm tra diff sạch. Phạm vi nghiệm thu mới là public và report từ Git,
+thêm theme riêng để dựng cả ba PDF. Không cập nhật benchmark.

@@ -2,6 +2,30 @@
 
 Môn Lập trình tính toán song song · Nhóm 89 · Chủ đề 06 · Hạn nội bộ 24/12/2026 · Bảo vệ 26/12/2026.
 
+## Dựng tài liệu V1 trên nhánh docs/final-presentation
+
+Cài XeLaTeX và font theo [hướng dẫn LaTeX](latex/README.md). Chạy từ gốc
+repo, dùng thẳng bảng và hình đã đóng gói. Không cần chạy benchmark.
+
+```bash
+make -C latex public report
+```
+
+Hai PDF nằm ở `latex/build/public.pdf` và `latex/build/report.pdf`.
+Bản HUST cần gói riêng do TV1 giữ. Trên Rocky, sau khi đặt gói trong
+thư mục home, chạy từ gốc repo như sau.
+
+```bash
+tar -xzf "$HOME/FRC-offline.tgz"
+make -C latex all
+```
+
+Archive đã có tiền tố `latex/HUST_THEME_BEAMER___LATEX_BY_FRC/`.
+Không giải nén trong `latex/`. Slide HUST nằm ở `latex/build/slides.pdf`.
+Giữ gói, theme và logo ngoài Git.
+
+## Phạm vi đồ án
+
 - **A1** Tích vô hướng hai vector, target `dot_product`.
 - **A2** K-means tuần tự và OpenMP, target `kmeans`.
 - Phần Parallel K-means: Codex hỗ trợ giai đoạn laptop, Hermes hỗ trợ giai đoạn Rocky. Sinh viên cần review và chịu trách nhiệm. Roster lưu offline.
@@ -176,13 +200,10 @@ make -C latex slides
 make -C latex report
 ```
 
-PDF tại `latex/build/slides.pdf` và `latex/build/report.pdf`. Slide dùng
-theme HUST xanh 16:9 và sửa trong
-[`Slide_HUST.tex`](latex/HUST_THEME_BEAMER___LATEX_BY_FRC/Slide_HUST.tex)
-cùng các tệp `sections/` bên cạnh. Khi chờ số liệu, slide và báo cáo hiển thị
-“Chưa có số liệu thực nghiệm” ở cả hai bài. Xuất bản nội bộ có roster bằng
-`make -C latex private` với tệp roster local do TV1 giữ.
-Xem [latex/README.md](latex/README.md).
+Các lệnh pin ở trên thuộc quy trình thử nghiệm trước V1. Để chỉnh V1,
+sửa [slide](latex/slides/sections/) và [báo cáo](latex/report/sections/).
+Các target `slides`, `check` và `private` cần theme offline.
+Bản `private` còn cần tệp roster do TV1 giữ. Xem [latex/README.md](latex/README.md).
 
 ## 5. Bàn giao và đóng góp
 

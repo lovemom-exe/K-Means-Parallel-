@@ -37,8 +37,12 @@ CMakeUserPresets.json
 /results/env.json
 # Rebuilt from the explicitly pinned run; handwritten sections are tracked.
 /latex/generated/*/*.tex
+!/latex/generated/kmeans/metrics.tex
 /latex/generated/*/figures-*/
 
 # Local-only: distribution permission for supplied branding not confirmed.
 /latex/HUST_THEME_BEAMER___LATEX_BY_FRC/
 /data/.datasets-v1-cache/
+
+# Offline theme archive, including accidental copies inside the checkout
+FRC-offline.tgz

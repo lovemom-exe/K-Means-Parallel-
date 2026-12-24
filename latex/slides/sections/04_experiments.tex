@@ -1,0 +1,261 @@
+% =====================================================================
+% SLIDES 13–22: Thực nghiệm, phân tích, hội tụ, PENDING & kết luận
+% =====================================================================
+
+\begin{frame}{Dữ liệu và môi trường thực nghiệm (Rocky Linux)}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+    \begin{kbox}[hustblue]{Phần cứng \& Phần mềm (host đo chính thức)}
+      \scriptsize\setlength{\tabcolsep}{3.5pt}
+      \begin{tabular}{@{}ll@{}}
+        CPU & Intel Core i9-11900H (8C / 16T) \\
+        RAM & $\approx 30\,\text{GiB}$ (cgroup 20 GiB, swap=0) \\
+        GPU & Không dùng (CPU-only) \\
+        Compiler & GCC 14.4.1, C++17, \OMP \\
+        Flags & \texttt{-O3 -DNDEBUG -ffp-contract=off} \\
+        Native & \texttt{-march=native -mtune=native} \\
+      \end{tabular}
+    \end{kbox}
+    \begin{kbox}[hustamber]{Nguồn gốc bản dựng (Provenance)}
+      \tiny Đo từ working tree dựa trên commit \texttt{0a26571} (patch Rocky đã snapshot). \texttt{hybrid.cpp} khớp SHA \texttt{de5e8344df27} trong \texttt{provenance.json}. Không coi toàn bộ số đo là bản sạch của \texttt{main} hiện tại.
+    \end{kbox}
+
+    \column{0.48\textwidth}
+    \begin{kbox}[hustteal]{Tập dữ liệu đã kiểm chứng}
+      \footnotesize
+      \begin{tabular}{lrrr}
+        \toprule
+        Dataset & $N$ & $D$ & Định dạng \\
+        \midrule
+        \texttt{km-small} & 10.000 & 32 & \texttt{f64le} \\
+        \texttt{km-medium} & 100.000 & 32 & \texttt{f64le} \\
+        \texttt{km-large} & 1.000.000 & 32 & \texttt{f64le} \\
+        \texttt{sift-100k} & 100.000 & 128 & \texttt{u8bin} \\
+        \texttt{sift-1m} & 1.000.000 & 128 & \texttt{u8bin} \\
+        \texttt{sift-5m} & 5.000.000 & 128 & \texttt{u8bin} \\
+        \texttt{sift-10m} & 10.000.000 & 128 & \texttt{u8bin} \\
+        \bottomrule
+      \end{tabular}
+      \vspace{3pt}
+      {\tiny Bộ UCI (Iris, Pendigits, Covertype) dùng cho tải/manifest \& kiểm thử correctness (Iris oracle); Synthetic shape dùng cho \texttt{km-d2/d8/d128/imbalanced/overlapping}.}
+    \end{kbox}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Phương pháp đo lường và kiểm chứng dữ liệu}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.52\textwidth}
+    \begin{itemize}\small
+      \item \textbf{Giao thức đo:} 1 warmup riêng + \textbf{5 mẫu hợp lệ} (nhóm affinity: 10 mẫu); báo cáo \textbf{median}, min--max và \textbf{IQR}.
+      \item \textbf{Phạm vi timer (\texttt{compute}):} gồm kiểm tra hữu hạn, cấp/tái dùng scratch, vòng Lloyd, trace $\SSE$ và \texttt{final\_assignment}.
+      \item \textbf{Phạm vi \texttt{total}:} thêm đọc/kiểm tra input (không gồm khởi động tiến trình, serialize JSON).
+      \item \textbf{Không trộn loại đo:} tách riêng \texttt{fixed} vs \texttt{converge}, timing thường vs \texttt{perf stat}.
+      \item \textbf{Tâm khởi tạo:} cả \KVerifiedTotalConfigs\ cấu hình đều truyền \textbf{tâm cố định ($K$ dòng đầu)} qua \texttt{--initial-centers} (13 SHA riêng).
+    \end{itemize}
+
+    \column{0.44\textwidth}
+    \begin{kbox}[hustblue]{Kết quả Audit độc lập (\texttt{audit\_results.py})}
+      \footnotesize
+      \begin{tabular}{lr}
+        \texttt{SHA256SUMS} & 24/24 OK \\
+        Rocky A (cấu hình) & \KVerifiedRockyAConfigs \\
+        Rocky B (cấu hình) & \KVerifiedRockyBConfigs \\
+        Phase K (cấu hình) & \KVerifiedPhaseKConfigs \\
+        \textbf{Tổng cấu hình} & \textbf{\KVerifiedTotalConfigs} \\
+        Raw records (kèm warmup) & \KVerifiedRawRecords \\
+        Warmup / Measured & \KVerifiedWarmupRecords\ / \KVerifiedMeasuredRecords \\
+        Lỗi \texttt{rc$\ne$0} / mismatch & \textbf{0 / 0} \\
+        Sai lệch CSV vs \texttt{raw.jsonl} & \textbf{0} \\
+      \end{tabular}
+    \end{kbox}
+    {\tiny\color{hustslate}282 cấu hình $\times 5$ lượt + 7 cấu hình $\times 10$ lượt = 1.480 mẫu.}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{So sánh 14 phương pháp trên cùng workload (R1, P=4)}
+  \centering
+  \KFig[width=0.72\linewidth]{fig01_methods_r1}
+  \vspace{-4pt}
+  \begin{kbox}[hustblue]{Điều kiện \& Nhận xét định lượng}
+    \scriptsize \textbf{Điều kiện:} \texttt{rocky89-a/r1}, $P=4$, $K=8$, 2 updates + final assignment, median compute (min--max, $n=5$).
+    \textbf{Quan sát:} \textbf{P12 Hybrid} thấp nhất trên cả 3 workload (0,911\,ms / 13,271\,ms / 44,547\,ms); điểm trung bình nhân tỷ số so với nhanh nhất: P12 = 1,000, P09 = 2,778, P06 = 2,781.
+    {\color{hustslate}\textit{Giới hạn:} không phải hội tụ; không phải speedup so với sequential.}
+  \end{kbox}
+\end{frame}
+
+\begin{frame}{Chi phí đồng bộ: Critical, Atomic, Lock so với Reduction}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.64\textwidth}
+    \centering
+    \KFig[width=\linewidth]{fig02_sync_comparison}
+    \column{0.34\textwidth}
+    \begin{kbox}[hustred]{Nhận xét định lượng (R1, P=4)}
+      \footnotesize
+      \begin{itemize}
+        \item Trên \texttt{sift-100k}, đồng bộ toàn cục (P02 Critical, P04 Lock) và atomic (P03) chậm hơn rõ so với họ reduction riêng (P05, P07, P09, P12).
+        \item P05--P09 loại bỏ hoàn toàn contention trong hot loop chỉ với bộ nhớ phụ $O(PKD)$.
+        \item P12 giảm thêm đáng kể nhờ SIMD + đường trực tiếp \texttt{u8} + fused pass.
+      \end{itemize}
+    \end{kbox}
+    {\tiny\color{hustslate}\textit{Giới hạn:} không có counter đo thời gian chờ lock; so P12 với P09 khác cả kernel khoảng cách.}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Strong Scaling trên SIFT10M ($P = 1 \to 16$, 1 update + final)}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.49\textwidth}
+    \centering
+    \KFig[width=0.94\linewidth]{fig03_scaling_runtime}
+    \column{0.49\textwidth}
+    \centering
+    \KFig[width=0.94\linewidth]{fig04_scaling_speedup}
+  \end{columns}
+  \vspace{-2pt}
+  \begin{kbox}[hustblue]{Điều kiện: \texttt{phase-k/scale}, SIFT10M ($D=128, K=8$, u8 AoS mmap, $n=5$) — \textbf{không phải hội tụ}}
+    \scriptsize P12 Hybrid: $P=1$: \textbf{\KSiftTenMSPOne\,ms} $\to$ $P=8$: \textbf{\KSiftTenMSPEight\,ms} ($\SpInt = \KSiftTenMSpeedupEight\times$, $\EpInt = \KSiftTenMEffEight\%$) $\to$ $P=16$: \textbf{\KSiftTenMSPSixteen\,ms} ($\SpInt = \KSiftTenMSpeedupSixteen\times$, $\EpInt = \KSiftTenMEffSixteen\%$).
+    {\color{hustslate}\textit{Lưu ý:} $\SpInt$ so với $P=1$ của chính P12, \textbf{không} thay thế baseline tuần tự TV2.}
+  \end{kbox}
+\end{frame}
+
+\begin{frame}{Internal Parallel Efficiency và ảnh hưởng SMT}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.58\textwidth}
+    \centering
+    \KFig[width=\linewidth]{fig05_scaling_efficiency}
+    \column{0.39\textwidth}
+    \begin{kbox}[hustteal]{Giải thích kỹ thuật}
+      \footnotesize
+      \begin{itemize}
+        \item $P=1\to 2$: hiệu suất nội bộ cao ($92{,}7\%$ cho P12).
+        \item $P=4$: giữ $81{,}1\%$; $P=8$ (đủ lõi vật lý): giảm còn $57{,}5\%$ do áp lực băng thông bộ nhớ, barrier và merge.
+        \item $P=16$ (vùng SMT): runtime vẫn giảm (2,10s $\to$ 1,66s) nhưng hiệu suất chỉ còn \textbf{\KSiftTenMEffSixteen\%} và IQR tăng mạnh (43,6 $\to$ 184,6\,ms).
+      \end{itemize}
+    \end{kbox}
+    {\tiny\color{hustslate}Quan sát độ nhạy: mẫu 2 của P05 $P=8$ từng trùng tác vụ nền trên CPU 15; đã đo lại độc lập giữ nguyên thứ tự.}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Ảnh hưởng của $N$ (hội tụ P12) và $K$ (SIFT100K, 2 updates)}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.53\textwidth}
+    \centering
+    \KFig[width=\linewidth]{fig06_scaling_n_p12}
+    \vspace{-2pt}
+    {\tiny Hội tụ P12 ($P=8,K=8$): số vòng không đơn điệu theo $N$ (SIFT1M 497 vòng $>$ SIFT10M 377 vòng).}
+    \column{0.45\textwidth}
+    \centering
+    \KFig[width=\linewidth]{fig08_k_sweep}
+    \vspace{-2pt}
+    {\tiny SIFT100K ($P=8$, 2 upd + final): từ $K=4\to 64$, P12 tăng $9{,}27\times$ (19,95 $\to$ 184,94\,ms).}
+  \end{columns}
+  \vspace{2pt}
+  {\tiny\color{hustslate}\textit{Lưu ý kiểm chứng:} Không so trực tiếp D=32 với D=128 như chỉ đổi $N$. Ở P03, $K=4$ chậm hơn $K=8$ — giả thuyết do mức tranh chấp atomic cao hơn khi ít cụm (chưa có lock/contention counter).}
+\end{frame}
+
+\begin{frame}{Ablation kiểm soát P12 và ảnh hưởng Tile size}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.53\textwidth}
+    \centering
+    \KFig[width=\linewidth]{fig16_ablation_p12}
+    \column{0.45\textwidth}
+    \centering
+    \KFig[width=\linewidth]{fig17_tile_size}
+  \end{columns}
+  \vspace{2pt}
+  \begin{kbox}[hustblue]{SIFT100K, $P=8, K=8$, 4 updates + final (\texttt{phase-k/ablate}, tách riêng khỏi \texttt{perf})}
+    \footnotesize \textbf{Tín hiệu rõ nhất:} bỏ pragma SIMD làm thời gian tăng từ \textbf{\KAblateBaseMs\,ms $\to$ \KAblateNoSimdMs\,ms (+\KAblateNoSimdPct\%)}, số lệnh trong lượt \texttt{perf} riêng tăng $2{,}61\to 5{,}64$ tỷ. Tile 32 (\KAblateTileThirtyTwoMs\,ms) thấp hơn tile 128 chỉ $1{,}3\%$ — nhỏ hơn nhiều so với IQR ($\sim 15$\,ms) nên giữ mốc 128.
+  \end{kbox}
+\end{frame}
+
+\begin{frame}{Hội tụ đầy đủ (1M), đường cong $\SSE$ và Silhouette}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.53\textwidth}
+    \centering
+    \KFig[width=\linewidth]{fig12_conv_1m}
+    \vspace{-2pt}
+    {\tiny Hội tụ 1M ($P=8, K=8$): P12 nhanh nhất trong 5 phương pháp (\KSynOneMHybridSec\,s Syn1M; \KSiftOneMHybridSec\,s SIFT1M).}
+    \column{0.45\textwidth}
+    \centering
+    \KFig[width=\linewidth]{fig15_silhouette_k}
+    \vspace{-2pt}
+    {\tiny Silhouette thăm dò (mẫu 2.048 điểm, seed 89): $K=4$ cao nhất (\KSilFour), $K=8$ (\KSilEight).}
+  \end{columns}
+  \vspace{3pt}
+  \PendingResult{PENDING-E6-CONVERGENCE}{%
+    So sánh chất lượng khởi tạo \textbf{Random vs \KMeansPP} (E6) đang chờ TV2 triển khai. Toàn bộ kết quả trên dùng tâm cố định ($K$ dòng đầu); không diễn giải $\SSE$ giảm theo $K$ là bằng chứng chọn $K$ tối ưu.
+  }
+\end{frame}
+
+\begin{frame}{Kết quả hội tụ quy mô lớn: SIFT10M (10 triệu điểm × 128 chiều)}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.56\textwidth}
+    \centering
+    \KFig[width=\linewidth]{fig14_sse_traces}
+    \column{0.41\textwidth}
+    \centering
+    \metriccard{2.4cm}{10M $\times$ 128}{SIFT10M (\texttt{u8} AoS)}\hspace{4pt}
+    \metriccard{2.4cm}{\KConvSiftTenMIter\ vòng}{đạt hội tụ 5/5}\\[8pt]
+    \metriccard{2.4cm}{\KConvSiftTenMSec\,s}{median compute ($P=8$)}\hspace{4pt}
+    \metriccard{2.4cm}{\KConvSiftTenMIqr\,s}{IQR ($n=5$)}\\[8pt]
+    \begin{kbox}[hustblue]{Tóm tắt kiểm chứng}
+      \footnotesize
+      \textbullet\ $\SSE$ cuối $\approx 1{,}097 \times 10^{12}$.\\
+      \textbullet\ Peak RSS: $\approx 1{,}27\,\text{GiB}$ (\texttt{ru\_maxrss}).\\
+      \textbullet\ Lưu ý: \textbf{1,811\,s} (Rocky A) là \emph{1 update + final}, còn \textbf{\KConvSiftTenMSec\,s} là \emph{hội tụ đầy đủ}.\\
+      \textbullet\ Chỉ P12 có phép đo hội tụ ở 5M/10M.
+    \end{kbox}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Đối chứng Sequential vs Parallel (Speedup chính thức)}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+    \begin{kbox}[hustblue]{Công thức chuẩn bị nghiệm thu}
+      \[
+        \SpSeq = \frac{T_{\mathrm{seq}}(N,D,K)}{T_{\mathrm{par}}(P,N,D,K)}, \qquad
+        \EpSeq = \frac{\SpSeq}{P}
+      \]
+      \begin{itemize}\footnotesize
+        \item $T_{\mathrm{seq}}$ phải đo từ \textbf{hàm tuần tự độc lập} (không dùng OpenMP).
+        \item Cùng máy Rocky Linux, cùng binary build flags, cùng dữ liệu, cùng tâm đầu, cùng tiêu chí dừng.
+        \item \textbf{Tuyệt đối KHÔNG} dùng P12 chạy $P=1$ thay cho $T_{\mathrm{seq}}$.
+      \end{itemize}
+    \end{kbox}
+
+    \column{0.48\textwidth}
+    \PendingImplementation{PENDING-KMEANS-SEQUENTIAL}{%
+      \texttt{run\_kmeans(variant="seq")} trên \texttt{main} vẫn trả \texttt{NOT\_IMPLEMENTED} (exit 78).
+    }
+    \PendingResult{PENDING-OFFICIAL-SPEEDUP / EFFICIENCY}{%
+      Chờ TV2 hoàn thiện tuần tự, tích hợp qua PR, chạy cross-variant test và benchmark đối chứng cùng host Rocky Linux.\\[3pt]
+      Hiện chỉ báo cáo \textbf{Internal speedup} ($\SpInt = \KSiftTenMSpeedupSixteen\times$ tại $P=16$ trên SIFT10M, 1 update + final).
+    }
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Kết luận, giới hạn và hướng phát triển}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.50\textwidth}
+    \begin{kbox}[hustteal]{Những kết quả đã đạt và xác minh}
+      \begin{itemize}\footnotesize
+        \item Hoàn thiện và kiểm chứng 14 phương pháp song song A2 + pipeline tái lập (\KVerifiedTotalConfigs\ cấu hình, \KVerifiedMeasuredRecords\ mẫu, 0 sai lệch).
+        \item Trên các workload đã đo, \textbf{P12 Hybrid} dẫn đầu (R1, 100K/1M hội tụ, SIFT10M 1 update và 377 vòng hội tụ \KConvSiftTenMSec\,s).
+        \item Ablation chỉ ra pragma \SIMD\ là tín hiệu rõ nhất (\textbf{+\KAblateNoSimdPct\%} khi bỏ).
+        \item Đã xây dựng khung tài liệu tự động sinh biểu đồ, bảng và macro từ dữ liệu thật.
+      \end{itemize}
+    \end{kbox}
+
+    \column{0.46\textwidth}
+    \begin{kbox}[hustamber]{Giới hạn \& Việc còn PENDING}
+      \begin{itemize}\footnotesize
+        \item A1 (PR \#2) chờ merge \& benchmark E0.
+        \item A2 tuần tự, Random/\KMeansPP, $\SpSeq/\EpSeq$ chờ TV2.
+        \item Đo từ dirty tree trên \texttt{0a26571}; chưa cô lập tuyệt đối xung CPU.
+        \item OpenMP race check: TSan/Archer còn hạn chế (xem Phụ lục).
+      \end{itemize}
+    \end{kbox}
+    \begin{kbox}[hustslate]{Hướng phát triển}
+      \footnotesize Nghiệm thu PR \#2 và TV2 $\to$ đo đối chứng chính thức; mở rộng tương lai: MPI (distributed), CUDA/GPU, centroid pruning (Elkan/Hamerly).
+    \end{kbox}
+  \end{columns}
+\end{frame}

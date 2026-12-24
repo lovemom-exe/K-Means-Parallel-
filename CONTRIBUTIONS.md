@@ -100,3 +100,15 @@ code review, design justification, attribution review and publication are pendin
 ## DATA-SHARE-01 · 14/12/2026 · TV1
 
 TV1 set the release requirements, privacy limits, candidate method and conditional Git scope. Hermes assisted with K04 evidence verification, fixture and dataset packaging, code for downloading/replaying inputs, AI disclosure, release checks, Vietnamese instructions and draft LaTeX. This does not claim manual implementation or final review by TV1. TV2 owns the unfinished sequential algorithm, Dot Product and official initializers. Neither student’s final authorship review is assumed.
+
+## K89-DOCS-01 · 25/12/2026
+
+TV1 giao phạm vi và tiêu chí nghiệm thu. Codex thực hiện kiểm thử và thay đổi
+hạ tầng LaTeX trong nhật ký phiên. TV1 và TV2 còn phải duyệt quyền phân phối,
+số liệu, bố cục và bản cuối. Không quy phần tự động cho sinh viên tự thực hiện.
+
+## K89-DOCS-01B · 25/12/2026
+
+TV1 chọn phương án tách FRC và duyệt commit, push nhánh tài liệu. Codex
+chuẩn hóa xuống dòng CSV, kiểm tra index và cập nhật hướng dẫn. TV1 sẽ
+tự chuyển archive sang Rocky. Chưa ghi nhận nghiệm thu trên Rocky.

@@ -1,0 +1,83 @@
+% =====================================================================
+% CHƯƠNG 1: GIỚI THIỆU  |  CHƯƠNG 2: CƠ SỞ LÝ THUYẾT
+% =====================================================================
+
+\chapter{Giới thiệu}
+
+\section{Bối cảnh bài toán}
+Phân cụm dữ liệu là một trong những bài toán nền tảng của khai phá dữ liệu, thị giác máy tính và truy vấn lân cận gần đúng (ANN). Thuật toán \KMeans\ theo lược đồ lặp Lloyd \cite{lloyd1982,macqueen1967} được sử dụng rộng rãi nhờ tính đơn giản, dễ giải thích và độ phức tạp tuyến tính theo từng biến. Tuy nhiên, khi quy mô dữ liệu tăng lên hàng triệu điểm với hàng trăm chiều (ví dụ tập vector đặc trưng SIFT10M với $N = 10^7, D = 128$ từ bộ chuẩn BIGANN \cite{simhadri2022bigann}), chi phí tính khoảng cách lặp đi lặp lại trở thành nút thắt lớn trên một lõi CPU đơn lẻ.
+
+Bên cạnh \KMeans\ (bài toán \textbf{A2}), học phần yêu cầu một bài toán chung để làm quen với mô hình bộ nhớ chia sẻ, xử lý tranh chấp và quy trình đo kiểm chuẩn mực: bài toán tính tích vô hướng hai vector \textbf{A1 (\DotProd)}.
+
+\section{Động lực song song hóa}
+Với mỗi vòng lặp Lloyd trên tập dữ liệu $N$ điểm, $D$ chiều và $K$ cụm, thuật toán cần thực hiện $O(N \cdot K \cdot D)$ phép toán số học cho pha gán nhãn và $O(N \cdot D + K \cdot D)$ cho pha cập nhật tâm. Trên tập SIFT10M với $K=8$, chỉ một vòng lặp đã duyệt qua xấp xỉ $10^7 \times 8 \times 128 = 10{,}24 \times 10^9$ cặp phần tử tọa độ; khi hội tụ sau 377 vòng lặp, tổng khối lượng công việc đạt $\approx 3{,}86 \times 10^{12}$ lượt tính chiều. Vì việc tính khoảng cách và tìm cụm gần nhất của từng điểm dữ liệu hoàn toàn độc lập với nhau trong cùng một vòng lặp, \KMeans\ là ứng viên tự nhiên cho song song hóa dữ liệu (data parallelism) trên kiến trúc đa lõi bộ nhớ chia sẻ.
+
+\section{Mục tiêu}
+\begin{enumerate}
+  \item Xây dựng và kiểm chứng lời giải song song \OMP\ cho hai bài toán A1 (\DotProd) và A2 (\KMeans), bảo đảm tính đúng đắn số học và xử lý an toàn các điều kiện tranh chấp (race condition).
+  \item Áp dụng quy trình thiết kế song song \PCAM\ \cite{foster1995pcam} để phân hoạch dữ liệu, xác định giao tiếp, gom nhóm công việc và ánh xạ lên các luồng xử lý.
+  \item Triển khai, phân tích và so sánh có hệ thống 14 biến thể song song A2 (P01--P14), từ các kỹ thuật đồng bộ cơ bản (critical, atomic, lock) đến tối ưu bộ nhớ đệm, vector hóa \SIMD, blocking và kiến trúc lai \textbf{P12 Hybrid}.
+  \item Thực hiện quy trình benchmark có kiểm soát (warmup, tối thiểu 5 lần lặp hợp lệ, median/IQR, kiểm tra checksum và provenance) trên dữ liệu thật có quy mô từ $10^4$ đến $10^7$ điểm.
+  \item Thiết lập hệ thống tài liệu, biểu đồ và bảng số liệu tự động tái lập trực tiếp từ dữ liệu gốc đã xác minh, đồng thời minh bạch mọi phần còn \textbf{PENDING}.
+\end{enumerate}
+
+\section{Phạm vi}
+Báo cáo tập trung vào cài đặt CPU-only sử dụng C++17, \OMP\ và \texttt{std::thread} trên nền tảng Linux (Rocky Linux). Các hướng GPU (CUDA/OpenCL) và hệ thống bộ nhớ phân tán (MPI) nằm ngoài phạm vi thực nghiệm và chỉ được thảo luận ở mục hướng phát triển. Theo phân công nhóm, \textbf{TV1} phụ trách thiết kế \PCAM, các biến thể song song A2, tối ưu hóa \OMP, hạ tầng thực nghiệm và phân tích hiệu năng; \textbf{TV2} phụ trách A1 (\DotProd), \KMeans\ tuần tự, khởi tạo Random/\KMeansPP\ và kiểm thử đối chứng.
+
+\section{Câu hỏi nghiên cứu}
+\begin{description}
+  \item[RQ1] Giữa các cơ chế đồng bộ trực tiếp (\texttt{critical}, \texttt{atomic}, \texttt{lock}) và tách bộ đệm riêng (local/cache-aware/hybrid reduction), chênh lệch hiệu năng biểu hiện ra sao trên cùng workload?
+  \item[RQ2] Biến thể ứng viên \textbf{P12 Hybrid} mở rộng như thế nào theo số luồng $P \in \{1,2,4,8,16\}$ (strong scaling), kích thước dữ liệu $N$ (đến $10^7$) và số cụm $K \in \{4,8,16,32,64\}$?
+  \item[RQ3] Khi cô lập từng yếu tố trong P12 (ablation), kỹ thuật nào tạo thay đổi rõ rệt vượt ngoài độ nhiễu (IQR)?
+  \item[RQ4] Định dạng lưu trữ (\texttt{u8}, \texttt{u16}, \texttt{f16}, \texttt{f32}, \texttt{f64}), cách bố trí bộ nhớ (AoS, SoA, AoSoA-32) và backend đọc (\texttt{memory}, \texttt{mmap}, \texttt{stream}) tác động thế nào đến thời gian và bộ nhớ đỉnh?
+  \item[RQ5] Trên dữ liệu thực tế SIFT100K/1M/5M/10M, quá trình hội tụ $\SSE$ và độ đo chất lượng thăm dò Silhouette thay đổi ra sao? (Phần so sánh Random vs \KMeansPP\ thuộc TV2 đang \textbf{PENDING}.)
+\end{description}
+
+\section{Phương pháp thực hiện}
+Quy trình gồm sáu giai đoạn lặp có kiểm chứng: (i) định nghĩa hợp đồng giao diện và chính sách số học (\codepath{docs/DESIGN.md}); (ii) cài đặt độc lập từng biến thể song song kèm oracle kiểm thử Python; (iii) kiểm tra lỗi bộ nhớ bằng ASan/LSan/UBSan và kiểm chứng hạn chế của TSan/\OMP; (iv) thu thập dữ liệu benchmark với manifest băm SHA-256 và snapshot mã nguồn; (v) kiểm chứng độc lập lại toàn bộ tệp CSV/JSONL bằng \codepath{scripts/presentation/audit_results.py}; (vi) sinh tự động biểu đồ vector PDF, bảng LaTeX và macro số liệu cho báo cáo và slide.
+
+% =====================================================================
+\chapter{Cơ sở lý thuyết}
+
+\section{Kiến trúc bộ nhớ chia sẻ}
+Trong hệ thống đa lõi bộ nhớ chia sẻ (SMP — Symmetric Multiprocessing), tất cả các lõi CPU và luồng phần cứng cùng truy cập một không gian địa chỉ vật lý chung. Mỗi lõi có các mức bộ nhớ đệm riêng (L1, L2) và thường chia sẻ bộ nhớ đệm cuối cấp (LLC/L3). CPU thực nghiệm Intel Core i9-11900H có 8 lõi vật lý và hỗ trợ công nghệ siêu phân luồng SMT, tạo thành 16 luồng logic chia sẻ tài nguyên thực thi của từng cặp lõi.
+
+\section{Mô hình lập trình \OMP}
+\OMP\ \cite{openmp52} là chuẩn lập trình song song bộ nhớ chia sẻ dựa trên chỉ thị biên dịch (\texttt{\#pragma omp}), thư viện runtime và biến môi trường. Mô hình thực thi fork-join khởi tạo một nhóm luồng (team) khi đi vào vùng song song, phân phối các vòng lặp thông qua \texttt{omp for} với chính sách lập lịch (\texttt{static}, \texttt{dynamic}, \texttt{guided} hoặc \texttt{runtime}) và hợp nhất tại rào chắn đồng bộ (barrier) cuối vùng.
+
+\section{Parallel regions và chi phí khởi tạo}
+Mỗi lần đi vào và thoát khỏi một vùng \texttt{\#pragma omp parallel}, runtime phải đánh thức, phân phối công việc và đồng bộ nhóm luồng. Khi kích thước dữ liệu nhỏ hoặc số vòng lặp lớn, chi phí vùng song song lặp lại có thể chiếm tỷ trọng đáng kể; đây là động lực cho biến thể P08 (\texttt{persistent}), giữ một nhóm luồng duy nhất xuyên suốt nhiều vòng lặp Lloyd.
+
+\section{Đồng bộ hóa (Synchronization)}
+Để bảo vệ dữ liệu ghi chung giữa các luồng, \OMP\ cung cấp các rào chắn ngầm (implicit barrier sau \texttt{omp for}, \texttt{single}), rào chắn tường minh (\texttt{barrier}), vùng găng (\texttt{critical}), thao tác nguyên tử (\texttt{atomic}) và khóa mềm (\texttt{omp\_lock\_t}). Mọi cơ chế đồng bộ đều làm giảm mức độ song song hóa do ép các luồng chờ nhau hoặc phát sinh giao thông cache coherence giữa các lõi.
+
+\section{Race condition}
+Điều kiện tranh chấp (data race) xảy ra khi ít nhất hai luồng truy cập đồng thời vào cùng một vùng nhớ, trong đó có ít nhất một thao tác ghi, mà không có cơ chế đồng bộ thiết lập quan hệ thứ tự (\textit{happens-before}). Trong \KMeans, nếu nhiều luồng cùng cập nhật trực tiếp \texttt{counts[c]++} hoặc \texttt{sums[c*D+j] += x[i,j]}, hiện tượng \textit{lost update} sẽ làm sai lệch số lượng điểm và tọa độ tâm cụm.
+
+\section{Critical, Atomic và Reduction}
+\begin{itemize}
+  \item \textbf{\texttt{critical}:} tuần tự hóa toàn bộ khối lệnh được bảo vệ bằng một mutex chung; an toàn nhưng dễ trở thành nút thắt nối tiếp.
+  \item \textbf{\texttt{atomic}:} tận dụng lệnh nguyên tử phần cứng cho một phép toán đơn lẻ (như \texttt{+=}). Không cần khóa khối lớn nhưng vẫn gây tranh chấp cao ở cấp cache line khi nhiều luồng ghi vào cùng phần tử.
+  \item \textbf{\texttt{reduction}:} mỗi luồng giữ bản sao cục bộ và tích lũy hoàn toàn không khóa trong pha nóng; cuối vùng song song, các bản sao được cộng gộp theo cây hoặc tuần tự một lần duy nhất. Đây là kỹ thuật giảm mạnh contention với chi phí bộ nhớ phụ tỷ lệ với số luồng.
+\end{itemize}
+
+\section{Cache locality và False sharing}
+Hiệu năng truy cập bộ nhớ phụ thuộc mạnh vào \textit{spatial locality} (đọc liên tiếp trên cùng cache line 64 byte) và \textit{temporal locality} (tái sử dụng dữ liệu đang nằm trên L1/L2, như bảng tâm $\boldsymbol{\mu}$). \textit{False sharing} xuất hiện khi hai biến độc lập của hai luồng khác nhau nằm chung một cache line 64 byte: mỗi lần ghi của một luồng sẽ làm vô hiệu hóa (invalidate) bản sao cache line trên lõi kia. Trong P09 và P12, mỗi \texttt{Scratch} được căn lề 64 byte (\texttt{alignas(64)} và \texttt{std::align(64, ...)}) để tránh chia sẻ dòng cache giữa các luồng lân cận.
+
+\section{Vector hóa \SIMD}
+\SIMD\ (Single Instruction, Multiple Data) cho phép một lệnh CPU xử lý đồng thời nhiều phần tử số thực (ví dụ 4 giá trị \texttt{double} trên thanh ghi AVX2 256-bit). Chỉ thị \texttt{\#pragma omp simd reduction(+:sum)} hướng dẫn trình biên dịch vector hóa vòng lặp tính tổng bình phương khoảng cách theo chiều $D$. Do phép cộng dấu phẩy động không có tính kết hợp tuyệt đối, thứ tự cộng thay đổi có thể gây sai khác rất nhỏ ở các trường hợp gần hòa (near-tie).
+
+\section{Speedup và Parallel Efficiency}
+Trong phân tích hiệu năng song song, phải phân biệt rạch ròi hai loại thước đo:
+\begin{align}
+  \SpSeq &= \frac{T_{\mathrm{seq}}}{T_P}, & \EpSeq &= \frac{\SpSeq}{P}, \\
+  \SpInt &= \frac{T_1^{\mathrm{par}}}{T_P^{\mathrm{par}}}, & \EpInt &= \frac{\SpInt}{P}.
+\end{align}
+Báo cáo này \textbf{không} bao giờ dùng thời gian $T_1^{\mathrm{par}}$ của bản song song chạy 1 luồng để thay thế $T_{\mathrm{seq}}$ của thuật toán tuần tự độc lập. Do TV2 chưa tích hợp \texttt{seq}, toàn bộ các đường cong tăng tốc hiện có đều được ghi rõ là \textbf{Internal speedup} ($\SpInt$) và \textbf{Internal efficiency} ($\EpInt$).
+
+\section{Định luật Amdahl và giới hạn áp dụng}
+Theo định luật Amdahl \cite{amdahl1967}, nếu một chương trình có tỷ lệ công việc bắt buộc tuần tự $s \in [0,1]$, thì mức tăng tốc tối đa trên $P$ bộ xử lý bị chặn bởi:
+\[
+  S(P) \le \frac{1}{s + \frac{1-s}{P}} < \frac{1}{s}.
+\]
+Trong \KMeans\ thực tế, bên cạnh phần tuần tự (cập nhật tâm, kiểm tra hội tụ, gộp dữ liệu), mô hình Amdahl cổ điển chưa tính đến bão hòa băng thông bộ nhớ, độ trễ đồng bộ, chia sẻ tài nguyên SMT khi $P > 8$ lõi vật lý và nhiễu nền của hệ điều hành. Do đó, hiệu suất thực tế trên $P=8$ hoặc $P=16$ thường giảm nhanh hơn đường cong lý tưởng.

@@ -1,0 +1,115 @@
+% =====================================================================
+% CHƯƠNG 7: DỮ LIỆU & MÔI TRƯỜNG | CHƯƠNG 8: KIỂM THỬ | CHƯƠNG 9: THỰC NGHIỆM
+% =====================================================================
+
+\chapter{Dữ liệu và môi trường thực nghiệm}
+
+\section{Phần cứng, phần mềm và cờ biên dịch}
+Toàn bộ các kết quả đo chính thức trong báo cáo được thực hiện trên cùng một máy chủ Rocky Linux (host đo \textbf{TV1 / Rocky}):
+\begin{itemize}
+  \item \textbf{CPU:} Intel Core i9-11900H, 8 lõi vật lý / 16 luồng logic (SMT: CPU $i$ và $i+8$ chia sẻ cùng lõi vật lý với $i \in [0,7]$). Không sử dụng GPU (CPU-only).
+  \item \textbf{Bộ nhớ RAM:} xấp xỉ $30\,\text{GiB}$ (dịch vụ chạy chịu giới hạn cgroup \texttt{memory.max = 20 GiB}, \texttt{memory.swap.max = 0}).
+  \item \textbf{Trình biên dịch:} \texttt{g++ (GCC) 14.4.1 20260724 (Red Hat 14.4.1-5)}, chuẩn C++17, \OMP.
+  \item \textbf{Cờ biên dịch Release (\texttt{build-native}):} \texttt{-O3 -DNDEBUG -ffp-contract=off -march=native -mtune=native}. Các bản dựng đối chiếu khác ghi nhận rõ trong \codepath{snapshot/provenance.json}: \texttt{build-final} và \texttt{build-avx2} có cùng mã băm binary (\texttt{bd5a18b5ee78}) do mặc định đích \texttt{x86-64-v3}; \texttt{build-portable} dùng \texttt{-march=x86-64}; \texttt{build-avx512} bật cờ AVX-512; \texttt{build-no-simd} và \texttt{build-scalar} phục vụ đối chiếu vector hóa.
+\end{itemize}
+
+\section{Các tập dữ liệu và manifest kiểm chứng}
+Bảng \ref{tab:datasets} liệt kê các tập dữ liệu chính đã sử dụng và vai trò tương ứng.
+\begin{table}[htbp]
+  \centering\footnotesize\setlength{\tabcolsep}{4pt}
+  \caption{Tổng hợp các tập dữ liệu phục vụ kiểm thử và thực nghiệm.}\label{tab:datasets}
+  \begin{tabular}{@{}llrrl@{}}
+    \toprule
+    Tên dataset & Nguồn & $N$ & $D$ & Định dạng / Vai trò \\
+    \midrule
+    \texttt{dp-known} & Fixture tay & 3 & 1 & CSV (A1, kết quả đúng $=32$) \\
+    \texttt{km-known} & Fixture tay & 4 & 2 & CSV (A2, nhãn $[0,0,1,1]$, $\SSE=4$) \\
+    Iris / Pendigits / Covertype & UCI \cite{uci_iris,uci_pendigits,uci_covertype} & -- & 4/16/54 & CC BY 4.0; tải/manifest, Iris oracle \\
+    \texttt{km-small} & Synthetic & 10.000 & 32 & \texttt{f64le} (R1, hội tụ, replay demo) \\
+    \texttt{km-medium} & Synthetic & 100.000 & 32 & \texttt{f64le} (R1, R5, hội tụ 100K) \\
+    \texttt{km-large} & Synthetic & 1.000.000 & 32 & \texttt{f64le} (R2, hội tụ 1M) \\
+    \texttt{km-d2/d8/d128} & Synthetic & -- & 2/8/128 & \texttt{f64le} (kiểm tra hình dạng đa dạng) \\
+    \texttt{km-imbalanced/overlapping} & Synthetic & -- & -- & \texttt{f64le} (phân bố lệch/chồng lấn) \\
+    \texttt{sift-100k} & BIGANN \cite{simhadri2022bigann} & 100.000 & 128 & \texttt{u8bin} (R1, K-grid, ablation, affinity) \\
+    \texttt{sift-1m} & BIGANN & 1.000.000 & 128 & \texttt{u8bin} (layout, hội tụ 1M) \\
+    \texttt{sift-5m} & BIGANN & 5.000.000 & 128 & \texttt{u8bin} (large, hội tụ 5M) \\
+    \texttt{sift-10m} & BIGANN & 10.000.000 & 128 & \texttt{u8bin} (strong scaling, storage, hội tụ) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Các tiền tố SIFT (\texttt{100k}, \texttt{1m}, \texttt{5m}, \texttt{10m}) được cắt logic từ cùng tệp nguồn \texttt{u8bin} 10 triệu vector (CC0), vì vậy khi đối chiếu phải kiểm tra đồng thời \textbf{mã băm tệp nguồn và giá trị $N$}. Năm biểu diễn lưu trữ (\texttt{u8}, \texttt{u16}, \texttt{f16}, \texttt{f32}, \texttt{f64}) và ba cách bố trí (\texttt{aos}, \texttt{soa}, \texttt{aosoa} block 32) được chuyển đổi không mất dữ liệu (lossless) cho các giá trị nguyên $0$--$255$ của SIFT qua \codepath{scripts/convert_storage.py}.
+
+\section{Khả năng tái lập và giới hạn provenance}
+\begin{itemize}
+  \item \textbf{Tính toàn vẹn:} kiểm tra \texttt{sha256sum -c SHA256SUMS} trong \codepath{results/kmeans/verified/} đạt \textbf{24/24 OK}. Cả \KVerifiedCentersCount\ tệp tâm khởi tạo cố định (\texttt{.f64le}) đều được lưu lại và đối chiếu SHA.
+  \item \textbf{Giới hạn provenance quan trọng:} các lượt benchmark Rocky A/B và Phase K được chạy từ working tree có thay đổi trên nền commit \texttt{0a26571} (patch và snapshot mã nguồn đã được bảo tồn; cả 7 binary tái dựng lại khớp byte theo \codepath{docs/PERFORMANCE_ANALYSIS.md}). Do đó, báo cáo không khẳng định đây là benchmark chạy từ commit \texttt{main} sạch sau PR \#1.
+  \item \textbf{Giới hạn môi trường:} máy không khóa xung nhịp CPU tuyệt đối và không tắt toàn bộ dịch vụ nền; nhiệt độ snapshot cao nhất từng ghi nhận là $84^\circ\text{C}$. Trong \texttt{raw.jsonl} và CSV, không có hiện tượng chồng lấn mốc thời gian giữa các lần đo nhưng việc pin luồng P=8 không độc chiếm toàn bộ lõi vật lý khỏi hệ điều hành.
+\end{itemize}
+
+% =====================================================================
+\chapter{Kiểm thử và độ đúng đắn}
+
+\section{Kiểm thử fixture, oracle và cross-variant}
+\begin{itemize}
+  \item \textbf{Fixture biết đáp án:} \texttt{km-known} ($N=4, D=2, K=2$, tâm đầu $(0,0),(10,10)$) cho kết quả nhãn $[0,0,1,1]$, tâm cuối $(0,1),(10,11)$ và $\SSE=4$.
+  \item \textbf{Oracle kiểm thử Python (\codepath{tests/correctness/check_parallel.py}):} đối chiếu 14 phương pháp song song với mô hình tham chiếu độc lập qua \textbf{756 phép so sánh} mỗi lượt đầy đủ (gồm bộ dữ liệu Iris thật, dữ liệu phần dư không chia hết cho $P$ hoặc kích thước block, trường hợp nhiều tile).
+  \item \textbf{Kiểm thử storage:} 45 tổ hợp kiểu lưu trữ $\times$ layout $\times$ backend trên \texttt{local} và \texttt{hybrid}, cộng thêm 23 đối chiếu dấu vân tay (fingerprint) tâm/nhãn ngoài timer cho bộ SIFT chuyển đổi lossless.
+  \item \textbf{Tái lập nhãn:} trên tập mẫu 1.027 điểm SIFT (4 updates), 14 phương pháp $\times$ 5 mức $P$ $\times$ 3 lịch lập lịch đạt 210/210 trùng mã băm nhãn (\codepath{docs/PERFORMANCE_ANALYSIS.md} §7).
+  \item \textbf{Kiểm thử tự động:} CTest 3/3 qua trên 7 cấu hình build; Pytest 42/42 qua trong lần kiểm chứng Rocky.
+\end{itemize}
+
+\section{Sai số dấu phẩy động và kiểm tra đầu vào}
+Toàn bộ các phép tính khoảng cách và tích lũy tâm đều dùng kiểu \texttt{double} (64-bit IEEE-754) với cờ \texttt{-ffp-contract=off} để tránh tự động gộp FMA không kiểm soát. Do phép cộng dấu phẩy động không kết hợp, trong kiểm thử strong scaling SIFT10M (15 ô), giá trị $\SSE$ cuối chênh lệch cực đại $\approx 0{,}1045$ trên thang $1{,}198 \times 10^{12}$ (sai số tương đối $\approx 8{,}72 \times 10^{-14}$). Mã nguồn thực hiện kiểm tra hữu hạn (\texttt{std::isfinite}), chống tràn kích thước và từ chối cấu hình sai với \texttt{status=ERROR}, exit 2.
+
+\section{An toàn bộ nhớ và giới hạn kiểm tra race condition}
+\begin{itemize}
+  \item \textbf{ASan / LSan / UBSan:} chạy sạch trên bộ kiểm thử (\texttt{build-asan}), không phát hiện truy cập ngoài biên, rò rỉ bộ nhớ hay hành vi không xác định trong phạm vi các test case.
+  \item \textbf{ThreadSanitizer (TSan) với P13:} do P13 (\texttt{std\_thread}) không dùng runtime \OMP, lượt chạy TSan nhỏ gồm 54 đối chiếu trả kết quả sạch.
+  \item \textbf{Giới hạn TSan với \OMP:} trên môi trường kiểm thử, TSan báo cảnh báo (exit 66) ngay cả với chương trình probe \texttt{\#pragma omp reduction} chuẩn tối giản độc lập. Vì vậy, báo cáo \textbf{không tuyên bố chứng minh toán học rằng toàn bộ chương trình hoàn toàn hết race condition}; chỉ có bằng chứng kiểm tra tĩnh mã nguồn, test đa luồng, stress test lặp lại và ASan/UBSan.
+\end{itemize}
+
+\PendingResult{PENDING-CROSS-VARIANT-TEST}{%
+  Chưa thể chạy kiểm thử chéo giữa 14 biến thể song song và bản tuần tự \texttt{seq} chính thức của \KMeans\ (đang chờ TV2 hoàn thiện). Bộ test của A1 (\DotProd) đã có trên PR \#2 nhưng chưa tích hợp vào \texttt{main}.
+}
+
+% =====================================================================
+\chapter{Thiết kế thực nghiệm}
+
+\section{Phân biệt ma trận dự kiến E0--E6 và các đợt đo Rocky thực tế}
+Bảng \ref{tab:exp-map} đối chiếu kế hoạch thí nghiệm chuẩn E0--E6 với các đợt đo đã hoàn tất và đã kiểm chứng trong \codepath{results/kmeans/verified/}.
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Đối chiếu kế hoạch E0--E6 với các đợt thực nghiệm đã chạy.}\label{tab:exp-map}
+  \begin{tabular}{@{}llp{5.0cm}l@{}}
+    \toprule
+    Mã & Nội dung & Dữ liệu thực tế đã chạy & Trạng thái \\
+    \midrule
+    E0 & \DotProd\ (\texttt{seq/crit/atom/red}) & Chưa có số đo trên Rocky Linux & \pendingcell{TV2/PR\#2} \\
+    E1 & Scaling theo $N$ & P12 hội tụ: 100K, 1M, 5M, 10M & \textbf{VERIFIED (A2)} \\
+    E2 & Strong scaling theo $P$ & SIFT10M (P05/P09/P12, $P=1..16$) & \textbf{VERIFIED (nội bộ)} \\
+    E3 & Ảnh hưởng của $D$ & Có cặp đa biến \texttt{shape} (\texttt{rocky89-b}) & \textbf{MỘT PHẦN} \\
+    E4 & Ảnh hưởng của $K$ & SIFT100K ($K=4,8,16,32,64$) fixed \& conv & \textbf{VERIFIED (A2)} \\
+    E5 & Contention / Đồng bộ & R1 (14 biến thể, $P=4$) + \texttt{imbalanced} & \textbf{VERIFIED (A2)} \\
+    E6 & Random vs \KMeansPP & Chưa triển khai initializer chính thức & \pendingcell{TV2} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Kiểm chứng thống kê bộ dữ liệu \codepath{results/kmeans/verified/}}
+Script kiểm chứng độc lập \codepath{scripts/presentation/audit_results.py} tính lại toàn bộ chỉ số từ \texttt{raw.jsonl} và đối chiếu với ba bảng CSV chính thức:
+\begin{itemize}
+  \item \textbf{Rocky A (\codepath{rocky89-a/official.csv}):} \KVerifiedRockyAConfigs\ cấu hình (bỏ qua 70 pilot riêng).
+  \item \textbf{Rocky B (\codepath{rocky89-b/official.csv}):} \KVerifiedRockyBConfigs\ cấu hình.
+  \item \textbf{Phase K (\codepath{phase-k/checked.csv}):} \KVerifiedPhaseKConfigs\ cấu hình thuộc 14 nhóm (\texttt{ablate}, \texttt{affinity}, \texttt{compare}, \texttt{five}, \texttt{full}, \texttt{kconv}, \texttt{kgrid}, \texttt{layout}, \texttt{million}, \texttt{profile}, \texttt{scale}, \texttt{sensitivity}, \texttt{storage}, \texttt{ten}).
+  \item \textbf{Tổng cộng:} \textbf{\KVerifiedTotalConfigs\ cấu hình}, \textbf{\KVerifiedRawRecords\ bản ghi thô} (\KVerifiedWarmupRecords\ warmup + \KVerifiedMeasuredRecords\ mẫu đo hợp lệ; 282 cấu hình $\times 5$ lượt, 7 cấu hình affinity $\times 10$ lượt). Toàn bộ có \texttt{rc=0}, \texttt{status=OK}, \texttt{threads\_requested == threads\_actual} và \textbf{0 sai lệch} giữa CSV và \texttt{raw.jsonl}.
+\end{itemize}
+
+\section{Phạm vi timer, phương pháp thống kê và Threats to Validity}
+\begin{itemize}
+  \item \textbf{Thống kê bền vững:} do thời gian thực thi chịu nhiễu đuôi phải từ OS/cache, báo cáo sử dụng \textbf{median}, khoảng \textbf{min--max} và \textbf{IQR} ($Q_3 - Q_1$) thay vì trung bình cộng.
+  \item \textbf{Phạm vi \texttt{compute} vs \texttt{total}:} \texttt{compute} bao gồm kiểm tra hữu hạn, scratch, vòng Lloyd, trace $\SSE$ và \texttt{final\_assignment}; \texttt{total} cộng thêm thời gian đọc input (trước khi serialize JSON). Các trường timer con có phạm vi chồng lấn (ví dụ P07 đưa merge vào cả fused và \texttt{merge\_update}) nên \textbf{không được cộng dồn}.
+  \item \textbf{Tách riêng \texttt{perf}:} 65 mẫu chạy dưới \texttt{perf stat} nằm ở nhóm \texttt{profile} riêng, không trộn chung với 545 mẫu timing thường của Phase K.
+  \item \textbf{Tâm cố định:} tất cả 289 cấu hình dùng chung quy tắc $K$ dòng đầu của dataset làm tâm ban đầu. Các mối đe dọa tính hợp lệ (Threats to Validity) chính gồm: số mẫu $n=5$ chỉ mang tính mô tả (không kiểm định giả thuyết thống kê chính thức), thứ tự các nhóm không luôn xen kẽ theo thời điểm, hiện tượng cache nóng từ lượt trước, và mẫu 2 của P05 $P=8$ (SIFT10M) trùng tác vụ vẽ nền trên CPU 15 (đã kiểm chứng độ nhạy riêng bằng job \texttt{5e6bc67f6725}).
+\end{itemize}

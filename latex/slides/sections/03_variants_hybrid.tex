@@ -1,0 +1,76 @@
+% =====================================================================
+% SLIDES 11–12: Tổng quan 14 phương pháp & Kiến trúc P12 Hybrid
+% =====================================================================
+
+\begin{frame}{Tổng quan 14 phương pháp song song A2 (nhóm theo kỹ thuật)}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+    \begin{kbox}[hustred]{Họ 1 — Cơ bản \& Đồng bộ trực tiếp}
+      \scriptsize
+      \textbf{P01} \texttt{assignment}: gán song song, cộng tuần tự.\\
+      \textbf{P02} \texttt{critical}: vùng \texttt{omp critical} theo điểm.\\
+      \textbf{P03} \texttt{atomic} \tagbadge{hustred}{MỐC}: atomic count + $D$ sums.\\
+      \textbf{P04} \texttt{lock}: 1 \texttt{omp\_lock\_t} mỗi cụm (RAII).
+    \end{kbox}
+    \vspace{0.05cm}
+    \begin{kbox}[hustteal]{Họ 2 — Reduction riêng \& Tái dùng team}
+      \scriptsize
+      \textbf{P05} \texttt{local} \tagbadge{hustslate}{MỐC}: 2 lượt đọc, merge tuần tự.\\
+      \textbf{P06} \texttt{array\_reduction}: OpenMP array-section.\\
+      \textbf{P07} \texttt{fused\_reduction}: 1 lượt, merge theo $K$.\\
+      \textbf{P08} \texttt{persistent}: 1 parallel region qua mọi vòng.
+    \end{kbox}
+
+    \column{0.48\textwidth}
+    \begin{kbox}[hustblue]{Họ 3 — Bộ nhớ đệm, Vector hóa \& Lai ghép}
+      \scriptsize
+      \textbf{P09} \texttt{cache\_aware} \tagbadge{hustteal}{MỐC}: đệm 64B, tái dùng.\\
+      \textbf{P10} \texttt{simd} \tagbadge{hustamber}{MỐC}: \texttt{\#pragma omp simd} theo $D$.\\
+      \textbf{P11} \texttt{blocked}: block 256 điểm (đủ $K$ tâm).\\
+      \textbf{P12} \texttt{hybrid} \tagbadge{hustblue}{CHÍNH}: tile 128 + SIMD + fused + u8 ptr + căn 64B + merge $K$.
+    \end{kbox}
+    \vspace{0.05cm}
+    \begin{kbox}[hustslate]{Họ 4 — Mô hình thực thi khác}
+      \scriptsize
+      \textbf{P13} \texttt{std\_thread}: luồng C++ thuần (qua TSan).\\
+      \textbf{P14} \texttt{tasks}: \texttt{omp taskloop grainsize(256)}.
+    \end{kbox}
+  \end{columns}
+  \vspace{0.08cm}
+  {\tiny\color{hustslate}Tất cả 14 entry point đã xác minh trực tiếp trong \texttt{src/kmeans/parallel/lloyd.cpp} và từng tệp nguồn tương ứng. Bảng đầy đủ ở Phụ lục A1.}
+\end{frame}
+
+\begin{frame}{Kiến trúc P12 Hybrid (\texttt{src/kmeans/parallel/hybrid.cpp})}
+  \centering
+  \begin{tikzpicture}[scale=0.80,transform shape,
+    box/.style={draw=hustblue,fill=hustsoftbg,rounded corners=3pt,minimum height=1.15cm,align=center,font=\scriptsize},
+    arr/.style={-{Stealth[length=2mm]},thick,hustdark}]
+
+    \node[box,fill=hustblue!12,text width=2.4cm] (in) at (0,0) {\textbf{Input}\\Tile 128 điểm\\{\tiny\texttt{double} / \texttt{u8} AoS ptr\\hoặc decode 1 lần}};
+    \node[box,fill=hustblue,text=white,text width=2.7cm] (dist) at (3.35,0) {\textbf{\texttt{closest<T>}}\\\texttt{omp simd reduction}\\trên chiều $D$\\{\tiny biết kiểu trước vòng $D$}};
+    \node[box,fill=hustteal!15,draw=hustteal,text width=2.55cm] (fuse) at (6.75,0) {\textbf{\texttt{visit<T>} (Fused)}\\Gán \texttt{label[i]} +\\cộng \texttt{work.sums/counts}\\{\tiny không atomic/lock}};
+    \node[box,fill=hustamberbg,draw=hustamber,text width=2.35cm] (mrg) at (10.0,0) {\textbf{Merge song song}\\Barrier $\to$ \texttt{omp for}\\theo $c \in [0,K)$\\{\tiny đọc lát của mọi luồng}};
+
+    \draw[arr] (in) -- (dist);
+    \draw[arr] (dist) -- (fuse);
+    \draw[arr] (fuse) -- (mrg);
+
+    % Reuse bar underneath
+    \node[draw=hustteal,dashed,fill=hustteal!6,rounded corners=2.5pt,minimum width=11.8cm,minimum height=0.65cm,font=\scriptsize] at (5.0,-1.45) {%
+      \textbf{Tái dùng Scratch (\texttt{alignas(64)}):} cấp 1 lần qua \texttt{s.cache\_sums} — xóa 0 đầu mỗi vòng; \texttt{final=true} tái dùng đúng \texttt{closest<T>} nhưng bỏ cập nhật partial.
+    };
+  \end{tikzpicture}
+  \vspace{0.22cm}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+    \begin{itemize}\scriptsize
+      \item \textbf{Tại sao chọn làm ứng viên chính:} gộp đồng thời vector hóa, fused pass, đường trực tiếp \texttt{uint8} AoS và tách bộ đệm căn chỉnh.
+      \item \textbf{Bộ nhớ phụ:} $\approx 8KD+8K+8D$ byte/luồng ($K=8, D=128 \Rightarrow \approx 9{,}3\,\text{KiB}$/luồng).
+    \end{itemize}
+    \column{0.48\textwidth}
+    \begin{itemize}\scriptsize
+      \item \textbf{Trade-off \& giới hạn:} khi $P>K$, bước merge theo $K$ dư luồng; không dùng centroid pruning; so với P09 còn khác đường \texttt{final\_assignment}.
+      \item \textbf{Không khẳng định} P12 tối ưu toàn cục ngoài các workload đã đo.
+    \end{itemize}
+  \end{columns}
+\end{frame}

@@ -1,0 +1,256 @@
+% =====================================================================
+% CHƯƠNG 10: KẾT QUẢ THỰC NGHIỆM VÀ PHÂN TÍCH CHUYÊN SÂU
+% =====================================================================
+
+\chapter{Kết quả thực nghiệm và phân tích}
+
+\noindent\textit{Quy ước trình bày:} Mọi số liệu, biểu đồ và bảng dưới đây được sinh tự động từ thư mục \path{results/kmeans/verified/}. Mỗi mục tách biệt rõ điều kiện đo (\texttt{fixed} vs \texttt{converge}), quan sát định lượng, giải thích kỹ thuật (phân biệt giữa \emph{quan sát} và \emph{giả thuyết}) và giới hạn suy diễn.
+
+\section{Runtime của 14 phương pháp trên cùng workload (R1)}
+\textbf{Câu hỏi nghiên cứu:} Trên cùng điều kiện thực nghiệm, hiệu năng giữa 14 biến thể song song phân hóa như thế nào?\\
+\textbf{Điều kiện đo:} \texttt{rocky89-a/r1}, $P=4, K=8$, 2 updates + final assignment, tâm cố định, $n=5$ lượt sau warmup.
+
+\begin{figure}[htbp]
+  \centering
+  \KFig[width=0.98\linewidth]{fig01_methods_r1}
+  \caption{So sánh thời gian median compute (thang log, thanh min--max) của 14 phương pháp song song trên ba workload R1 ($P=4, K=8$, 2 updates + final).}
+  \label{fig:r1-methods}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Median compute (ms) của 14 phương pháp trên R1 ($P=4, K=8$, 2 updates + final).}\label{tab:r1-methods}
+  \KTab{tab_r1_methods}
+\end{table}
+
+\textbf{Phân tích định lượng:} P12 Hybrid đạt trung vị thấp nhất trên cả ba workload (\texttt{km-small}: 0,911\,ms; \texttt{km-medium}: 13,271\,ms; \texttt{sift-100k}: 44,547\,ms). Tính trung bình nhân tỷ số so với phương pháp nhanh nhất của từng workload, P12 đạt 1,000; theo sau là P09 Cache-aware (2,778) và P06 Array Reduction (2,781).\\
+\textbf{Giới hạn:} Kết quả chỉ đo 2 updates + gán nhãn cuối tại $P=4$; không thay thế kết luận trên mọi mức $P$ hoặc thời gian hội tụ đầy đủ.
+
+\section{Chi phí đồng bộ: Critical, Atomic, Lock so với Reduction}
+\begin{figure}[htbp]
+  \centering
+  \KFig[width=0.86\linewidth]{fig02_sync_comparison}
+  \caption{So sánh nhóm đồng bộ trực tiếp (P02 Critical, P03 Atomic, P04 Lock) với nhóm tách bộ đệm riêng (P05, P07, P09, P12) trên ba workload R1 ($P=4$).}
+  \label{fig:sync-cmp}
+\end{figure}
+
+\textbf{Phân tích:} Hình \ref{fig:sync-cmp} cho thấy rõ sự chênh lệch theo bậc độ lớn giữa đồng bộ trực tiếp trên vùng nhớ chung và tích lũy trên bộ đệm riêng. Khi dữ liệu lớn (\texttt{sift-100k}, $D=128$), P02 Critical, P03 Atomic và P04 Lock đều chịu chi phí đồng bộ/tranh chấp rất lớn trên mỗi điểm dữ liệu, trong khi P05--P12 loại bỏ hoàn toàn khóa trong vòng lặp nóng chỉ với $\approx 8KD$ byte/luồng.\\
+\textbf{Giới hạn:} Không có bộ đếm phần cứng đo trực tiếp thời gian chờ mutex hoặc số lần thử lại atomic; mức chênh giữa P12 và P09 bao gồm cả khác biệt về \SIMD\ và đường đọc \texttt{u8} chứ không riêng đồng bộ.
+
+\section{Strong scaling, Internal speedup và Efficiency trên SIFT10M}
+\textbf{Điều kiện đo:} \texttt{phase-k/scale} (job \texttt{06e2aff13e0c}), SIFT10M ($N=10^7, D=128, K=8$, \texttt{u8} AoS mmap), \textbf{1 update + gán nhãn cuối} (không phải hội tụ), $n=5$.
+
+\begin{figure}[htbp]
+  \centering
+  \KFig[width=0.49\linewidth]{fig03_scaling_runtime}\hfill
+  \KFig[width=0.49\linewidth]{fig04_scaling_speedup}
+  \caption{SIFT10M strong scaling (1 update + final): thời gian compute (trái) và internal speedup $\SpInt = T_1 / T_P$ (phải) cho P05, P09 và P12.}
+  \label{fig:scale-rt-sp}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \KFig[width=0.72\linewidth]{fig05_scaling_efficiency}
+  \caption{Internal parallel efficiency $\EpInt = \SpInt / P$ trên SIFT10M. Vùng nền xám ($P=16$) biểu thị vùng siêu phân luồng SMT vượt quá 8 lõi vật lý.}
+  \label{fig:scale-eff}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Số liệu strong scaling SIFT10M (1 update + final, $n=5$, nguồn \codepath{phase-k/checked.csv}).}\label{tab:sift10m-scale}
+  \KTab{tab_sift10m_scaling}
+\end{table}
+
+\textbf{Phân tích định lượng:} P12 thấp nhất ở mọi mức luồng ($P=1$: \KSiftTenMSPOne\,ms $\to$ $P=8$: \KSiftTenMSPEight\,ms $\to$ $P=16$: \KSiftTenMSPSixteen\,ms), đạt $\SpInt = \KSiftTenMSpeedupEight\times$ ($\EpInt = \KSiftTenMEffEight\%$) tại $P=8$ và $\SpInt = \KSiftTenMSpeedupSixteen\times$ ($\EpInt = \KSiftTenMEffSixteen\%$) tại $P=16$. Tại $P=16$, thời gian vẫn giảm khoảng $21\%$ so với $P=8$ nhưng độ dao động tăng mạnh (IQR tăng từ 43,6\,ms lên 184,6\,ms). Khi đối chiếu P05/P09/P12 ở $P=16$, tỷ số chênh P09/P12 đạt $\approx 3{,}12\times$.\\
+\textbf{Kiểm tra độ nhạy:} trong lượt đo gốc, mẫu 2 của P05 $P=8$ trùng tác vụ vẽ nền trên CPU 15. Đo lại độc lập cả ba phương pháp ở $P=8$ (job \texttt{5e6bc67f6725}) cho P05: 5.256,4\,ms ($-7{,}95\%$), P09: 5.202,1\,ms ($-0{,}21\%$), P12: 1.802,2\,ms ($-14{,}00\%$) — thứ hạng không đổi nhưng cho thấy nhiễu host là có thực.
+
+\section{Speedup và Efficiency chính thức so với tuần tự (PENDING)}
+\PendingResult{PENDING-OFFICIAL-SPEEDUP / PENDING-OFFICIAL-EFFICIENCY}{%
+  Chưa thể tính $\SpSeq = T_{\mathrm{seq}} / T_P$ và $\EpSeq = \SpSeq / P$ vì biến thể tuần tự \texttt{seq} thuộc TV2 chưa có trên \texttt{main}. Báo cáo nghiêm cấm lấy $T_1^{\mathrm{par}}$ của P12 thay cho $T_{\mathrm{seq}}$.
+}
+
+\section{Ảnh hưởng của quy mô dữ liệu $N$ (P12 hội tụ đầy đủ)}
+\begin{figure}[htbp]
+  \centering
+  \KFig[width=0.92\linewidth]{fig06_scaling_n_p12}
+  \caption{Tổng thời gian hội tụ (trái) và chi phí trung bình mỗi vòng lặp (phải) của P12 Hybrid ($P=8, K=8, \text{tol}=10^{-4}$).}
+  \label{fig:scaling-n}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Kết quả hội tụ đầy đủ của P12 Hybrid trên 6 tập dữ liệu ($P=8, K=8, \text{tol}=10^{-4}, \text{max\_iter}=600$, 5/5 lượt hội tụ).}\label{tab:p12-conv}
+  \KTab{tab_p12_convergence}
+\end{table}
+
+\textbf{Quan sát:} Chi phí trung bình mỗi vòng lặp tăng gần tuyến tính theo $N$ trên cùng họ dữ liệu (cùng $D$). Tuy nhiên, tổng số vòng hội tụ $I$ \textbf{không} đơn điệu theo $N$: SIFT1M cần 497 vòng, SIFT5M cần 368 vòng và SIFT10M cần 377 vòng. Không được so sánh trực tiếp thời gian tuyệt đối giữa Synthetic ($D=32$) và SIFT ($D=128$) như thể chỉ thay đổi $N$.
+
+\section{Ảnh hưởng của $K$ và hình dạng dữ liệu đa dạng}
+\begin{figure}[htbp]
+  \centering
+  \KFig[width=0.78\linewidth]{fig08_k_sweep}
+  \caption{Ảnh hưởng của số cụm $K \in \{4,8,16,32,64\}$ trên SIFT100K ($P=8$, 2 updates + final, \texttt{phase-k/kgrid}).}
+  \label{fig:k-sweep}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Bảng chi tiết khảo sát $K$ trên SIFT100K ($P=8$, 2 updates + final).}\label{tab:kgrid}
+  \KTab{tab_kgrid}
+\end{table}
+
+\textbf{Phân tích:} Từ $K=4$ lên $K=64$, P12 tăng thời gian khoảng $9{,}27\times$ (19,95\,ms $\to$ 184,94\,ms), dưới tuyến tính so với $16\times$ (do có phần chi phí cố định đọc dữ liệu, overhead vùng song song và final pass). Đáng chú ý, \textbf{P03 Atomic không đơn điệu}: $K=4$ (173,38\,ms) chậm hơn $K=8$ (145,78\,ms) — một giả thuyết hợp lý là mức tranh chấp atomic tăng khi điểm dồn vào ít cụm hơn (cần đo contention counter để khẳng định nhân quả).
+
+\begin{figure}[htbp]
+  \centering
+  \KFig[width=0.80\linewidth]{fig09_shape_workloads}
+  \caption{So sánh P09 và P12 trên các tập dữ liệu hình dạng đa dạng (\texttt{rocky89-b/shape}, $P=8$, 2 updates + final). Nhiều biến ($D$, $K$, độ lệch) đổi đồng thời.}
+  \label{fig:shapes}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Tỷ số P09/P12 trên nhóm \texttt{rocky89-b/shape} ($P=8$, 2 updates + final).}\label{tab:shapes}
+  \KTab{tab_shape_workloads}
+\end{table}
+
+Trên cả 5 cấu hình hình dạng đa dạng (bao gồm \texttt{km-imbalanced} và \texttt{km-overlapping}), P12 đều nhanh hơn P09 từ $1{,}82\times$ trở lên. \textit{Giới hạn:} do chưa có thí nghiệm cô lập riêng $D$ (FIG07) hay cô lập độ lệch phân bố, không quy kết nhân quả cho riêng một biến đơn lẻ.
+
+\section{Ablation từng yếu tố của P12, Tile size và \texttt{perf}}
+\textbf{Điều kiện đo:} \texttt{phase-k/ablate} (job \texttt{66eb18410c7a}) cho timing và \texttt{phase-k/profile} (job \texttt{03a28ac39e00}) chạy riêng dưới \texttt{perf stat} — \textbf{không trộn lẫn}. SIFT100K, $P=8, K=8$, 4 updates + final, $n=5$.
+
+\begin{figure}[htbp]
+  \centering
+  \KFig[width=0.86\linewidth]{fig16_ablation_p12}
+  \caption{Kết quả ablation từng yếu tố của P12 Hybrid trên SIFT100K ($P=8$, 4 updates + final, timing riêng khỏi \texttt{perf}).}
+  \label{fig:ablation}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \KFig[width=0.76\linewidth]{fig17_tile_size}
+  \caption{Ảnh hưởng kích thước tile trên P12 (SIFT100K, $P=8$, 4 updates + final). Đường nét đứt là mốc mặc định tile 128.}
+  \label{fig:tile-size}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Bảng ablation đầy đủ và chỉ số \texttt{perf stat} tách riêng (SIFT100K, $P=8$, 4 updates + final).}\label{tab:ablation}
+  \KTab{tab_ablation_perf}
+\end{table}
+
+\textbf{Phân tích:} Tín hiệu vượt rõ khỏi IQR là \textbf{bỏ pragma \SIMD}: thời gian compute tăng từ \KAblateBaseMs\,ms lên \KAblateNoSimdMs\,ms (\textbf{+\KAblateNoSimdPct\%}), trong khi số lệnh thực thi (lượt \texttt{perf} riêng) tăng từ $\approx 2{,}61$ lên $\approx 5{,}64$ tỷ (dù IPC tăng — minh chứng IPC cao hơn không đồng nghĩa chạy nhanh hơn!). Các yếu tố như tách hai lượt ($+10{,}7\%$), cấp lại scratch ($+11{,}1\%$), merge tuần tự ($+15{,}7\%$) hay tile 1 ($+12{,}1\%$) đều cho xu hướng chậm hơn nhưng có IQR khá rộng ($\sim 15$\,ms ở mốc base). Tile 32 (\KAblateTileThirtyTwoMs\,ms) thấp hơn tile 128 chỉ $1{,}3\%$ — chưa đủ bằng chứng để thay đổi mặc định 128.
+
+\section{Kiểu lưu trữ, Layout, Backend và Bộ nhớ đỉnh}
+\begin{figure}[htbp]
+  \centering
+  \KFig[width=0.96\linewidth]{fig18_storage_dtype_layout}
+  \caption{Trái: SIFT10M AoS mmap thay đổi kiểu lưu trữ (compute + load). Phải: SIFT1M \texttt{u8} ma trận layout $\times$ backend (median total).}
+  \label{fig:storage-layout}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{SIFT10M AoS mmap theo dtype lưu trữ (P12, $P=8$, 1 update + final). Lưu ý \texttt{f16/f32/f64} có finite-scan khi load.}\label{tab:storage}
+  \KTab{tab_storage_dtype}
+\end{table}
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{SIFT100K và SIFT1M (\texttt{u8}, P12, $P=8$, 1 update + final): median total (ms) theo layout $\times$ backend.}\label{tab:layout}
+  \KTab{tab_layout_backend}
+\end{table}
+
+\textbf{Quan sát và cảnh báo diễn giải:} Ở SIFT10M, \texttt{u8} AoS mmap có median total thấp nhất (1.827,9\,ms) và RSS thấp nhất ($\approx 2{,}43\,\text{GiB}$). Tuy nhiên, đây là tác động tổng hợp của \emph{cả kích thước kiểu dữ liệu, bước kiểm tra hữu hạn khi load của kiểu số thực (\texttt{f16/f32/f64}), lẫn đường con trỏ trực tiếp của \texttt{u8} AoS trong P12}. Tương tự, \texttt{f16} chỉ là kiểu lưu trữ (mọi phép tính vẫn giải mã sang \texttt{double}) và \texttt{mmap} không phải streaming out-of-core.
+
+\begin{figure}[htbp]
+  \centering
+  \KFig[width=0.94\linewidth]{fig20_peak_rss}
+  \caption{Peak RSS (\texttt{wait4().ru\_maxrss}) của tiến trình con — bao gồm cả runtime và trang \texttt{mmap}.}
+  \label{fig:rss}
+\end{figure}
+
+\section{CPU Affinity, SMT và Độ phân tán mẫu}
+\begin{figure}[htbp]
+  \centering
+  \KFig[width=0.49\linewidth]{fig19_affinity_smt}\hfill
+  \KFig[width=0.49\linewidth]{fig24_dispersion_iqr}
+  \caption{Trái: ảnh hưởng affinity/SMT trên SIFT100K ($n=10$ lượt ngẫu nhiên hóa thứ tự). Phải: độ phân tán 5 mẫu hợp lệ trên SIFT10M P12 strong scaling.}
+  \label{fig:affinity-disp}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Kết quả nhóm \texttt{affinity} trên SIFT100K (P12, $K=8$, 2 updates + final, $n=10$).}\label{tab:affinity}
+  \KTab{tab_affinity}
+\end{table}
+
+Ở lượt kiểm chứng có xáo trộn thứ tự với 10 lần lặp, cấu hình $P=16$ (8 lõi $\times$ SMT) đạt 28,4--29,9\,ms, nhanh hơn cấu hình 8 lõi vật lý (\texttt{0-7\_close}: 34,4\,ms) khoảng $14{,}5\%$, đồng thời không lặp lại đỉnh bất thường 126\,ms từng xuất hiện ở lượt R6 cũ. Dữ liệu này cho thấy độ dao động trên máy không cô lập hoàn toàn có thể thay đổi theo thời điểm.
+
+\section{Đối chứng hội tụ đầy đủ 100K / 1M, $\SSE$ và Silhouette}
+\begin{figure}[htbp]
+  \centering
+  \KFig[width=0.92\linewidth]{fig13_conv_100k}
+  \caption{So sánh thời gian đến hội tụ đầy đủ trên 100K điểm ($P=8, K=8, \text{tol}=10^{-4}$).}
+  \label{fig:conv-100k}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \KFig[width=0.92\linewidth]{fig12_conv_1m}
+  \caption{So sánh thời gian đến hội tụ đầy đủ trên 1 triệu điểm ($P=8, K=8, \text{tol}=10^{-4}$, 286 vòng cho Syn1M và 497 vòng cho SIFT1M).}
+  \label{fig:conv-1m}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Median compute (s) khi hội tụ đầy đủ ($P=8, K=8, \text{tol}=10^{-4}$).}\label{tab:conv-cmp}
+  \KTab{tab_conv_comparison}
+\end{table}
+
+Trên cả bốn bộ đối chứng hội tụ 100K và 1M, P12 Hybrid đều đạt trung vị thấp nhất: trên Synthetic 1M nhanh hơn P10 SIMD $2{,}32\times$, P09 Cache-aware $2{,}88\times$ và P03 Atomic $8{,}07\times$; trên SIFT1M nhanh hơn P09 $2{,}70\times$, P10 $4{,}16\times$ và P03 $5{,}21\times$.
+
+\begin{figure}[htbp]
+  \centering
+  \KFig[width=0.80\linewidth]{fig14_sse_traces}
+  \caption{Đường cong giảm $\SSE$ chuẩn hóa ($\SSE_t / \SSE_1$) theo vòng lặp của P12 Hybrid trên 6 tập dữ liệu (rep 1, nguồn \codepath{phase-k/traces.csv}).}
+  \label{fig:sse-trace}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \KFig[width=0.90\linewidth]{fig15_silhouette_k}
+  \caption{Thăm dò Silhouette mẫu \cite{rousseeuw1987silhouette} (2.048 chỉ số cố định, seed 89) và $\SSE$ cuối khi hội tụ theo $K$ trên SIFT100K.}
+  \label{fig:silhouette}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Silhouette mẫu và $\SSE$ cuối trên SIFT100K (P12, $P=8, \text{tol}=10^{-4}$).}\label{tab:silhouette}
+  \KTab{tab_silhouette}
+\end{table}
+
+\textbf{Lưu ý diễn giải chất lượng cụm:} dù $\SSE$ cuối giảm đơn điệu từ $11{,}90 \times 10^9$ ($K=4$) xuống $8{,}62 \times 10^9$ ($K=64$), Silhouette mẫu thấp (0,02971--0,05938) và đạt đỉnh tại $K=4$. Điều này minh họa rõ $\SSE$ trên dữ liệu huấn luyện không đủ để khẳng định $K=8$ hay $K=64$ tối ưu về chất lượng phân cụm.
+
+\section{Thí nghiệm quy mô lớn SIFT10M (hội tụ đầy đủ)}
+Trên tập dữ liệu lớn nhất **SIFT10M** ($N=10^7, D=128, K=8$, \texttt{u8} AoS mmap, $P=8, \text{tol}=10^{-4}, \text{max\_iter}=600$, tâm cố định), cả 5/5 lượt của P12 đều hội tụ chính xác tại \textbf{\KConvSiftTenMIter\ vòng} với:
+\begin{itemize}
+  \item Median compute: \textbf{\KConvSiftTenMSec\,s} (IQR \KConvSiftTenMIqr\,s).
+  \item $\SSE$ cuối: xấp xỉ $\mathbf{1{,}097 \times 10^{12}}$.
+  \item Peak RSS tiến trình: $\approx 1{,}27\,\text{GiB}$ (\texttt{1.331.948 KiB}).
+\end{itemize}
+Cần nhấn mạnh sự khác biệt phạm vi: con số \textbf{1.811,3\,ms} trong \codepath{rocky89-a} là thời gian của \emph{1 vòng cập nhật + gán nhãn cuối}, còn \textbf{\KConvSiftTenMSec\,s} là \emph{toàn bộ 377 vòng đến hội tụ}.
+
+\section{So sánh khởi tạo Random vs \KMeansPP\ (PENDING)}
+\PendingResult{PENDING-E6-CONVERGENCE}{%
+  Thực nghiệm E6 so sánh thời gian hội tụ, số vòng lặp và $\SSE$ giữa khởi tạo Random và \KMeansPP\ (trên nhiều seed) đang chờ TV2 triển khai.
+}
+
+\section{Tổng hợp nhận xét trả lời RQ1--RQ5}
+\begin{enumerate}
+  \item \textbf{RQ1 (Đồng bộ):} tách bộ đệm riêng theo luồng (P05/P07/P09/P12) loại bỏ hoàn toàn contention trong hot loop và vượt xa \texttt{critical}, \texttt{atomic}, \texttt{lock} trên dữ liệu lớn.
+  \item \textbf{RQ2 (Mở rộng):} P12 đạt $\SpInt = \KSiftTenMSpeedupEight\times$ ở 8 lõi vật lý và $\KSiftTenMSpeedupSixteen\times$ ở 16 luồng SMT trên SIFT10M (1 update + final), mở rộng mượt đến $N=10^7$ hội tụ đầy đủ (\KConvSiftTenMSec\,s).
+  \item \textbf{RQ3 (Ablation):} pragma \SIMD\ là yếu tố có tín hiệu rõ nhất (\textbf{+\KAblateNoSimdPct\%} khi bỏ); các yếu tố khác cùng tile size 128 cho khác biệt nhỏ hơn hoặc gần IQR.
+  \item \textbf{RQ4 (Lưu trữ):} \texttt{u8} AoS mmap là cấu hình nhanh nhất và nhẹ RAM nhất trong các phép đo SIFT hiện tại (tính toán vẫn dùng \texttt{double}).
+  \item \textbf{RQ5 (Hội tụ \& chất lượng):} số vòng hội tụ không đơn điệu theo $N$ hoặc $K$; $\SSE$ giảm không đồng nghĩa chất lượng cụm tốt hơn (minh chứng qua Silhouette thăm dò).
+\end{enumerate}

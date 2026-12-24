@@ -1,22 +1,42 @@
-\documentclass[t,aspectratio=169,11pt]{beamer}
+% Public, redistributable fallback (NO HUST logo or restricted theme assets).
+\documentclass[t,aspectratio=169,10pt]{beamer}
 \input{shared/preamble.tex}
+
 \usetheme{Boadilla}
-\definecolor{blue89}{HTML}{075681}
-\setbeamercolor{structure}{fg=blue89}
+\usecolortheme[named=hustblue]{structure}
 \setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{headline}{}
 \setbeamertemplate{footline}[frame number]
-\title{K-means song song và tích vô hướng}
-\subtitle{Lập trình tính toán song song · Bản thảo nhóm 89}
+\setbeamercolor{block title}{bg=hustblue,fg=white}
+\setbeamercolor{block body}{bg=hustsoftbg,fg=hustdark}
+\setbeamertemplate{itemize item}[circle]
+\setbeamertemplate{itemize subitem}[triangle]
+\setbeamerfont{frametitle}{series=\bfseries,size=\large}
+
+\title{\texorpdfstring{Tích vô hướng và K-means song song}{\GroupTitle}}
+\subtitle{\GroupCourse\ · \GroupTopic\ (Bản công khai)}
 \author{\GroupMembers}
-\date{Bảo vệ: \GroupDate}
+\institute{Bảo vệ: \GroupDate}
+\date{\GroupDate}
+
 \begin{document}
-\begin{frame}\titlepage\end{frame}
-\input{slides/sections/dot-product.tex}
-\input{slides/sections/kmeans.tex}
-\input{slides/sections/experiments.tex}
-\input{slides/sections/rocky.tex}
-\begin{frame}{Phân công và nguồn}
-\small TV1: phần song song và thực nghiệm, có AI hỗ trợ triển khai. TV2: A1, tuần tự và khởi tạo (chờ tích hợp).
-\input{shared/sources.tex}
+\begin{frame}[plain]\titlepage\end{frame}
+
+% Phần phụ lục đặt trước phần nội dung chính theo yêu cầu
+\input{slides/appendix/01_backup.tex}
+
+% Phần nội dung trình bày chính
+\input{slides/sections/01_intro_dotproduct.tex}
+\input{slides/sections/02_kmeans_pcam.tex}
+\input{slides/sections/03_variants_hybrid.tex}
+\input{slides/sections/04_experiments.tex}
+
+% Slide cuối cùng: Cảm ơn
+\begin{frame}[plain]
+  \centering\vspace{2cm}
+  {\Huge\bfseries\color{hustblue}Cảm ơn thầy và các bạn!}\\[0.6cm]
+  {\large \GroupMembers\ · \GroupDate}\\[0.4cm]
+  {\small\color{hustslate}Repository: \texttt{lovemom-exe/K-Means-Parallel-}\\Rất mong nhận được góp ý từ thầy và các bạn!}
 \end{frame}
+
 \end{document}

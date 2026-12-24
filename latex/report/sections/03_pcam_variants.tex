@@ -1,0 +1,82 @@
+% =====================================================================
+% CHƯƠNG 5: THIẾT KẾ PCAM  |  CHƯƠNG 6: 14 PHƯƠNG PHÁP SONG SONG & P12
+% =====================================================================
+
+\chapter{Thiết kế song song theo mô hình \PCAM}
+
+\section{Bốn giai đoạn \PCAM\ cho \KMeans}
+Áp dụng phương pháp luận của Foster \cite{foster1995pcam} cho một vòng lặp Lloyd:
+\begin{enumerate}
+  \item \textbf{Partitioning:} phân hoạch theo \textbf{điểm dữ liệu $i \in [0, N)$}. Mỗi tác vụ sơ cấp đọc tọa độ $\mathbf{x}_i$, so sánh với $K$ tâm dùng chung để tìm nhãn $c_i$, và đóng góp vào tổng/đếm của cụm $c_i$.
+  \item \textbf{Communication:} bảng tâm $\boldsymbol{\mu}$ ($K\times D$ kiểu \texttt{double}) được đọc chung (read-only) trong toàn bộ pha gán cụm. Các phép cộng vào \texttt{sums[K×D]} và \texttt{counts[K]} là giao tiếp duy nhất cần đồng bộ trước khi cập nhật tâm mới.
+  \item \textbf{Agglomeration:} để giảm overhead lập lịch và tận dụng cache, các điểm liên tiếp được gom thành \textbf{tile 128 điểm} (P12) hoặc \textbf{block 256 điểm} (P11/P14). Pha gán nhãn và cộng dồn được gộp (fused) trong cùng một lượt quét dữ liệu để không phải đọc lại mảng điểm $X$ hai lần.
+  \item \textbf{Mapping:} ánh xạ các tile lên $P$ luồng \OMP\ thông qua \texttt{schedule(runtime)} (hoặc chia thương/dư thủ công trong P13 \texttt{std::thread}). Ở P07/P09/P12, bước gộp các bộ đệm riêng (merge) được ánh xạ song song theo chỉ số cụm $c \in [0, K)$.
+\end{enumerate}
+
+\section{Phân tích phụ thuộc dữ liệu và tranh chấp}
+Trong pha gán nhãn, các điểm $i \ne j$ hoàn toàn độc lập vì \texttt{labels[i]} và \texttt{labels[j]} là các ô nhớ riêng biệt (cần lưu ý chi phí ghi mảng nhãn). Tuy nhiên, trong pha tích lũy centroid, nhiều điểm khác nhau có thể cùng trỏ về một cụm $c$, tạo phụ thuộc ghi lên \texttt{counts[c]} và \texttt{sums[c*D + j]}. Để tránh sai số và race condition, mọi biến thể phải chọn một trong ba chiến lược: khóa/vùng găng, thao tác nguyên tử, hoặc nhân bản bộ đệm tích lũy theo luồng rồi hợp nhất sau rào chắn.
+
+\section{Chi phí đồng bộ và cân bằng tải}
+Với \texttt{critical} và \texttt{atomic}, chi phí tăng theo số điểm $N$ (đặc biệt khi một cụm phổ biến thu hút đa số điểm). Với reduction riêng, chi phí gộp chỉ là $O(P \cdot K \cdot D)$ sau khi xử lý xong toàn bộ $N$ điểm — không phụ thuộc vào $N$! Tuy nhiên, khi $P > K$ (ví dụ $P=16, K=8$), bước merge song song theo $c \in [0, K)$ chỉ có tối đa $K$ tác vụ hữu ích, để dư $P-K$ luồng chờ tại barrier.
+
+% =====================================================================
+\chapter{Phân tích 14 phương pháp song song và tối ưu}
+
+\section{Tổng quan và đối chiếu mã nguồn}
+Tất cả 14 entry point trong \codepath{src/kmeans/parallel/} đã được kiểm tra trực tiếp và đối nối với hàm điều phối \texttt{run\_parallel\_kmeans} trong \codepath{src/kmeans/parallel/lloyd.cpp}. Bảng \ref{tab:14-variants} tóm tắt phân nhóm, cơ chế đồng bộ, bộ nhớ phụ và đánh đổi kỳ vọng của từng biến thể.
+
+\begin{longtable}{@{}lp{3.0cm}p{2.7cm}p{2.5cm}p{1.7cm}p{2.2cm}@{}}
+  \caption{Tổng hợp 14 phương pháp song song A2 đối chiếu trực tiếp từ mã nguồn.}\label{tab:14-variants}\\
+  \toprule
+  ID & Variant & Phạm vi song song & Đồng bộ / Tích lũy & Bộ nhớ phụ & Đánh đổi chính \\
+  \midrule
+  \endfirsthead
+  \toprule
+  ID & Variant & Phạm vi song song & Đồng bộ / Tích lũy & Bộ nhớ phụ & Đánh đổi chính \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  P01 & \texttt{assignment} & Gán nhãn (\texttt{omp for}) & Cộng dồn tuần tự & $O(N)$ & Dễ cài nhưng đuôi tuần tự, đọc 2 lượt \\
+  P02 & \texttt{critical} & Fused (\texttt{omp for}) & \texttt{omp critical} chung & $O(N)$ & Tuần tự hóa mỗi điểm, rất chậm \\
+  P03 & \texttt{atomic} & Fused (\texttt{omp for}) & $N(D+1)$ \texttt{omp atomic} & $O(N)$ & Không cần bộ đệm, tranh chấp nặng \\
+  P04 & \texttt{lock} & Fused (\texttt{omp for}) & $K$ khóa \texttt{omp\_lock\_t} & $O(N+K)$ & Giảm tranh chấp khi cụm đều, chi phí khóa cao \\
+  P05 & \texttt{local} & 2 lượt (\texttt{omp for}) & Đệm riêng, merge tuần tự & $O(N+PKD)$ & Không contention; đọc 2 lượt, cấp phát lại mỗi vòng \\
+  P06 & \texttt{array\_reduction} & Fused (\texttt{omp for}) & \OMP\ array-section & $O(N+PKD)$ & Ngắn gọn; phụ thuộc hỗ trợ compiler \\
+  P07 & \texttt{fused\_reduction} & Fused (\texttt{omp for}) & Đệm riêng, merge theo $K$ & $O(N+PKD)$ & 1 lượt đọc, merge song song; cấp phát lại mỗi vòng \\
+  P08 & \texttt{persistent} & 1 team xuyên vòng & Barrier + \texttt{single} update & $O(N+PKD)$ & Giảm fork-join; merge/update còn tuần tự \\
+  P09 & \texttt{cache\_aware} & Fused (\texttt{omp for}) & Đệm 64B tái dùng, merge $K$ & $O(N+PKD)$ & Tránh false sharing \& realloc; dùng \texttt{s.nearest} \\
+  P10 & \texttt{simd} & Fused + \texttt{omp simd} & Đệm riêng, merge tuần tự & $O(N+PKD)$ & Vector hóa vòng $D$; còn gọi \texttt{s.point()} \\
+  P11 & \texttt{blocked} & Block 256 điểm & Đệm riêng, merge tuần tự & $O(N+PKD)$ & Bound working set; vẫn duyệt đủ $K$ tâm \\
+  \textbf{P12} & \textbf{\texttt{hybrid}} & \textbf{Tile 128 + \SIMD} & \textbf{Đệm 64B tái dùng, merge $K$} & \textbf{$O(N+PKD)$} & \textbf{Đường u8/f64 trực tiếp, decode 1 lần, final SIMD} \\
+  P13 & \texttt{std\_thread} & Chia thương/dư C++ & Join mỗi pha, đệm riêng & $O(N+PKD)$ & Không dùng \OMP\ (qua TSan); tạo/hủy luồng mỗi pha \\
+  P14 & \texttt{tasks} & \texttt{taskloop} grain 256 & Đệm riêng theo worker & $O(N+PKD)$ & Lập lịch linh hoạt; overhead tạo task \\
+\end{longtable}
+
+\section{Phân tích chi tiết các họ phương pháp tiêu biểu}
+\begin{itemize}
+  \item \textbf{P03 Atomic (\codepath{atomic.cpp}):} mỗi điểm thực hiện 1 atomic tăng \texttt{counts[c]} và $D$ atomic cộng \texttt{sums[c*D+j]}. Ưu điểm là bộ nhớ phụ $O(1)$ (không nhân bản theo $P$). Nhược điểm là $N(D+1)$ phép atomic mỗi vòng gây cache-line bouncing nghiêm trọng, đặc biệt khi số cụm $K$ nhỏ hoặc dữ liệu lệch cụm.
+  \item \textbf{P05 Local Reduction (\codepath{local_reduction.cpp}):} tách làm hai vùng song song (gán nhãn trước, cộng dồn sau) vào mảng cục bộ $P \times K \times D$ rồi merge tuần tự. Loại bỏ hoàn toàn tranh chấp nhưng phải duyệt dữ liệu hai lần và cấp phát/giải phóng vector mỗi vòng lặp.
+  \item \textbf{P08 Persistent Parallel Region (\codepath{persistent_region.cpp}):} giữ một nhóm luồng \OMP\ duy nhất tồn tại qua toàn bộ các vòng lặp Lloyd, dùng \texttt{single} để cập nhật tâm, kiểm tra hội tụ và ghi log trace. Hữu ích khi giảm chi phí fork-join, tuy nhiên bước merge và update hiện vẫn thực hiện tuần tự trong \texttt{single}.
+  \item \textbf{P09 Cache-aware (\codepath{cache_aware.cpp}):} căn đầu mỗi vùng \texttt{sums} và \texttt{counts} của từng luồng theo bội số 64 byte (\texttt{align\_val\_t(64)}), tái sử dụng xuyên vòng lặp qua \texttt{s.cache\_sums} và merge song song theo $K$. Vẫn gọi hàm chung \texttt{State::nearest}.
+  \item \textbf{P10 \SIMD\ (\codepath{simd.cpp}):} thêm \texttt{\#pragma omp simd reduction(+:distance)} vào vòng lặp $D$. Tuy nhiên, vẫn gọi \texttt{s.point(i,j)} gián tiếp bên trong vòng nóng và merge tuần tự.
+  \item \textbf{P11 Blocked (\codepath{blocked.cpp}):} gom điểm theo block 256 điểm nhưng vẫn tính đủ khoảng cách tới $K$ tâm (không phải thuật toán cắt tỉa khoảng cách kiểu Elkan/Hamerly).
+  \item \textbf{P13 \texttt{std::thread} (\codepath{std_thread.cpp}):} hoàn toàn không gọi \OMP\ trong cả assign, trace và final assignment. Chia đoạn liên tiếp bằng phép thương/dư chống tràn số nguyên và bảo đảm join an toàn ngoại lệ (exception-safe). Do không dính runtime \OMP, đây là biến thể duy nhất cho kết quả ThreadSanitizer sạch.
+  \item \textbf{P14 Tasks (\codepath{tasks.cpp}):} sử dụng \texttt{\#pragma omp taskloop grainsize(256)} bên trong khối \texttt{single} và ghi vào bộ đệm cục bộ theo \texttt{omp\_get\_thread\_num()} (không có điểm lập lịch task bên trong phần cập nhật bộ đệm).
+\end{itemize}
+
+\section{Phân tích chuyên sâu P12 Hybrid}
+P12 Hybrid (\codepath{src/kmeans/parallel/hybrid.cpp}) là \textbf{ứng viên chính} của đồ án trên các workload đã đo. Mã nguồn được kiểm chứng khớp SHA-256 \texttt{de5e8344df27} với \texttt{provenance.json} (phiên bản trước khi thêm cờ đối chứng ablation là \codepath{snapshot/hybrid-before-controls.cpp}, SHA \texttt{0a8e9dd65910}). Các đặc tính kỹ thuật cốt lõi gồm:
+
+\begin{enumerate}
+  \item \textbf{Cấu trúc \texttt{Scratch} căn 64 byte và tái sử dụng:} khai báo \texttt{struct alignas(64) Scratch} chứa \texttt{sum\_buffer}, \texttt{count\_buffer} và đệm dòng \texttt{row} dài $D$. Hàm \texttt{padded} dùng \texttt{std::align(64, ...)} căn đầu vùng \texttt{sums} và \texttt{counts}. Đối tượng được lưu qua \texttt{s.cache\_sums} nên chỉ cấp phát một lần cho toàn bộ lời gọi \KMeans\ (kể cả final pass). Với $K=8, D=128$, riêng \texttt{sums} và \texttt{counts} chiếm $8KD + 8K = 8.256$ byte/luồng ($\approx 64{,}5\,\text{KiB}$ cho $P=8$).
+  \item \textbf{Phân hoạch theo tile 128 điểm:} vòng \texttt{\#pragma omp for schedule(runtime)} phân phối các tile 128 điểm. Với dữ liệu \texttt{uint8} $D=128$, payload một tile là $128 \times 128 = 16.384$ byte (16 KiB). Lưu ý: không có lệnh nào ép toàn bộ tile nằm trọn trong L1; nếu $N < 128$, chỉ một luồng nhận việc dù team có $P$ luồng.
+  \item \textbf{Đường đọc chuyên biệt kiểu dữ liệu:} trong \texttt{hybrid()}, nhánh \texttt{f64} liên tục và \texttt{uint8 AoS} liên tục truyền thẳng con trỏ gốc vào hàm template \texttt{closest<T>}. Các định dạng khác (như \texttt{f16}, \texttt{SoA}, \texttt{AoSoA}, \texttt{stream}) chỉ được giải mã \textbf{một lần} mỗi điểm vào \texttt{work.row} trước khi so sánh với cả $K$ tâm.
+  \item \textbf{Vector hóa \SIMD\ theo chiều $D$:} \texttt{closest<T>} biết kiểu con trỏ trước vòng $D$ và dùng \texttt{\#pragma omp simd reduction(+:sum)}. Việc giữ nguyên kiểu tích lũy \texttt{double} bảo toàn độ chính xác số học.
+  \item \textbf{Fused assignment và accumulation:} \texttt{visit<T>} ghi nhãn \texttt{labels[i] = c} và ngay khi \texttt{!final} thì cộng thẳng điểm vào \texttt{work.counts[c]} và \texttt{work.sums[c*D+j]} khi dòng dữ liệu còn nóng trong thanh ghi/cache.
+  \item \textbf{Parallel merge theo $K$ và final pass:} sau rào chắn ngầm cuối vòng tile, \texttt{\#pragma omp for schedule(static)} giao từng cụm $c$ cho một luồng cộng gộp lát của mọi worker $t \in [0, P_{\mathrm{actual}})$. Lượt \texttt{final=true} tái sử dụng chính \texttt{closest<T>} nhưng bỏ phần cập nhật bộ đệm.
+\end{enumerate}
+
+\begin{kbox}[hustblue]{Tại sao không khẳng định P12 là tối ưu toàn cục?}
+  P12 không triển khai cắt tỉa khoảng cách theo bất đẳng thức tam giác (Elkan/Hamerly), không tách riêng \texttt{merge} khi $P > K$, và ở các bài so sánh tổng thể với P09 còn khác đường thực thi \texttt{final\_assignment}. Vì vậy, báo cáo chỉ xác nhận P12 dẫn đầu trong phạm vi các workload CPU đã đo trên Rocky Linux.
+\end{kbox}

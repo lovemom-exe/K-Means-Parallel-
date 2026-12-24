@@ -1,0 +1,20 @@
+\begin{tabular}{lrrr}
+\toprule
+Phương pháp & \texttt{km-small} (ms) & \texttt{km-medium} (ms) & \texttt{sift-100k} (ms) \\
+\midrule
+P01 Assignment & 2.970 & 42.466 & 142.942 \\
+P02 Critical & 4.137 & 57.804 & 135.316 \\
+P03 Atomic & 4.921 & 61.864 & 187.913 \\
+P04 Cluster Lock & 3.767 & 55.768 & 133.494 \\
+P05 Local Red. & 2.711 & 38.241 & 125.519 \\
+P06 Array Red. & 2.642 & 35.653 & 122.960 \\
+P07 Fused Red. & 2.635 & 38.203 & 135.516 \\
+P08 Persistent & 2.726 & 42.243 & 127.350 \\
+P09 Cache-aware & 2.590 & 35.888 & 124.222 \\
+P10 SIMD & 2.269 & 31.544 & 176.572 \\
+P11 Blocked & 2.745 & 38.189 & 126.810 \\
+\textbf{P12 Hybrid} & \textbf{0.911} & \textbf{13.271} & \textbf{44.547} \\
+P13 std::thread & 3.735 & 51.756 & 200.327 \\
+P14 Tasks & 2.741 & 76.757 & 315.894 \\
+\bottomrule
+\end{tabular}

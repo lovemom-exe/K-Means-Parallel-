@@ -1,15 +1,46 @@
+% Shared LaTeX preamble for K-Means-Parallel- (Group 89, HUST)
+% Compatible with XeLaTeX (TeX Live 2026) and both HUST theme / public fallback.
 \usepackage{fontspec}
-\IfFontExistsTF{Noto Serif}{\setmainfont{Noto Serif}}{\setmainfont{Liberation Serif}}
-% Prefer static faces: old XeTeX cannot embed the Rocky variable Noto Sans.
+\IfFontExistsTF{Liberation Serif}{\setmainfont{Liberation Serif}}{\setmainfont{Noto Serif}}
 \IfFontExistsTF{Liberation Sans}{\setsansfont{Liberation Sans}}{\setsansfont{Noto Sans}}
-\usepackage{amsmath}
+\IfFontExistsTF{Liberation Mono}{\setmonofont[Scale=0.88]{Liberation Mono}}{\setmonofont[Scale=0.88]{Noto Sans Mono}}
+
+\usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc,backgrounds}
+
+% HUST-aligned palette (consistent with beamerthemeHUST blue option & charts)
+\definecolor{hustblue}{HTML}{005A8C}
+\definecolor{hustdark}{HTML}{0B2E46}
+\definecolor{hustred}{HTML}{B91C1C}
+\definecolor{hustteal}{HTML}{0F766E}
+\definecolor{hustamber}{HTML}{B45309}
+\definecolor{hustamberbg}{HTML}{FEF3C7}
+\definecolor{hustslate}{HTML}{475569}
+\definecolor{hustsoftbg}{HTML}{F1F5F9}
+\definecolor{hustborder}{HTML}{CBD5E1}
+\definecolor{hustokbg}{HTML}{ECFDF5}
+
+% Project metadata (public defaults; private roster loaded offline if defined)
 \newcommand{\GroupTitle}{Tích vô hướng và K-means song song}
+\newcommand{\GroupCourse}{Lập trình tính toán song song}
+\newcommand{\GroupTopic}{Chủ đề 06 — Nhóm 89}
 \newcommand{\GroupDate}{26/12/2026}
-\newcommand{\GroupMembers}{Nhóm 89 · TV1 và TV2}
+\newcommand{\GroupMembers}{Nhóm 89 — TV1 và TV2}
 \ifdefined\GroupPrivateRoster
-  \input{private/roster.local.tex}
+  \IfFileExists{private/roster.local.tex}{\input{private/roster.local.tex}}{}
 \fi
+
+% Legacy compatibility helper
 \newcommand{\ResultsFor}[2]{%
   \InputIfFileExists{generated/#1/#2.tex}{}{Chưa có số liệu thực nghiệm.}}
+
+% Load shared macros, status definitions, and auto-generated verified metrics
+\input{shared/macros.tex}
+\input{shared/status.tex}
+\input{generated/kmeans/metrics.tex}

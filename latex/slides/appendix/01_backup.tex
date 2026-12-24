@@ -1,0 +1,185 @@
+% =====================================================================
+% APPENDIX / BACKUP SLIDES (phục vụ phản biện kỹ thuật)
+% =====================================================================
+
+\begin{frame}[plain]
+  \centering\vspace{2.6cm}
+  {\Huge\bfseries\color{hustblue}Phụ lục \& Slide phản biện}\\[0.4cm]
+  {\large Chi tiết kỹ thuật, số liệu mở rộng, kiểm thử và demo offline}
+\end{frame}
+
+\begin{frame}{Phụ lục A1: Bảng đầy đủ 14 phương pháp song song}
+  \centering\scriptsize
+  \begin{tabular}{lllll}
+    \toprule
+    ID & Tên variant & Phạm vi song song & Đồng bộ / Tích lũy & Bộ nhớ phụ \\
+    \midrule
+    P01 & \texttt{assignment} & Gán nhãn (\texttt{omp for}) & Cộng dồn tuần tự & $O(N)$ \\
+    P02 & \texttt{critical} & Fused (\texttt{omp for}) & \texttt{omp critical} chung & $O(N)$ \\
+    P03 & \texttt{atomic} & Fused (\texttt{omp for}) & $N(D+1)$ \texttt{omp atomic} & $O(N)$ \\
+    P04 & \texttt{lock} & Fused (\texttt{omp for}) & $K$ khóa \texttt{omp\_lock\_t} & $O(N+K)$ \\
+    P05 & \texttt{local} & 2 lượt (\texttt{omp for}) & Đệm riêng, merge tuần tự & $O(N+PKD)$ \\
+    P06 & \texttt{array\_reduction} & Fused (\texttt{omp for}) & OpenMP array-section & $O(N+PKD)$ \\
+    P07 & \texttt{fused\_reduction} & Fused (\texttt{omp for}) & Đệm riêng, merge theo $K$ & $O(N+PKD)$ \\
+    P08 & \texttt{persistent} & 1 team xuyên vòng & Barrier + \texttt{single} update & $O(N+PKD)$ \\
+    P09 & \texttt{cache\_aware} & Fused (\texttt{omp for}) & Đệm 64B tái dùng, merge $K$ & $O(N+PKD)$ \\
+    P10 & \texttt{simd} & Fused + \texttt{omp simd} & Đệm riêng, merge tuần tự & $O(N+PKD)$ \\
+    P11 & \texttt{blocked} & Block 256 điểm & Đệm riêng, merge tuần tự & $O(N+PKD)$ \\
+    \textbf{P12} & \textbf{\texttt{hybrid}} & \textbf{Tile 128 + SIMD} & \textbf{64B tái dùng, merge $K$} & $O(N+PKD)$ \\
+    P13 & \texttt{std\_thread} & Chia đều $N$ (C++) & Join mỗi pha, đệm riêng & $O(N+PKD)$ \\
+    P14 & \texttt{tasks} & \texttt{taskloop} grain 256 & Đệm riêng theo worker & $O(N+PKD)$ \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+\begin{frame}{Phụ lục A2: Pseudocode bám sát \texttt{hybrid.cpp}}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.58\textwidth}
+    \begin{kbox}[hustblue]{Thực thi \texttt{hybrid(State\& s, bool final)}}
+      \scriptsize\ttfamily
+      if (!s.cache\_sums) alloc Team[P] aligned(64);\\
+      \#pragma omp parallel num\_threads(P) reduction(+:inertia)\\
+      \{\\
+      \ \ work = team[tid];\\
+      \ \ if (!final) fill\_zero(work.sums, work.counts);\\
+      \ \ \#pragma omp for schedule(runtime)\\
+      \ \ for (start = 0; start < N; start += 128)\\
+      \ \ \ \ for (i = start; i < min(start+128, N); ++i)\\
+      \ \ \ \ \ \ ptr = direct\_u8\_or\_f64\_or\_decode(i, work.row);\\
+      \ \ \ \ \ \ c = closest\_simd(ptr, centers, D, K, dist);\\
+      \ \ \ \ \ \ labels[i] = c;\\
+      \ \ \ \ \ \ if (final) inertia += dist;\\
+      \ \ \ \ \ \ else \{ ++work.counts[c]; work.sums[c]+=ptr; \}\\
+      \ \ if (!final) \#pragma omp for schedule(static)\\
+      \ \ \ \ for (c = 0; c < K; ++c) merge\_all\_threads(c);\\
+      \}
+    \end{kbox}
+    \column{0.38\textwidth}
+    \begin{itemize}\footnotesize
+      \item Biết kiểu con trỏ trước vòng $D$ (template \texttt{closest<T>}).
+      \item \texttt{schedule(runtime)} điều phối \textbf{tile 128 điểm}.
+      \item Khi $K=8, D=128$: 1 tile \texttt{uint8} = 16\,KiB payload.
+      \item Có thể bật cờ đối chứng biên dịch lại riêng \texttt{hybrid.cpp}: \texttt{K89\_NO\_SIMD}, \texttt{K89\_UNFUSED}, \texttt{K89\_FRESH}, \texttt{K89\_TILE}.
+    \end{itemize}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Phụ lục A3: Kết quả đầy đủ R1 và Hội tụ 100K/1M}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.47\textwidth}
+    \centering\textbf{\footnotesize Bảng R1 (P=4, 2 upd + final)}\\[3pt]
+    {\tiny\setlength{\tabcolsep}{2.5pt}\KTab{tab_r1_methods}}
+    \column{0.51\textwidth}
+    \centering\textbf{\footnotesize Hội tụ 100K \& 1M (P=8, K=8)}\\[3pt]
+    {\fontsize{6.2}{7.5}\selectfont\setlength{\tabcolsep}{2.5pt}\KTab{tab_conv_comparison}}
+    \vspace{0.25cm}
+    \centering\textbf{\footnotesize Hội tụ P12 (6 kích thước)}\\[3pt]
+    {\fontsize{5.8}{7.0}\selectfont\setlength{\tabcolsep}{2.2pt}\KTab{tab_p12_convergence}}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Phụ lục A4: Kiểu lưu trữ, Layout và Backend}
+  \centering
+  \KFig[width=0.95\linewidth]{fig18_storage_dtype_layout}
+  \vspace{-2pt}
+  {\footnotesize\color{hustslate}\textbf{Lưu ý:} \texttt{f16/f32/f64} có bước finite-scan khi \texttt{load}; \texttt{u8 AoS} có đường con trỏ trực tiếp trong P12; mọi phép tính vẫn dùng \texttt{double}. \texttt{mmap} không phải streaming out-of-core.}
+\end{frame}
+
+\begin{frame}{Phụ lục A5: Peak RSS và Bộ nhớ}
+  \centering
+  \KFig[width=0.92\linewidth]{fig20_peak_rss}
+  \vspace{-2pt}
+  {\footnotesize\color{hustslate}RSS đo bằng \texttt{wait4().ru\_maxrss} của tiến trình con — bao gồm cả trang \texttt{mmap}/runtime, không phải lượng heap thuần của riêng thuật toán.}
+\end{frame}
+
+\begin{frame}{Phụ lục A6: CPU Affinity, SMT và Độ phân tán mẫu}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.52\textwidth}
+    \centering
+    \KFig[width=\linewidth]{fig19_affinity_smt}
+    \vspace{-2pt}
+    {\tiny SIFT100K, 10 reps, thứ tự block ngẫu nhiên.}
+    \column{0.46\textwidth}
+    \centering
+    \KFig[width=\linewidth]{fig24_dispersion_iqr}
+    \vspace{-2pt}
+    {\tiny SIFT10M P12 strong scaling ($n=5$ mẫu/điểm).}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Phụ lục A7: Các cấu hình hình dạng đa dạng (\texttt{rocky89-b})}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.50\textwidth}
+    \centering
+    \KFig[width=\linewidth]{fig09_shape_workloads}
+    \column{0.48\textwidth}
+    \centering{\fontsize{6.2}{7.5}\selectfont\setlength{\tabcolsep}{2.5pt}\KTab{tab_shape_workloads}}
+    \vspace{0.25cm}
+    {\tiny\color{hustslate}\textit{Giới hạn:} Nhiều biến ($D$, $K$, độ lệch phân bố) thay đổi đồng thời giữa các dataset. Không dùng bảng này để kết luận ảnh hưởng cô lập của riêng $D$ hay riêng độ mất cân bằng.}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Phụ lục A8: Kiểm thử Correctness và Sanitizers}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+    \begin{kbox}[hustteal]{Đã kiểm chứng (bằng chứng Rocky/repo)}
+      \begin{itemize}\footnotesize
+        \item \textbf{Oracle Python:} 14 phương pháp song song, 756 đối chiếu mỗi lượt đầy đủ (gồm Iris, fixture \texttt{km-known}, phần dư, nhiều block).
+        \item \textbf{Storage:} 45 tổ hợp dtype $\times$ layout $\times$ backend (local/hybrid); 23 fingerprint lossless cho SIFT.
+        \item \textbf{CTest 3/3} trên 7 cấu hình build; \textbf{Pytest 42/42}.
+        \item \textbf{ASan/LSan/UBSan:} không báo lỗi trong bộ test.
+      \end{itemize}
+    \end{kbox}
+    \column{0.48\textwidth}
+    \begin{kbox}[hustamber]{Giới hạn Race Detection}
+      \begin{itemize}\footnotesize
+        \item \textbf{P13 \texttt{std\_thread}:} TSan sạch trên 54 đối chiếu nhỏ.
+        \item \textbf{OpenMP + TSan:} báo warning rc=66 ngay cả trên probe \texttt{omp reduction} độc lập (false-positive runtime), nên \textbf{không tuyên bố chứng minh 100\% race-free}.
+        \item \textbf{Correctness tuần tự A2:} PENDING TV2.
+        \item \textbf{A1 (\DotProd):} bộ test nằm trên PR \#2, chờ merge.
+      \end{itemize}
+    \end{kbox}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Phụ lục A9: Phân công, AI Usage \& Nguồn học thuật}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+    \begin{kbox}[hustblue]{Phân công \& Đóng góp thực tế}
+      \footnotesize
+      \begin{itemize}
+        \item \textbf{TV1:} thiết kế \PCAM, 14 biến thể song song A2, tối ưu \OMP, benchmark Rocky, hạ tầng tái lập \& tài liệu V1 (có AI hỗ trợ triển khai, TV1 review).
+        \item \textbf{TV2:} PR \#2 có A1 (\DotProd\ + test); đang tiếp tục K-means tuần tự, Random/\KMeansPP\ init \& đối chứng.
+      \end{itemize}
+    \end{kbox}
+    \begin{kbox}[hustslate]{AI Disclosure}
+      \tiny Công cụ AI (Codex / Antigravity / Gemini) hỗ trợ hạ tầng, triển khai kernel song song theo ủy quyền, phân tích số liệu và biên soạn tài liệu. Sinh viên tự rà soát, chịu trách nhiệm và xác nhận cuối trước khi nộp (\texttt{AI\_USAGE.md}).
+    \end{kbox}
+    \column{0.48\textwidth}
+    \begin{kbox}[hustteal]{Tài liệu \& Dataset chính}
+      \scriptsize
+      \begin{itemize}
+        \item Lloyd (1982), MacQueen (1967), Arthur \& Vassilvitskii (2007).
+        \item Foster (1995) — \PCAM; Amdahl (1967); OpenMP 5.2 (2021); Rousseeuw (1987) — Silhouette.
+        \item UCI: Iris (\texttt{C56C76}), Pendigits (\texttt{C5MG6K}), Covertype (\texttt{C50K5N}) — CC BY 4.0.
+        \item BIGANN / SIFT10M (Simhadri et al., 2022) — CC0.
+      \end{itemize}
+    \end{kbox}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Phụ lục A10: Lệnh Demo Offline (tóm tắt)}
+  \begin{kbox}[hustblue]{Chuỗi demo nhanh (chi tiết tại \texttt{docs/presentation/DEMO\_RUNBOOK.md})}
+    \scriptsize\ttfamily
+    \# DEMO 1 — Dot Product (dp-known, expected = 32; PR \#2)\\
+    build/dot\_product --left data/dot\_product/samples/dp-known/left.csv \textbackslash\\
+    \ \ --right data/dot\_product/samples/dp-known/right.csv --format csv --n 3 --variant seq --threads 1\\[5pt]
+    \# DEMO 2 — K-means fixture (km-known, expected labels=[0,0,1,1], SSE=4)\\
+    build/kmeans --input data/kmeans/samples/km-known/points.csv --format csv --n 4 --d 2 --k 2 \textbackslash\\
+    \ \ --variant hybrid --threads 2 --initial-centers data/kmeans/samples/km-known/centers.csv --emit-solution yes\\[5pt]
+    \# DEMO 3 — Replay case thật rocky89-a/213 (km-small, P=4, 32 iter, SSE$\approx$1044820.48)\\
+    python3 scripts/fetch\_all\_data.py --only km-small\\
+    python3 scripts/replay\_case.py rocky89-a/213
+  \end{kbox}
+  {\footnotesize\color{hustslate}DEMO 4 (Seq vs Par): PENDING TV2. DEMO 5 (SIFT10M): trình chiếu log và biểu đồ verified đã có (không chạy lại 7 phút khi bảo vệ).}
+\end{frame}

@@ -1,0 +1,30 @@
+% =====================================================================
+% CHƯƠNG 11: KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN
+% =====================================================================
+
+\chapter{Kết luận và hướng phát triển}
+
+\section{Những kết quả đã đạt được}
+Trong phạm vi dữ liệu đã xác minh tính đến ngày 21/12/2026:
+\begin{itemize}
+  \item Đã xây dựng và phân tích chi tiết 14 biến thể song song A2 (P01--P14) bằng C++17, \OMP\ và \texttt{std::thread}, kèm quy trình kiểm thử oracle 756 đối chiếu, ASan/LSan/UBSan và kiểm tra tái lập nhãn.
+  \item Đã kiểm chứng độc lập toàn bộ \KVerifiedTotalConfigs\ cấu hình thực nghiệm (\KVerifiedRawRecords\ bản ghi thô, \KVerifiedMeasuredRecords\ mẫu đo hợp lệ, 24/24 \texttt{SHA256SUMS} khớp, 0 sai lệch).
+  \item Xác nhận \textbf{P12 Hybrid} là ứng viên tốt nhất trong mọi workload CPU đã đo trên Rocky Linux: dẫn đầu R1 ($P=4$), đối chứng hội tụ 100K/1M ($P=8$), strong scaling SIFT10M ($P=1\to 16$) và hoàn tất hội tụ 10 triệu điểm SIFT10M (377 vòng) trong \KConvSiftTenMSec\,s.
+  \item Xây dựng pipeline sinh biểu đồ vector PDF, bảng LaTeX, macro số liệu và tài liệu tự động từ dữ liệu thật, đồng thời tích hợp cơ chế đánh dấu \textbf{PENDING} minh bạch.
+\end{itemize}
+
+\section{Hạn chế và các nội dung đang chờ (PENDING)}
+\begin{enumerate}
+  \item \textbf{Chờ TV2 và tích hợp PR \#2:} A1 (\DotProd) đã có mã và test trên PR \#2 nhưng chưa merge vào \texttt{main} và chưa có benchmark E0; A2 tuần tự (\texttt{seq}), khởi tạo \texttt{random}/\KMeansPP, speedup chính thức $\SpSeq/\EpSeq$ và thí nghiệm E6 đang \textbf{PENDING}.
+  \item \textbf{Nguồn gốc bản dựng:} dữ liệu Rocky thu từ working tree dựa trên \texttt{0a26571} (có patch lưu snapshot), chưa chạy lại từ \texttt{main} sạch sau PR \#1/\#2.
+  \item \textbf{Tâm cố định:} toàn bộ 289 cấu hình dùng $K$ dòng đầu của dataset làm tâm ban đầu; chưa đánh giá độ nhạy theo nhiều seed.
+  \item \textbf{Xác minh race trên \OMP:} TSan báo warning false-positive ngay trên probe \OMP\ reduction chuẩn (exit 66), do đó chưa có chứng nhận tự động race-free cho toàn bộ biến thể \OMP.
+  \item \textbf{Không khẳng định tối ưu toàn cục:} P12 không cắt tỉa khoảng cách, chưa tối ưu merge khi $P > K$, và các phép đo không cô lập hoàn toàn CPU frequency/nhiễu nền.
+\end{enumerate}
+
+\section{Hướng phát triển}
+\begin{itemize}
+  \item \textbf{Ngắn hạn (trước bảo vệ 26/12/2026):} hoàn tất merge PR \#2, bổ sung \texttt{seq} + Random/\KMeansPP, chạy kiểm thử chéo và đo đối chứng $\SpSeq/\EpSeq$ cùng máy Rocky Linux để thay thế các khối \textbf{PENDING}.
+  \item \textbf{Mở rộng thuật toán:} áp dụng bất đẳng thức tam giác (Elkan / Hamerly) hoặc \textit{mini-batch K-means} để giảm số phép tính khoảng cách thực tế.
+  \item \textbf{Mở rộng kiến trúc (định hướng tương lai, chưa thực hiện):} triển khai phân tán với \textbf{MPI} (Allreduce cho \texttt{sums/counts}) khi dữ liệu vượt RAM một nút; tăng tốc trên \textbf{GPU (CUDA/cuVS)} hoặc khai thác streaming out-of-core thực thụ cho tập $N \ge 10^8$.
+\end{itemize}

@@ -1,0 +1,43 @@
+% Standardized PENDING / status macros — never use fake numbers or zeros.
+\newcommand{\StatusVerified}{\tagbadge{hustteal}{VERIFIED}}
+\newcommand{\StatusBranchOnly}{\tagbadge{hustblue}{NHÁNH PHÁT TRIỂN}}
+\newcommand{\StatusPending}{\tagbadge{hustamber}{PENDING}}
+
+\newcommand{\PendingResult}[2]{%
+  \par\smallskip\noindent
+  \begin{tikzpicture}
+    \node[draw=hustamber,dashed,line width=0.75pt,fill=hustamberbg,
+          rounded corners=3pt,inner xsep=8pt,inner ysep=5pt,
+          text width=\dimexpr\linewidth-18pt\relax,align=left] {%
+      {\color{hustamber}\bfseries\small [PENDING — #1]}\\[2pt]
+      {\footnotesize\color{hustdark} #2}%
+    };
+  \end{tikzpicture}\par\smallskip
+}
+
+\newcommand{\PendingImplementation}[2]{%
+  \par\smallskip\noindent
+  \begin{tikzpicture}
+    \node[draw=hustred!80!black,dashed,line width=0.75pt,fill=hustred!6,
+          rounded corners=3pt,inner xsep=8pt,inner ysep=5pt,
+          text width=\dimexpr\linewidth-18pt\relax,align=left] {%
+      {\color{hustred}\bfseries\small [CHỜ TRIỂN KHAI / TÍCH HỢP — #1]}\\[2pt]
+      {\footnotesize\color{hustdark} #2}%
+    };
+  \end{tikzpicture}\par\smallskip
+}
+
+\newcommand{\PendingReview}[2]{%
+  \par\smallskip\noindent
+  \begin{tikzpicture}
+    \node[draw=hustblue,dashed,line width=0.7pt,fill=hustblue!6,
+          rounded corners=3pt,inner xsep=8pt,inner ysep=5pt,
+          text width=\dimexpr\linewidth-18pt\relax,align=left] {%
+      {\color{hustblue}\bfseries\small [CHỜ REVIEW — #1]}\\[2pt]
+      {\footnotesize\color{hustdark} #2}%
+    };
+  \end{tikzpicture}\par\smallskip
+}
+
+% Compact inline pending marker for tables
+\newcommand{\pendingcell}[1]{\textcolor{hustamber}{\textbf{PENDING}\,(#1)}}

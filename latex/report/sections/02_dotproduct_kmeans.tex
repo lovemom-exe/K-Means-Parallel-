@@ -1,0 +1,109 @@
+% =====================================================================
+% CHƯƠNG 3: TÍCH VÔ HƯỚNG (A1)  |  CHƯƠNG 4: THUẬT TOÁN K-MEANS (A2)
+% =====================================================================
+
+\chapter{Tích vô hướng hai vector (A1)}
+
+\section{Phát biểu bài toán và công thức}
+Cho hai vector thực $\mathbf{a}, \mathbf{b} \in \mathbb{R}^N$. Tích vô hướng (dot product) được định nghĩa bởi:
+\begin{equation}
+  s = \langle \mathbf{a}, \mathbf{b} \rangle = \sum_{i=0}^{N-1} a_i b_i.
+\end{equation}
+Với fixture kiểm chứng \texttt{dp-known} có $N=3$, $\mathbf{a} = (1, 2, 3)$ và $\mathbf{b} = (4, 5, 6)$, giá trị đúng là $s = 1\cdot 4 + 2\cdot 5 + 3\cdot 6 = 32$.
+
+\section{Thuật toán tuần tự}
+Thuật toán tuần tự duyệt tuyến tính $i = 0 \dots N-1$, tích lũy \texttt{sum += a[i] * b[i]} với kiểu \texttt{double}. Độ phức tạp thời gian là $O(N)$ và bộ nhớ phụ là $O(1)$. Bài toán này bị giới hạn chủ yếu bởi băng thông bộ nhớ (memory-bound): mỗi cặp 16 byte đọc vào chỉ thực hiện 2 phép tính dấu phẩy động (arithmetic intensity $\approx 0{,}125$ FLOP/byte).
+
+\section{Thiết kế \PCAM\ cho \DotProd}
+\begin{itemize}
+  \item \textbf{Partitioning:} mỗi tác vụ sơ cấp là một cặp phần tử $(a_i, b_i)$ tính tích $a_i b_i$.
+  \item \textbf{Communication:} các tích cục bộ cần được cộng dồn về một giá trị vô hướng $s$ duy nhất.
+  \item \textbf{Agglomeration:} gom các chỉ số $i$ thành các đoạn liên tiếp để tận dụng bộ nhớ đệm và giảm chi phí khởi tạo tác vụ.
+  \item \textbf{Mapping:} phân phối các đoạn qua \texttt{\#pragma omp for} tới $P$ luồng trên bộ nhớ chia sẻ.
+\end{itemize}
+
+\section{Các biến thể đồng bộ: Critical, Atomic và Reduction}
+Hợp đồng giao diện (\codepath{docs/DESIGN.md}) định nghĩa bốn biến thể:
+\begin{itemize}
+  \item \texttt{seq}: vòng lặp tuần tự ($P=1$), làm baseline chính thức cho A1.
+  \item \texttt{critical}: bọc thao tác cộng tổng trong \texttt{\#pragma omp critical}; an toàn nhưng tuần tự hóa mọi phần tử.
+  \item \texttt{atomic}: cập nhật tổng bằng \texttt{\#pragma omp atomic update}; giảm overhead khóa mềm nhưng chịu contention nặng ở cache line chứa biến tổng.
+  \item \texttt{reduction}: dùng \texttt{reduction(+:sum)}; mỗi luồng cộng vào thanh ghi/bộ đệm riêng rồi gộp một lần cuối vùng song song.
+\end{itemize}
+
+\section{Độ phức tạp và kiểm thử tính đúng đắn}
+Cả bốn biến thể có độ phức tạp công việc $O(N)$; với $P$ luồng, \texttt{reduction} đạt $O(N/P + \log P)$ thời gian lý thuyết và $O(P)$ bộ nhớ phụ. Giao thức correctness bao gồm bốn fixture đáp án tay (\texttt{dp-known} và các trường hợp biên như vector 0, phần tử âm, kiểm tra tràn/NaN).
+
+\section{Trạng thái triển khai và kết quả benchmark}
+Kiểm tra Git read-only ngày 21/12/2026 xác nhận:
+\begin{itemize}
+  \item Trên nhánh \texttt{main} (commit \texttt{6bc2602}), \codepath{src/dot_product/core.cpp} vẫn là placeholder trả \texttt{NOT\_IMPLEMENTED} (exit 78).
+  \item Trên nhánh phát triển \textbf{PR \#2} (\codepath{feature/sequential-and-dot-product}, commit \texttt{954f2d8}), TV2 đã triển khai cả bốn biến thể \texttt{seq}, \texttt{critical}, \texttt{atomic}, \texttt{reduction} và bộ kiểm thử \codepath{tests/correctness/test_dot_product.py}. Trạng thái chính thức: \textit{``Đã triển khai trên nhánh phát triển, đang chờ tích hợp và nghiệm thu.''}
+\end{itemize}
+
+\PendingResult{PENDING-A1-BENCHMARK}{%
+  Chưa có số liệu benchmark E0 chính thức trên cùng máy Rocky Linux cho bốn biến thể \DotProd\ ($N=10^4, 10^6, 10^7$, warmup + $\ge 5$ lượt lặp). Bảng số liệu và biểu đồ FIG23 sẽ được tự động bổ sung sau khi PR \#2 được merge và đo kiểm xong.
+}
+
+% =====================================================================
+\chapter{Thuật toán \KMeans\ (A2)}
+
+\section{Phát biểu bài toán và hàm mục tiêu SSE}
+Cho tập dữ liệu $X = \{\mathbf{x}_0, \dots, \mathbf{x}_{N-1}\} \subset \mathbb{R}^D$ và số cụm nguyên dương $K \le N$. Bài toán \KMeans\ tìm cách phân hoạch $X$ thành $K$ cụm $C_0, \dots, C_{K-1}$ (thông qua nhãn $c_i \in \{0,\dots,K-1\}$) và các tâm đại diện $\boldsymbol{\mu}_0, \dots, \boldsymbol{\mu}_{K-1} \in \mathbb{R}^D$ sao cho tổng bình phương sai số nội cụm (\SSE, hay inertia) đạt cực tiểu:
+\begin{equation}
+  \SSE(\{c_i\}, \{\boldsymbol{\mu}_c\}) = \sum_{i=0}^{N-1} \|\mathbf{x}_i - \boldsymbol{\mu}_{c_i}\|_2^2 = \sum_{i=0}^{N-1} \sum_{j=0}^{D-1} (x_{i,j} - \mu_{c_i, j})^2.
+\end{equation}
+
+\section{Khoảng cách Euclidean bình phương}
+Vì hàm $f(u) = \sqrt{u}$ đồng biến nghiêm ngặt trên $[0, +\infty)$, phép so sánh tìm tâm gần nhất dùng trực tiếp khoảng cách bình phương $d^2(\mathbf{x}_i, \boldsymbol{\mu}_c) = \sum_{j=0}^{D-1}(x_{i,j} - \mu_{c,j})^2$, giúp loại bỏ hoàn toàn chi phí tính căn bậc hai trong vòng lặp nóng mà không làm thay đổi nhãn kết quả (với cùng thứ tự tính toán).
+
+\section{Các bước của thuật toán Lloyd lặp}
+Thuật toán Lloyd \cite{lloyd1982} luân phiên tối ưu hai tập biến:
+\begin{enumerate}
+  \item \textbf{Khởi tạo (Initialization):} chọn $K$ tâm ban đầu $\boldsymbol{\mu}^{(0)}_0, \dots, \boldsymbol{\mu}^{(0)}_{K-1}$.
+  \item \textbf{Gán cụm (Assignment):} giữ cố định tâm, gán mỗi điểm vào cụm gần nhất:
+        \[
+          c_i^{(t)} = \arg\min_{c \in \{0,\dots,K-1\}} \|\mathbf{x}_i - \boldsymbol{\mu}_c^{(t)}\|_2^2.
+        \]
+  \item \textbf{Cập nhật tâm (Update):} giữ cố định nhãn, tính trung bình tọa độ mỗi cụm:
+        \[
+          \boldsymbol{\mu}_c^{(t+1)} = \frac{1}{|C_c^{(t)}|} \sum_{i \in C_c^{(t)}} \mathbf{x}_i.
+        \]
+  \item \textbf{Kiểm tra hội tụ và gán nhãn cuối (Final Assignment):} lặp cho tới khi đạt tiêu chí dừng hoặc \texttt{max\_iter}, sau đó thực hiện một lượt gán lại nhãn trên bộ tâm cuối để bảo đảm nhãn và $\SSE$ hoàn toàn nhất quán.
+\end{enumerate}
+
+\begin{figure}[htbp]
+  \centering
+  \KFig[width=0.76\linewidth]{fig_km_known_fixture}
+  \caption{Minh họa hoạt động của \KMeans\ trên dữ liệu fixture kiểm chứng thật \texttt{km-known} ($N=4, D=2, K=2$). Tâm khởi tạo $(0,0), (10,10)$ hội tụ về $(0,1), (10,11)$ với nhãn $[0,0,1,1]$ và $\SSE = 4$.}
+  \label{fig:km-known}
+\end{figure}
+
+\section{Các chiến lược khởi tạo tâm}
+\subsection{Random Initialization (PENDING)}
+Chọn ngẫu nhiên không hoàn lại $K$ điểm từ $X$ theo seed cố định để làm tâm ban đầu. Đơn giản và tốn ít thời gian nhưng nhạy cảm với cực tiểu địa phương xấu.
+
+\subsection{\KMeansPP\ (PENDING)}
+Khởi tạo có kiểm soát \cite{arthur2007kmeanspp}: chọn ngẫu nhiên tâm đầu tiên, sau đó mỗi tâm tiếp theo được lấy mẫu với xác suất tỷ lệ thuận với $D(\mathbf{x})^2$ — bình phương khoảng cách từ $\mathbf{x}$ tới tâm gần nhất đã chọn. Độ phức tạp $O(NKD)$, thường cải thiện chất lượng nghiệm và giảm số vòng lặp Lloyd.
+
+\PendingImplementation{PENDING-RANDOM-INIT / PENDING-KMEANS-PLUSPLUS}{%
+  Cả hai bộ khởi tạo chính thức đều thuộc phạm vi TV2 và chưa có trên nhánh \texttt{main}. Toàn bộ \KVerifiedTotalConfigs\ cấu hình thực nghiệm đã kiểm chứng đều sử dụng \textbf{tâm cố định là $K$ dòng đầu tiên của dataset} truyền qua \texttt{--initial-centers}. Không được diễn giải cờ metadata \texttt{init=random} trong JSON CLI thành bằng chứng đã chạy thuật toán khởi tạo Random.
+}
+
+\section{Chính sách biên, hội tụ và gán nhãn cuối}
+Theo hợp đồng v1.1 (\codepath{docs/DESIGN.md}) đã đối chiếu với \codepath{src/kmeans/parallel/lloyd.cpp}:
+\begin{itemize}
+  \item \textbf{Tie-breaking:} khi hai tâm có khoảng cách tính toán bằng nhau chính xác, chọn chỉ số cụm $c$ nhỏ hơn (\texttt{if (sum < minimum)}).
+  \item \textbf{Empty cluster:} nếu một cụm không có điểm nào được gán ($|C_c| = 0$), giữ nguyên tọa độ tâm cũ của cụm đó.
+  \item \textbf{Tiêu chuẩn hội tụ:} dừng khi dịch chuyển Euclidean lớn nhất của mọi tâm $\max_c \|\boldsymbol{\mu}_c^{(t+1)} - \boldsymbol{\mu}_c^{(t)}\|_2 \le \text{tol}$ (mặc định $\text{tol} = 10^{-4}$). Ở chế độ \texttt{--fixed-iterations yes}, chương trình luôn chạy đúng \texttt{max\_iter} vòng cập nhật phục vụ đo chi phí cố định mỗi vòng.
+  \item \textbf{Final assignment:} luôn chạy lại trên bộ tâm cuối (kể cả khi chạm trần \texttt{max\_iter}) để tính $\SSE$ và nhãn nhất quán.
+  \item \textbf{Biến thể tuần tự:} \PendingImplementation{PENDING-KMEANS-SEQUENTIAL}{Hàm \texttt{run\_kmeans(variant="seq")} trên \texttt{main} trả \texttt{NOT\_IMPLEMENTED} (exit 78), chờ TV2 triển khai và kiểm thử chéo.}
+\end{itemize}
+
+\section{Độ phức tạp thời gian và bộ nhớ}
+Với $I$ vòng lặp Lloyd và không cấp phát ma trận khoảng cách $N \times K$:
+\begin{itemize}
+  \item Thời gian tính toán: $O(I \cdot N \cdot K \cdot D)$ (đặc biệt nặng khi cả $N, K, D$ đều lớn).
+  \item Bộ nhớ dữ liệu gốc: $O(N \cdot D \cdot \text{sizeof}(T))$ (ví dụ \texttt{uint8}: $1{,}28\,\text{GB}$ cho SIFT10M, so với $10{,}24\,\text{GB}$ nếu lưu bằng \texttt{double}).
+  \item Bộ nhớ phụ của thuật toán: $O(N)$ cho mảng nhãn, $O(KD)$ cho bảng tâm, và $O(PKD)$ cho vùng nhớ tích lũy cục bộ (nếu dùng họ reduction riêng).
+\end{itemize}

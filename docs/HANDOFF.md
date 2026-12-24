@@ -487,3 +487,20 @@ Do not claim human review, TV2 integration or final acceptance.
 ### Resume publication safely
 
 All benchmark and deep-check jobs finished. No new benchmark needed. Handoff work is isolated from the live Git index. Before publication, recheck operator identity and GitHub login in the owner shell, `git fetch --all --tags`, remote diff and all branch heads. Preserve TV2 changes. Review only the intended diff, not build/cache/private paths; check secrets and licenses. If authorized and all reviews succeed, group related commits, push without force and verify the feature SHA. Use a fresh integration checkout from current remote main, repeat source/data/build/tests/CLI/LaTeX and check repository rules. Use a PR without deleting the feature branch. Never claim successful release without reading back assets and validating `--all --source release` from an anonymous clone. No paid hosting; never paste credentials into project files or chat. See DATASETS.md for checksums, source fallback and reproduction.
+
+## K89-DOCS-01 · 25/12/2026 · TV1
+
+Không commit nguyên index. 57 tệp FRC đã staged từ trước dù bị ignore.
+Cần xác nhận quyền cho style, hình và nhận diện trước khi công khai. Kiểm tra
+lại khoảng trắng style, CRLF trong 6 CSV, 6 cảnh báo tràn khung và 10 PENDING.
+Xem [hướng dẫn](../latex/README.md), [đối chiếu V2](presentation/V1_V2_REVIEW.md)
+và [nhật ký](ai_logs/codex-tv1-20261225-002719.md). Build từ index PASS,
+clone có bổ sung file ngoài PASS, clone sạch của bản mới chưa có. HEAD 6bc2602.
+Không push, mở PR hay merge. Vẫn cần hai người duyệt và kiểm thử sau commit.
+
+## K89-DOCS-01B · 25/12/2026
+
+TV1 duyệt phương án Git không có FRC. Xem [cách dựng trên Rocky](../latex/README.md).
+TV1 tự chuyển gói ngoài Git. Không lấy file từ thư mục build cũ.
+10 PENDING, 6 cảnh báo tràn khung và đối chiếu V1/V2 để xử lý sau trên Rocky.
+Giữ nguyên base 6bc2602, không tích hợp nhánh khác trong phiên.

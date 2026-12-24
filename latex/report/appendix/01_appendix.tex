@@ -1,0 +1,80 @@
+% =====================================================================
+% PHỤ LỤC: TÁI LẬP, AI USAGE, ĐÓNG GÓP & CHECKLIST R01–R12
+% =====================================================================
+
+\chapter{Hướng dẫn tái lập và mã nguồn}
+
+\section{Lệnh tái dựng tài liệu và kiểm chứng dữ liệu}
+Toàn bộ báo cáo, slide, biểu đồ và bảng số liệu được tái dựng tự động từ dữ liệu gốc (không chỉnh sửa \codepath{results/kmeans/verified/}):
+\begin{kbox}[hustblue]{Pipeline tái dựng tài liệu}
+\small\ttfamily
+\# 1. Kiểm chứng checksum và raw.jsonl vs CSV (0 sai lệch)\\
+python3 scripts/presentation/audit\_results.py\\[3pt]
+\# 2. Sinh 19 biểu đồ vector PDF/PNG, 11 bảng LaTeX và 49 macro\\
+python3 scripts/presentation/generate\_figures.py\\
+python3 scripts/presentation/generate\_tables.py\\
+python3 scripts/presentation/generate\_metrics.py\\[3pt]
+\# 3. Build slide và báo cáo (hoặc chạy pipeline tổng hợp)\\
+bash scripts/presentation/build\_documents.sh
+\end{kbox}
+
+\section{Liên kết tới dữ liệu thô}
+Báo cáo không in toàn bộ \KVerifiedRawRecords\ bản ghi thô vào PDF. Toàn bộ dữ liệu gốc đã kiểm chứng nằm tại:
+\begin{itemize}
+  \item \codepath{results/kmeans/verified/raw.jsonl} (\KVerifiedRawRecords\ bản ghi, gồm warmup).
+  \item \codepath{results/kmeans/verified/cases.json} (\KVerifiedTotalConfigs\ cấu hình).
+  \item \codepath{results/kmeans/verified/rocky89-a/official.csv} (\KVerifiedRockyAConfigs\ dòng).
+  \item \codepath{results/kmeans/verified/rocky89-b/official.csv} (\KVerifiedRockyBConfigs\ dòng).
+  \item \codepath{results/kmeans/verified/phase-k/checked.csv} (\KVerifiedPhaseKConfigs\ dòng).
+  \item \codepath{results/kmeans/verified/phase-k/traces.csv} và \codepath{silhouette.json}.
+  \item \codepath{results/kmeans/verified/SHA256SUMS} và \codepath{snapshot/provenance.json}.
+\end{itemize}
+Để xem tài liệu phân tích chi tiết của các phiên trước, tham khảo \codepath{docs/PERFORMANCE_ANALYSIS.md} và \codepath{docs/ROCKY_RESULTS.md}.
+
+\section{Ánh xạ mã nguồn chính}
+\begin{itemize}
+  \item Điều phối chính: \codepath{src/kmeans/parallel/lloyd.cpp}.
+  \item Các biến thể song song P01--P14: \codepath{src/kmeans/parallel/*.cpp}.
+  \item Ứng viên chính P12 Hybrid: \codepath{src/kmeans/parallel/hybrid.cpp} (SHA \texttt{de5e8344df27}).
+  \item Quản lý bộ nhớ và định dạng raw: \codepath{src/kmeans/parallel/storage.cpp}.
+  \item Kiểm thử oracle: \codepath{tests/correctness/check_parallel.py}.
+  \item Bản triển khai A1 (\DotProd): trên PR \#2 (\codepath{src/dot_product/core.cpp}).
+\end{itemize}
+
+\chapter{Đóng góp, AI Usage và Checklist R01--R12}
+
+\section{Tóm tắt phân công và đóng góp thực tế}
+\begin{itemize}
+  \item \textbf{TV1:} phụ trách thiết kế \PCAM, các biến thể song song A2 (P01--P14), tối ưu \OMP, hạ tầng thực nghiệm Rocky Linux, kiểm chứng checksum/provenance và tài liệu báo cáo/slide V1.
+  \item \textbf{TV2:} phụ trách A1 (\DotProd\ và kiểm thử — đã đẩy lên nhánh phát triển PR \#2, chờ merge vào \texttt{main}), \KMeans\ tuần tự, khởi tạo Random/\KMeansPP\ và kiểm thử/benchmark đối chứng (đang PENDING).
+\end{itemize}
+
+\section{Minh bạch sử dụng AI (AI Disclosure)}
+Theo \codepath{AI_USAGE.md} và các session log trong \codepath{docs/ai_logs/}, nhóm có sử dụng công cụ AI (Codex, Antigravity/Gemini) để hỗ trợ hạ tầng build/benchmark, triển khai nguyên mẫu các kernel song song theo ủy quyền tường minh, kiểm chứng tự động dữ liệu thực nghiệm, sinh biểu đồ và biên soạn tài liệu LaTeX. \textbf{Trách nhiệm học thuật:} hai sinh viên trực tiếp rà soát mã nguồn, hiểu thuật toán, xác nhận lại toàn bộ số liệu và chịu trách nhiệm cuối cùng trước hội đồng.
+
+\section{Checklist đối chiếu R01--R12 (trạng thái 21/12/2026)}
+\begin{longtable}{@{}lp{4.0cm}p{5.0cm}l@{}}
+  \caption{Đối chiếu yêu cầu R01--R12 tại thời điểm xây dựng tài liệu V1.}\label{tab:r01-r12}\\
+  \toprule
+  ID & Yêu cầu & Bằng chứng hiện có & Trạng thái \\
+  \midrule
+  \endfirsthead
+  \toprule
+  ID & Yêu cầu & Bằng chứng hiện có & Trạng thái \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endfoot
+  R01 & Nhóm $\le 3$ \& bài A1 & Roster offline; A1 có ở PR \#2 & PENDING (merge/E0) \\
+  R02 & \KMeans\ \& dataset & 14 đường song song, UCI, SIFT10M & PENDING (seq/init) \\
+  R03 & Thiết kế \PCAM & \codepath{docs/PCAM.md}, báo cáo \& slide & PENDING (ký duyệt) \\
+  R04 & Tuần tự/song song + race & 14 variant song song + oracle & PENDING (seq) \\
+  R05 & Timing/speedup/efficiency & Compute/total \& $\SpInt/\EpInt$ & PENDING ($\SpSeq$) \\
+  R06 & Quét $N/D/K$/init & $N,K$, shape, storage, trace & PENDING (E6 init) \\
+  R07 & $\ge 3 N$, $\ge 5$ lượt, IQR & A2 đến 10M, 5--10 lượt hợp lệ & PENDING (A1) \\
+  R08 & Cấu hình phần cứng/build & \codepath{provenance.json}, i9-11900H, GCC 14 & VERIFIED (TV1) \\
+  R09 & Git, tài khoản riêng, nguồn & Commit history, \codepath{THIRD_PARTY.md} & PENDING (review) \\
+  R10 & Mã, build/run, README & Pipeline + replay + SHA256SUMS & PENDING (clean clone) \\
+  R11 & Báo cáo, slide, CSV, script & Bộ tài liệu V1 tự động tái lập & DRAFT V1 \\
+  R12 & AI\_USAGE, kiểm tra race/lỗi & ASan/UBSan sạch; TSan P13 sạch & PENDING (ký duyệt) \\
+\end{longtable}

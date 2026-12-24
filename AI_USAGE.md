@@ -247,3 +247,19 @@ student review, final choice or commit inferred. All pending.
 ### AI-20261214-002 · TV1 · hermes-tv1-20261214-share · 02:04–02:48 ICT
 
 Hermes Desktop / gpt-6.3-astra-900k / openai-codex. TV1 requested K04 completion, common dataset delivery with verified licenses/checksums, LaTeX update and gated GitHub integration. AI checked the existing jobs without rerunning them; added release packaging, resume/retry, fixed-center replay, sanitized evidence export and documentation. Kept the supplied theme private and built a public fallback. Initial tests failed before each feature. Corrected the XeLaTeX variable font issue by using a static Liberation font. Verification: `scripts/export_evidence.py`, pytest, CTest, downloader checksums, CLI dry runs, XeLaTeX and visual checks as in WORKLOG; test commands passed except explicitly unimplemented TV2 paths and host-only skips. Auth and protected-file gates not passed. No fabricated baseline, no publication claimed. Independent review requested. Human acceptance, changes, attribution review and commits pending.
+
+### AI-20261225-001 · TV1 · K89-DOCS-01
+
+Codex / GPT-6 hỗ trợ kiểm tra và đóng gói LaTeX, sửa quy trình build và
+đối chiếu V1/V2. Xem [nhật ký và kết quả](docs/ai_logs/codex-tv1-20261225-002719.md).
+Chưa duyệt phát hành hay có commit mới.
+
+### AI-20261225-002 · TV1 · codex-tv1-20261225-004222
+
+25/12/2026 từ 00:42 ICT, Codex / GPT-6. TV1 yêu cầu K89-DOCS-01B, duyệt
+commit và push source không có FRC trên docs/final-presentation. Đã áp dụng
+thay đổi index, README, latex/README, .gitignore, sáu CSV và log. Không đổi
+nội dung học thuật. git restore --staged giới hạn đúng bundle, sha256sum -c,
+so sánh từng trường CSV bằng Python và git diff --cached --check đều trả 0.
+TV1 duyệt phạm vi, chưa ghi nhận sửa tay. Commit và kiểm thử sau push đang
+chờ tại thời điểm ghi log. TV1 và TV2 duyệt nội dung sau trên Rocky.

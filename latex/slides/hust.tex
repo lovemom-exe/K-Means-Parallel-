@@ -1,0 +1,61 @@
+% Local HUST Blue 16:9 presentation wrapper (theme asset is gitignored).
+\documentclass[t,aspectratio=169,10pt]{beamer}
+\input{shared/preamble.tex}
+
+\newcommand{\HustDeckDir}{HUST_THEME_BEAMER___LATEX_BY_FRC}
+\newcommand{\slideContentLeftMargin}{0.65cm}
+\newcommand{\slideContentRightMargin}{0.65cm}
+\newcommand{\hustHeaderHeight}{1.28cm}
+\usetheme[blue,169]{HUST}
+\graphicspath{{\HustDeckDir/images/}{./}}
+\useThickBar
+\useStyleHustOnly
+
+\setbeamercolor{structure}{fg=hustblue}
+\setbeamercolor{block title}{bg=hustblue,fg=white}
+\setbeamercolor{block body}{bg=hustsoftbg,fg=hustdark}
+\setbeamercolor{itemize item}{fg=hustblue}
+\setbeamercolor{itemize subitem}{fg=hustteal}
+\setbeamertemplate{itemize item}[circle]
+\setbeamertemplate{itemize subitem}[triangle]
+\setbeamertemplate{caption}[numbered]
+\setbeamerfont{caption}{size=\scriptsize}
+\setbeamerfont{frametitle}{series=\bfseries,size=\large}
+
+\renewcommand{\titlePageTitleX}{-0.4cm}
+\renewcommand{\titlePageTitleY}{-0.1cm}
+\renewcommand{\hustTitleAlign}{\alignLeft}
+\renewcommand{\hustSubtitleAlign}{\alignLeft}
+\renewcommand{\hustAuthorAlign}{\alignLeft}
+\renewcommand{\hustInstAlign}{\alignLeft}
+
+\title{\texorpdfstring{Tích vô hướng và\\K-means song song}{\GroupTitle}}
+\subtitle{\GroupCourse\ · \GroupTopic}
+\author{\GroupMembers}
+\institute{Đại học Bách khoa Hà Nội (HUST) · Bảo vệ: \GroupDate}
+\date{\GroupDate}
+
+\begin{document}
+\husttitlepage
+\showPageNumber
+
+% Phần phụ lục đặt trước phần nội dung chính theo yêu cầu
+\input{slides/appendix/01_backup.tex}
+
+% Phần nội dung trình bày chính
+\input{slides/sections/01_intro_dotproduct.tex}
+\input{slides/sections/02_kmeans_pcam.tex}
+\input{slides/sections/03_variants_hybrid.tex}
+\input{slides/sections/04_experiments.tex}
+
+% Slide cuối cùng: Cảm ơn
+\hidePageNumber
+\hustcontactpage{Cảm ơn thầy và các bạn!}{%
+  \textbf{\GroupMembers}\\[4pt]
+  \GroupCourse\ · \GroupTopic\\
+  Bảo vệ: \GroupDate\\[6pt]
+  {\footnotesize\color{hustslate}Repository: \texttt{lovemom-exe/K-Means-Parallel-}\\
+  Rất mong nhận được góp ý từ thầy và các bạn!}
+}
+
+\end{document}

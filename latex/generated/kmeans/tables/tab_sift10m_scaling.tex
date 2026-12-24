@@ -1,0 +1,23 @@
+\begin{tabular}{lrrrrr}
+\toprule
+Phương pháp & $P$ & Compute (ms) & IQR (ms) & $S_P^{\text{int}}$ & $E_P^{\text{int}}$ (\%) \\
+\midrule
+P05 Local Red. & 1 & 28102.24 & 33.22 & 1.000$\times$ & 100.00\% \\
+P05 Local Red. & 2 & 15056.82 & 345.96 & 1.866$\times$ & 93.32\% \\
+P05 Local Red. & 4 & 8686.51 & 29.40 & 3.235$\times$ & 80.88\% \\
+P05 Local Red. & 8 & 5710.43 & 385.33 & 4.921$\times$ & 61.52\% \\
+P05 Local Red. & 16 & 5434.93 & 421.07 & 5.171$\times$ & 32.32\% \\
+\midrule
+P09 Cache-aware & 1 & 27877.35 & 445.59 & 1.000$\times$ & 100.00\% \\
+P09 Cache-aware & 2 & 14894.83 & 313.88 & 1.872$\times$ & 93.58\% \\
+P09 Cache-aware & 4 & 8382.79 & 17.90 & 3.326$\times$ & 83.14\% \\
+P09 Cache-aware & 8 & 5213.19 & 76.59 & 5.347$\times$ & 66.84\% \\
+P09 Cache-aware & 16 & 5168.14 & 258.34 & 5.394$\times$ & 33.71\% \\
+\midrule
+P12 Hybrid & 1 & 9637.81 & 83.10 & 1.000$\times$ & 100.00\% \\
+P12 Hybrid & 2 & 5196.77 & 114.55 & 1.855$\times$ & 92.73\% \\
+P12 Hybrid & 4 & 2971.93 & 85.70 & 3.243$\times$ & 81.07\% \\
+\textbf{P12 Hybrid} & \textbf{8} & \textbf{2095.57} & \textbf{43.57} & \textbf{4.599$\times$} & \textbf{57.49\%} \\
+\textbf{P12 Hybrid} & \textbf{16} & \textbf{1656.48} & \textbf{184.60} & \textbf{5.818$\times$} & \textbf{36.36\%} \\
+\bottomrule
+\end{tabular}

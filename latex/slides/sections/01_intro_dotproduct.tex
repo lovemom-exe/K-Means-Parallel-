@@ -1,0 +1,112 @@
+% =====================================================================
+% SLIDES 02–04: Bài toán, mục tiêu & Tích vô hướng (A1)
+% =====================================================================
+
+\begin{frame}{Bài toán, mục tiêu và câu hỏi nghiên cứu}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+    \begin{kbox}[hustblue]{Phạm vi đề tài — Nhóm 89}
+      \begin{itemize}\footnotesize
+        \item \textbf{A1 (\DotProd):} Tích vô hướng hai vector $N$ phần tử trên CPU đa luồng (\OMP).
+        \item \textbf{A2 (\KMeans):} Phân cụm Lloyd tuần tự và song song trên dữ liệu lớn đến $N=10^7$.
+        \item \textbf{Trạng thái:} A2 song song (P01--P14) đã có bằng chứng Rocky; A1 và bản tuần tự A2 chờ tích hợp PR \#2/TV2.
+      \end{itemize}
+    \end{kbox}
+    \vspace{0.08cm}
+    \begin{kbox}[hustteal]{Mục tiêu chính}
+      \footnotesize Thiết kế \PCAM\ chuẩn, xử lý tranh chấp an toàn, đo lường minh bạch (warmup, $\ge 5$ lượt, median/IQR) và tái lập hoàn toàn.
+    \end{kbox}
+
+    \column{0.48\textwidth}
+    \begin{kbox}[hustslate]{Câu hỏi nghiên cứu (RQ)}
+      \begin{enumerate}\footnotesize
+        \item Cơ chế đồng bộ nào giảm tranh chấp tốt nhất?
+        \item \textbf{P12 Hybrid} mở rộng theo $P$, $N$, $K$ ra sao trên CPU 8C/16T?
+        \item Thành phần nào trong P12 thực sự đóng góp (ablation)?
+        \item Dtype (\texttt{u8}--\texttt{f64}) và layout ảnh hưởng thế nào?
+      \end{enumerate}
+    \end{kbox}
+    \vspace{0.08cm}
+    \centering
+    \metriccard{1.95cm}{\KVerifiedTotalConfigs}{cấu hình đo}\hspace{4pt}
+    \metriccard{1.95cm}{\KVerifiedMeasuredRecords}{mẫu hợp lệ}\hspace{4pt}
+    \metriccard{1.95cm}{14}{phương pháp A2}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Bài toán A1: Tích vô hướng hai vector (\DotProd)}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.52\textwidth}
+    \textbf{Định nghĩa:} Với hai vector $\mathbf{a}, \mathbf{b} \in \mathbb{R}^N$:
+    \[
+      s = \langle \mathbf{a}, \mathbf{b} \rangle = \sum_{i=0}^{N-1} a_i \cdot b_i
+    \]
+    \begin{itemize}\small
+      \item \textbf{Độ phức tạp:} $O(N)$ phép nhân-cộng; bộ nhớ phụ $O(1)$ tuần tự, $O(P)$ song song.
+      \item \textbf{Đặc điểm:} Không gian độc lập từng cặp $(a_i, b_i)$, chỉ phụ thuộc ở phép cộng gộp cuối.
+      \item \textbf{Fixture kiểm chứng (\texttt{dp-known}):}
+            $\mathbf{a}=(1,2,3),\; \mathbf{b}=(4,5,6) \Rightarrow s = \mathbf{32}$.
+    \end{itemize}
+
+    \column{0.44\textwidth}
+    \centering
+    \begin{tikzpicture}[scale=0.82,transform shape,
+      box/.style={draw=hustblue,fill=hustsoftbg,rounded corners=2pt,minimum height=0.65cm,font=\scriptsize},
+      arr/.style={-{Stealth[length=2mm]},thick,hustslate}]
+      \node[box,minimum width=1.4cm,fill=hustblue!12] (c0) at (0,3.2) {T0: $i \in [0, \frac{N}{P})$};
+      \node[box,minimum width=1.4cm,fill=hustteal!12] (c1) at (2.1,3.2) {T1: $i \in [\frac{N}{P}, \frac{2N}{P})$};
+      \node[box,minimum width=1.4cm,fill=hustamber!15] (c2) at (4.2,3.2) {T$p$: phần còn lại};
+
+      \node[box,minimum width=1.3cm] (p0) at (0,2.0) {$s_0 = \sum a_i b_i$};
+      \node[box,minimum width=1.3cm] (p1) at (2.1,2.0) {$s_1 = \sum a_i b_i$};
+      \node[box,minimum width=1.3cm] (p2) at (4.2,2.0) {$s_p = \sum a_i b_i$};
+
+      \node[box,minimum width=3.4cm,fill=hustblue,text=white,font=\scriptsize\bfseries] (red) at (2.1,0.7) {Gộp tổng: $s = s_0 + s_1 + \dots + s_p$};
+
+      \draw[arr] (c0) -- (p0);
+      \draw[arr] (c1) -- (p1);
+      \draw[arr] (c2) -- (p2);
+      \draw[arr] (p0) -- (red);
+      \draw[arr] (p1) -- (red);
+      \draw[arr] (p2) -- (red);
+
+      \node[font=\tiny\color{hustslate},align=center] at (2.1,0.0) {Minh họa phân hoạch \PCAM\ cho \DotProd};
+    \end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Song song hóa \DotProd\ và trạng thái A1}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.56\textwidth}
+    {\footnotesize\setlength{\tabcolsep}{4pt}
+    \begin{tabular}{@{}lll@{}}
+      \toprule
+      Biến thể & Cơ chế gộp & Đánh đổi \\
+      \midrule
+      \texttt{seq} & Vòng lặp tuần tự & Baseline ($P=1$) \\
+      \texttt{critical} & \texttt{omp critical} & Tuần tự hóa mỗi bước \\
+      \texttt{atomic} & \texttt{omp atomic} & Tranh chấp biến tổng \\
+      \texttt{reduction} & \texttt{reduction(+:s)} & Biến cục bộ, gộp cây \\
+      \bottomrule
+    \end{tabular}}
+    \vspace{0.35cm}
+    \begin{kbox}[hustblue]{Trạng thái triển khai (audit Git 21/12/2026)}
+      \footnotesize
+      \textbf{PR \#2 (\texttt{feature/sequential-and-dot-product}):}
+      Đã triển khai \texttt{src/dot\_product/core.cpp} (4 biến thể) và bộ test
+      \texttt{test\_dot\_product.py} trên nhánh phát triển,
+      \textbf{đang chờ tích hợp vào \texttt{main} và nghiệm thu}.
+    \end{kbox}
+
+    \column{0.40\textwidth}
+    \PendingResult{PENDING-A1-BENCHMARK}{%
+      Chưa có số liệu benchmark E0 chính thức trên cùng máy Rocky Linux cho
+      \texttt{seq}, \texttt{critical}, \texttt{atomic}, \texttt{reduction}
+      (N=10K, 1M, 10M; $\ge 5$ lượt sau warmup).\\[4pt]
+      Không dùng số liệu ước lượng hoặc giả lập.
+    }
+    \vspace{0.15cm}
+    {\footnotesize\color{hustslate}Kỳ vọng kỹ thuật (chưa xác nhận bằng đo đạc):
+    \texttt{reduction} giảm chi phí đồng bộ so với \texttt{critical}/\texttt{atomic} khi $N$ lớn.}
+  \end{columns}
+\end{frame}

@@ -1,0 +1,332 @@
+{
+  "audit_version": "K89-DOCS-FINAL-V1",
+  "sha256sums": {
+    "checked": 24,
+    "mismatches": []
+  },
+  "counts": {
+    "rocky89_a_configs": 146,
+    "rocky89_b_configs": 28,
+    "phase_k_configs": 115,
+    "total_configs": 289,
+    "cases_json_count": 289,
+    "raw_records_total": 1769,
+    "warmup_records": 289,
+    "measured_records": 1480,
+    "rep_distribution": {
+      "5": 282,
+      "10": 7
+    },
+    "warmup_distribution": {
+      "1": 289
+    },
+    "prefix_total_records": {
+      "rocky89-a": 876,
+      "rocky89-b": 168,
+      "phase-k": 725
+    },
+    "prefix_measured_records": {
+      "rocky89-a": 730,
+      "rocky89-b": 140,
+      "phase-k": 610
+    },
+    "phase_k_groups": {
+      "ablate": 13,
+      "affinity": 7,
+      "compare": 8,
+      "five": 1,
+      "full": 4,
+      "kconv": 4,
+      "kgrid": 15,
+      "layout": 18,
+      "million": 8,
+      "profile": 13,
+      "scale": 15,
+      "sensitivity": 3,
+      "storage": 5,
+      "ten": 1
+    },
+    "rocky89_a_studies": {
+      "official": 146
+    },
+    "rocky89_b_studies": {
+      "official": 28
+    },
+    "phase_k_case_count_in_raw": 115,
+    "pk_id_samples": [
+      "phase-k/ablate/0",
+      "phase-k/ablate/1",
+      "phase-k/ablate/10",
+      "phase-k/ablate/11",
+      "phase-k/ablate/12"
+    ],
+    "distinct_center_files": 13,
+    "distinct_center_shas_in_cases": 0
+  },
+  "quality_checks": {
+    "rc_nonzero": 0,
+    "status_bad": 0,
+    "threads_mismatch": 0,
+    "discrepancies": []
+  },
+  "provenance": {
+    "hardware": "Intel Core i9-11900H, 8C/16T, 30 GiB RAM, CPU only, Rocky Linux",
+    "compiler": "g++ (GCC) 14.4.1 20260724 (Red Hat 14.4.1-5)",
+    "checkpoint": "checkpoint-04",
+    "hybrid_src_sha256": "de5e8344df27466a41fd4bb0cabb7cdd59d0dd8ee6f7854f095886fcf2177c1c",
+    "hybrid_snapshot_sha256": "0a8e9dd65910292c6054fdae48d8b579fcf7f48d67d8957baca18cec0ea7f67e",
+    "hybrid_matches_snapshot": false,
+    "hybrid_base_binary_sha256": "90257fad919731abe6e332fcfb8bab75d4661ae9ad9e001d20a2b1f25918fade",
+    "hybrid_prov_source_sha256": "de5e8344df27466a41fd4bb0cabb7cdd59d0dd8ee6f7854f095886fcf2177c1c",
+    "note": "Initial benchmarks (rocky89-a, rocky89-b, phase-k) were measured from a dirty working tree based on commit 0a26571. Fixed initial centers (first K rows) were passed via --initial-centers for all 289 verified configurations; init=random in CLI metadata does NOT represent a Random initializer run."
+  },
+  "reference_verification": {
+    "sift10m_hybrid_scale": {
+      "8": {
+        "compute_ms": 2095.567504,
+        "iqr_ms": 43.56923299999971,
+        "speedup": 4.599142488897842,
+        "efficiency": 0.5748928111122302
+      },
+      "16": {
+        "compute_ms": 1656.47946,
+        "iqr_ms": 184.59562899999992,
+        "speedup": 5.818251163826686,
+        "efficiency": 0.36364069773916785
+      },
+      "4": {
+        "compute_ms": 2971.925976,
+        "iqr_ms": 85.7019150000001,
+        "speedup": 3.242952086906218,
+        "efficiency": 0.8107380217265545
+      },
+      "2": {
+        "compute_ms": 5196.772427,
+        "iqr_ms": 114.55460500000027,
+        "speedup": 1.854576793843507,
+        "efficiency": 0.9272883969217535
+      },
+      "1": {
+        "compute_ms": 9637.813546,
+        "iqr_ms": 83.10361000000012,
+        "speedup": 1.0,
+        "efficiency": 1.0
+      }
+    },
+    "p12_full_convergence": {
+      "s5m": {
+        "group": "five",
+        "iterations": 368,
+        "compute_s": 210.944524965,
+        "iqr_s": 1.7748920729999955,
+        "sse": 548727782259.58984,
+        "peak_kib": 667808
+      },
+      "syn100": {
+        "group": "full",
+        "iterations": 188,
+        "compute_s": 0.473962735,
+        "iqr_s": 0.073364415,
+        "sse": 10244531.330079604,
+        "peak_kib": 35500
+      },
+      "s100": {
+        "group": "full",
+        "iterations": 171,
+        "compute_s": 1.910212415,
+        "iqr_s": 0.12464180699999997,
+        "sse": 11033388219.62524,
+        "peak_kib": 35628
+      },
+      "syn1m": {
+        "group": "full",
+        "iterations": 286,
+        "compute_s": 7.584289845,
+        "iqr_s": 0.039270594000000526,
+        "sse": 58477077.64333329,
+        "peak_kib": 261876
+      },
+      "s1m": {
+        "group": "full",
+        "iterations": 497,
+        "compute_s": 57.096947121,
+        "iqr_s": 0.7402230820000041,
+        "sse": 109878063581.17653,
+        "peak_kib": 136772
+      },
+      "s10m": {
+        "group": "ten",
+        "iterations": 377,
+        "compute_s": 431.964084034,
+        "iqr_s": 1.4491216999999597,
+        "sse": 1096994946230.4375,
+        "peak_kib": 1331948
+      }
+    },
+    "conv_1m": {
+      "syn1m": {
+        "hybrid": {
+          "iterations": 286,
+          "compute_s": 7.584289845,
+          "iqr_s": 0.039270594000000526,
+          "sse": 58477077.64333329
+        },
+        "cache_aware": {
+          "iterations": 286,
+          "compute_s": 21.843924811,
+          "iqr_s": 0.38590151100000003,
+          "sse": 58477077.6433333
+        },
+        "local": {
+          "iterations": 286,
+          "compute_s": 23.629413167,
+          "iqr_s": 0.7148822069999987,
+          "sse": 58477077.6433333
+        },
+        "simd": {
+          "iterations": 286,
+          "compute_s": 17.557959652,
+          "iqr_s": 0.2364859099999994,
+          "sse": 58477077.6433333
+        },
+        "atomic": {
+          "iterations": 286,
+          "compute_s": 61.202735878,
+          "iqr_s": 1.2959506220000039,
+          "sse": 58477077.643333316
+        }
+      },
+      "s1m": {
+        "hybrid": {
+          "iterations": 497,
+          "compute_s": 57.096947121,
+          "iqr_s": 0.7402230820000041,
+          "sse": 109878063581.17653
+        },
+        "cache_aware": {
+          "iterations": 497,
+          "compute_s": 154.264958145,
+          "iqr_s": 0.5612402560000191,
+          "sse": 109878063581.17654
+        },
+        "local": {
+          "iterations": 497,
+          "compute_s": 158.54273738499998,
+          "iqr_s": 2.7095533440000144,
+          "sse": 109878063581.17653
+        },
+        "simd": {
+          "iterations": 497,
+          "compute_s": 237.732775742,
+          "iqr_s": 2.676884670999978,
+          "sse": 109878063581.17653
+        },
+        "atomic": {
+          "iterations": 497,
+          "compute_s": 297.34332066099995,
+          "iqr_s": 3.4158931800000136,
+          "sse": 109878063581.17653
+        }
+      }
+    },
+    "ablation_timing": {
+      "base": {
+        "compute_ms": 58.672262,
+        "iqr_ms": 14.966709999999992,
+        "cell": "0"
+      },
+      "nosimd": {
+        "compute_ms": 107.836302,
+        "iqr_ms": 25.533219000000003,
+        "cell": "1"
+      },
+      "unfused": {
+        "compute_ms": 64.930781,
+        "iqr_ms": 1.4562150000000003,
+        "cell": "2"
+      },
+      "fresh": {
+        "compute_ms": 65.191465,
+        "iqr_ms": 11.593830999999994,
+        "cell": "3"
+      },
+      "unaligned": {
+        "compute_ms": 56.763299,
+        "iqr_ms": 18.552371000000008,
+        "cell": "4"
+      },
+      "serialmerge": {
+        "compute_ms": 67.890479,
+        "iqr_ms": 14.776629,
+        "cell": "5"
+      },
+      "notile": {
+        "compute_ms": 65.769979,
+        "iqr_ms": 4.590911999999989,
+        "cell": "6"
+      },
+      "generic": {
+        "compute_ms": 59.946339,
+        "iqr_ms": 25.125024999999994,
+        "cell": "7"
+      },
+      "tile32": {
+        "compute_ms": 57.90779,
+        "iqr_ms": 7.098498999999997,
+        "cell": "8"
+      },
+      "tile64": {
+        "compute_ms": 66.071067,
+        "iqr_ms": 10.569192999999999,
+        "cell": "9"
+      },
+      "tile256": {
+        "compute_ms": 66.308782,
+        "iqr_ms": 25.920445,
+        "cell": "10"
+      },
+      "tile512": {
+        "compute_ms": 67.83793,
+        "iqr_ms": 10.909389999999995,
+        "cell": "11"
+      },
+      "tile1024": {
+        "compute_ms": 59.385323,
+        "iqr_ms": 13.542047000000004,
+        "cell": "12"
+      }
+    }
+  },
+  "silhouette_summary": {
+    "4": {
+      "iterations": 51,
+      "converged": true,
+      "sse": 11900662815.316488,
+      "sampled_silhouette": 0.059379854378783695
+    },
+    "8": {
+      "iterations": 171,
+      "converged": true,
+      "sse": 11033388219.62524,
+      "sampled_silhouette": 0.052746769465473034
+    },
+    "16": {
+      "iterations": 66,
+      "converged": true,
+      "sse": 10089432794.952278,
+      "sampled_silhouette": 0.046788181373742035
+    },
+    "32": {
+      "iterations": 187,
+      "converged": true,
+      "sse": 9331281634.206854,
+      "sampled_silhouette": 0.04018041414359454
+    },
+    "64": {
+      "iterations": 144,
+      "converged": true,
+      "sse": 8623498642.69378,
+      "sampled_silhouette": 0.029708230256480783
+    }
+  }
+}

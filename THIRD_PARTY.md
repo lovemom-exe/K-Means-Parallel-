@@ -73,3 +73,11 @@ New parallel implementations are Codex-authored project code, not copied third-p
 ## datasets-v1 · 14/12/2026
 
 Synthetic and hand-built examples: Group 89, MIT (repository LICENSE). Iris, Pendigits and Covertype: separate notices under `data/datasets-v1/manifests/`, exact source CSV plus float64 features and separated labels. The descriptors in SIFT10M are the first ten million originals, with only the count header changed; CC0 per the BIGANN listing. No raw photos or re-encoded dtype copies. `NOTICE.txt` is included in each ZIP. Source links apply to data, not an endorsement of the project. The supplied HUST style and images remain offline pending clearance.
+
+## K89-DOCS-01 · 25/12/2026
+
+Chưa xác minh giấy phép cho bộ Habee / FRC ngày 2025/12/12 và ảnh nhận diện.
+Bản V1 dùng style gốc và ba nền xanh 16:9 (title, content-hust-thick,
+end-empty). Giữ riêng cả bộ, kể cả khi đã staged. Không áp dụng MIT của
+repo cho các tệp này. Font Liberation 2.1.5 (SIL OFL 1.1) dùng từ hệ thống,
+không phân phối tệp font. Xem [Liberation Fonts](https://github.com/liberation-fonts/liberation-fonts).

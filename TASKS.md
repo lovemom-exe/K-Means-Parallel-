@@ -99,3 +99,15 @@ TV2 and sequential speedup/efficiency PENDING. Internal 24/12; defense 26/12.
 ## DATA-SHARE-01 · 14/12/2026 · TV1 · BLOCKED on publication only
 
 Hermes writer: verified K04 and staged release material outside Git. See WORKLOG and docs/HANDOFF.md. Technical publication rights granted conditionally; repository identity, GitHub auth and protected instruction approval still required. Do not publish unlicensed branding. TV2 baseline and final student signoff PENDING. Internal 24/12/2026, defense 26/12/2026.
+
+## K89-DOCS-01 · TV1 · 25/12/2026
+
+Claim codex-tv1-20261225-002719, đóng gói và kiểm thử LaTeX, scripts/presentation, tài liệu và log.
+
+BUILD PASS từ index. PUBLISH BLOCKED vì FRC, diff check và duyệt nội dung.
+
+## K89-DOCS-01B · 25/12/2026 · TV1
+
+Claim codex-tv1-20261225-004222. Xuất bản source V1, giữ FRC offline, kiểm tra bản clone.
+
+TV1 duyệt phát hành không kèm FRC, giữ V1 và chuyển các mục nội dung sang Rocky.

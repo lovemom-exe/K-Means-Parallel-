@@ -1,0 +1,210 @@
+% =====================================================================
+% SLIDES 05–10: Bài toán K-means, Lloyd, PCAM & Race condition
+% =====================================================================
+
+\begin{frame}{Bài toán A2: Phân cụm \KMeans\ và hàm mục tiêu SSE}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.47\textwidth}
+    Cho tập dữ liệu $X = \{\mathbf{x}_0,\dots,\mathbf{x}_{N-1}\} \subset \mathbb{R}^D$ và số cụm $K$. Tìm nhãn $c_i \in \{0,\dots,K-1\}$ và tâm $\boldsymbol{\mu}_0,\dots,\boldsymbol{\mu}_{K-1}$ cực tiểu hóa:
+    \[
+      \SSE = \sum_{i=0}^{N-1} \|\mathbf{x}_i - \boldsymbol{\mu}_{c_i}\|_2^2
+           = \sum_{i=0}^{N-1} \sum_{j=0}^{D-1} (x_{i,j} - \mu_{c_i,j})^2
+    \]
+    \begin{itemize}\small
+      \item Dùng khoảng cách \textbf{Euclidean bình phương} (bỏ $\sqrt{\cdot}$ do bảo toàn thứ tự).
+      \item \textbf{Tie-breaking:} chọn chỉ số cụm $c$ nhỏ nhất.
+      \item \textbf{Cụm rỗng:} giữ nguyên tâm cũ (policy v1.1).
+    \end{itemize}
+
+    \column{0.50\textwidth}
+    \centering
+    \KFig[width=\linewidth]{fig_km_known_fixture}
+    \vspace{-2pt}
+    {\tiny\color{hustslate}Dữ liệu fixture thật \texttt{km-known} ($N=4,D=2,K=2$): tâm đầu $(0,0),(10,10)\Rightarrow$ nhãn $[0,0,1,1]$, $\SSE=4$.}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Thuật toán Lloyd lặp và tiêu chuẩn hội tụ}
+  \centering
+  \begin{tikzpicture}[scale=0.90,transform shape,
+    stepbox/.style={draw=hustblue,fill=hustsoftbg,rounded corners=3pt,
+                    minimum width=2.45cm,minimum height=1.10cm,align=center,font=\small},
+    decbox/.style={diamond,aspect=2.1,draw=hustteal,fill=hustteal!10,
+                   align=center,font=\scriptsize\bfseries,inner sep=1.5pt},
+    arr/.style={-{Stealth[length=2.2mm]},thick,hustdark}]
+
+    \node[stepbox,fill=hustblue!12] (init) at (0,0) {\textbf{1. Init}\\Khởi tạo $K$ tâm\\{\tiny(cố định / rand / ++)}};
+    \node[stepbox,fill=hustblue,text=white] (assign) at (3.4,0) {\textbf{2. Assignment}\\Gán nhãn $c_i$ gần nhất\\{\tiny$O(NKD)$}};
+    \node[stepbox,fill=hustteal!15,draw=hustteal] (upd) at (6.8,0) {\textbf{3. Update}\\$\boldsymbol{\mu}_c = \frac{1}{|C_c|}\sum_{i\in C_c}\mathbf{x}_i$\\{\tiny$O(ND+KD)$}};
+    \node[decbox] (chk) at (10.3,0) {$\max_c \|\Delta\boldsymbol{\mu}_c\|_2$\\$\le \text{tol}$ hoặc cap?};
+    \node[stepbox,fill=hustamberbg,draw=hustamber] (fin) at (10.3,-2.05) {\textbf{4. Final pass}\\Gán lại nhãn cuối\\và tính $\SSE$ cuối};
+
+    \draw[arr] (init) -- (assign);
+    \draw[arr] (assign) -- (upd);
+    \draw[arr] (upd) -- (chk);
+    \draw[arr] (chk) -- node[right,font=\scriptsize\color{hustamber}]{Có} (fin);
+    \draw[arr,hustred!80!black] (chk.north) -- ++(0,0.75) -| node[pos=0.25,above,font=\scriptsize]{Chưa (vòng $t+1$)} (assign.north);
+
+    % Bottom explanatory note boxes
+    \node[draw=hustborder,fill=white,rounded corners=2pt,text width=6.6cm,align=left,font=\scriptsize] at (3.4,-2.05) {%
+      \textbf{Lưu ý triển khai trong repo (\texttt{lloyd.cpp}):}\\
+      \textbullet\ Mặc định $\text{tol}=10^{-4}$; \texttt{converged} kiểm tra dịch chuyển tâm cực đại.\\
+      \textbullet\ \textbf{Final assignment} luôn chạy lại trên tâm cuối (kể cả khi chạm \texttt{max\_iter}) để nhãn và $\SSE$ khớp hoàn toàn.};
+  \end{tikzpicture}
+  \vspace{0.10cm}
+  \begin{kbox}[hustamber]{Trạng thái các thành phần thuộc TV2}
+    \footnotesize \textbf{Tuần tự (\texttt{seq})}, \textbf{Random init} và \textbf{\KMeansPP}: đang \textbf{PENDING} trên \texttt{main}. Mọi số đo hiện có dùng \texttt{--initial-centers} cố định ($K$ dòng đầu của dataset).
+  \end{kbox}
+\end{frame}
+
+\begin{frame}{Tại sao cần song song hóa \KMeans?}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.54\textwidth}
+    \begin{itemize}\small
+      \item \textbf{Độ phức tạp tổng:} $O(I \cdot N \cdot K \cdot D)$ — tăng tuyến tính theo cả bốn tham số.
+      \item \textbf{Nút thắt chính (Hot loop):} Pha \textbf{Assignment} chiếm phần lớn phép tính dấu phẩy động ($N \times K \times D$ phép trừ-nhân-cộng mỗi vòng).
+      \item \textbf{Bộ nhớ dữ liệu:} Không cấp phát ma trận khoảng cách $N \times K$ ($10^7 \times 8 \times 8\,\text{B} = 640\,\text{MB}$ lãng phí).
+      \item \textbf{Quy mô SIFT10M:} $N=10^7, D=128, K=8$:
+            mỗi vòng lặp duyệt $\approx \mathbf{10{,}24}$ tỷ phép tính $(x-{\mu})^2$.
+    \end{itemize}
+
+    \column{0.42\textwidth}
+    \centering
+    \begin{tikzpicture}[
+      b/.style={draw=hustblue,fill=hustsoftbg,rounded corners=2.5pt,minimum width=4.6cm,minimum height=0.82cm,align=center,font=\scriptsize}]
+      \node[b,fill=hustblue,text=white] at (0,3.2) {\textbf{SIFT10M: 1 vòng Assignment}\\$10^7 \times 8 \times 128 = 10{,}24 \times 10^9$ chiều};
+      \node[b,fill=hustteal!15,draw=hustteal] at (0,2.05) {\textbf{Hội tụ 377 vòng (thực tế)}\\$\approx 3{,}86 \times 10^{12}$ lượt tính chiều};
+      \node[b,fill=hustamberbg,draw=hustamber] at (0,0.9) {\textbf{Payload \texttt{uint8} AoS}\\$10^7 \times 128\,\text{B} \approx 1{,}28\,\text{GB}$};
+      \node[b,fill=hustred!8,draw=hustred!70] at (0,-0.25) {\textbf{Nếu ép toàn bộ sang \texttt{double}}\\$\approx 10{,}24\,\text{GB}$ (gấp $8\times$ băng thông)};
+    \end{tikzpicture}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Thiết kế song song theo mô hình \PCAM\ (Foster, 1995)}
+  \centering
+  \begin{tikzpicture}[scale=0.88,transform shape,
+    pbox/.style={draw=hustblue,fill=hustsoftbg,rounded corners=3pt,text width=2.95cm,
+                 minimum height=2.65cm,align=left,inner sep=5pt,font=\scriptsize},
+    arr/.style={-{Stealth[length=2.2mm]},very thick,hustblue}]
+
+    \node[pbox] (P) at (0,0) {\centering{\color{hustblue}\bfseries\small P — Partitioning}\par\vspace{4pt}\raggedright
+      \textbullet\ Chia theo \textbf{điểm dữ liệu $i \in [0,N)$}.\\
+      \textbullet\ Mỗi điểm độc lập khi đọc bảng tâm $\boldsymbol{\mu}$ ($K\times D$).\\
+      \textbullet\ Không chia theo $K$ khi $K$ nhỏ ($K=8$).};
+
+    \node[pbox,draw=hustteal] (C) at (3.65,0) {\centering{\color{hustteal}\bfseries\small C — Communication}\par\vspace{4pt}\raggedright
+      \textbullet\ Mọi luồng đọc chung $\boldsymbol{\mu}$ (read-only).\\
+      \textbullet\ Cộng dồn \texttt{sums[K×D]}, \texttt{counts[K]} cần đồng bộ.\\
+      \textbullet\ Barrier trước bước cập nhật tâm mới.};
+
+    \node[pbox,draw=hustamber] (A) at (7.3,0) {\centering{\color{hustamber}\bfseries\small A — Agglomeration}\par\vspace{4pt}\raggedright
+      \textbullet\ Gom điểm thành \textbf{tile 128} (P12) / block 256 (P11).\\
+      \textbullet\ \textbf{Fused} gán + cộng dồn 1 lượt đọc.\\
+      \textbullet\ Scratch cục bộ căn 64 byte tránh false sharing.};
+
+    \node[pbox,draw=hustslate] (M) at (10.95,0) {\centering{\color{hustslate}\bfseries\small M — Mapping}\par\vspace{4pt}\raggedright
+      \textbullet\ Gán tile vào luồng \OMP\ (\texttt{schedule(runtime)}).\\
+      \textbullet\ Merge song song theo $c \in [0,K)$.\\
+      \textbullet\ Đo affinity CPU 0--7 / 0--15 rõ ràng.};
+
+    \draw[arr] (P) -- (C);
+    \draw[arr] (C) -- (A);
+    \draw[arr] (A) -- (M);
+  \end{tikzpicture}
+  \vspace{0.12cm}
+  \begin{kbox}[hustblue]{Bộ nhớ lý thuyết của thiết kế \PCAM}
+    \footnotesize Nhãn: $O(N)$ \quad$\vert$\quad Tâm: $O(KD)$ \quad$\vert$\quad Scratch mỗi luồng (P05/P09/P12): $O(PKD)$ — \textbf{không} có ma trận khoảng cách $O(NK)$.\\
+    {\scriptsize Với $K=8, D=128, P=8$: tổng phụ $\approx 8 \times 8.256\,\text{B} \approx 64{,}5\,\text{KiB}$ (nhỏ hơn nhiều so với dữ liệu).}
+  \end{kbox}
+\end{frame}
+
+\begin{frame}{Race condition trong bước tích lũy centroid}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.50\textwidth}
+    \centering
+    \textbf{\color{hustred}Lost update khi không đồng bộ}\\[4pt]
+    \begin{tikzpicture}[scale=0.86,transform shape,
+      tb/.style={draw=hustred,fill=hustred!8,rounded corners=2pt,minimum width=2.4cm,minimum height=0.58cm,font=\scriptsize},
+      mem/.style={draw=hustdark,fill=hustsoftbg,rounded corners=2pt,minimum width=3.2cm,minimum height=0.65cm,font=\scriptsize\bfseries}]
+      \node[mem] (m0) at (2.4,3.1) {\texttt{counts[c]} = 10};
+      \node[tb] (t0r) at (0,2.1) {T0 đọc: 10};
+      \node[tb] (t1r) at (4.8,2.1) {T1 đọc: 10};
+      \node[tb] (t0w) at (0,1.15) {T0 ghi: 11};
+      \node[tb] (t1w) at (4.8,1.15) {T1 ghi: 11 (ghi đè!)};
+      \node[mem,fill=hustred!20,draw=hustred] (m1) at (2.4,0.15) {Kết quả sai: 11 (mất +1!)};
+      \draw[-{Stealth},thick,hustred] (m0) -- (t0r);
+      \draw[-{Stealth},thick,hustred] (m0) -- (t1r);
+      \draw[-{Stealth},thick,hustred] (t0r) -- (t0w);
+      \draw[-{Stealth},thick,hustred] (t1r) -- (t1w);
+      \draw[-{Stealth},thick,hustred] (t0w) -- (m1);
+      \draw[-{Stealth},thick,hustred] (t1w) -- (m1);
+    \end{tikzpicture}
+    \vspace{4pt}
+    {\tiny Minh họa lỗi tranh chấp dữ liệu (không phải số đo).}
+
+    \column{0.46\textwidth}
+    \begin{kbox}[hustblue]{Điểm nóng gây tranh chấp}
+      \begin{itemize}\small
+        \item Nhiều điểm khác nhau có thể cùng thuộc một cụm $c$.
+        \item Hai luồng cùng thực hiện \texttt{counts[c]++} và \texttt{sums[c,j] += x[i,j]}.
+        \item Gây sai cả \textbf{tâm cụm} lẫn \textbf{SSE}, đặc biệt nặng khi phân bố cụm lệch.
+      \end{itemize}
+    \end{kbox}
+    \begin{kbox}[hustteal]{Ba hướng xử lý trong A2}
+      \small
+      \textbf{1.} Khóa toàn cục: \texttt{critical}, \texttt{lock} (P02, P04).\\
+      \textbf{2.} Cập nhật nguyên tử: \texttt{atomic} (P03).\\
+      \textbf{3.} Tách bộ đệm riêng: Local/Array/Cache/Hybrid (P05--P14).
+    \end{kbox}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{So sánh kiến trúc bộ nhớ: Atomic và Local Reduction}
+  \begin{columns}[T,onlytextwidth]
+    \column{0.48\textwidth}
+    \centering
+    {\color{hustred}\bfseries P03 Atomic — Ghi chung, tranh chấp cao}\\[5pt]
+    \begin{tikzpicture}[scale=0.84,transform shape,
+      th/.style={draw=hustslate,fill=hustsoftbg,rounded corners=2pt,minimum width=1.2cm,minimum height=0.6cm,font=\scriptsize\bfseries},
+      sh/.style={draw=hustred,fill=hustred!10,rounded corners=2pt,minimum width=4.4cm,minimum height=0.9cm,font=\scriptsize\bfseries,align=center}]
+      \node[th] (t0) at (0,2.5) {Luồng 0};
+      \node[th] (t1) at (1.8,2.5) {Luồng 1};
+      \node[th] (t2) at (3.6,2.5) {Luồng $P$-1};
+      \node[sh] (s) at (1.8,0.8) {Mảng chung \texttt{sums[K×D]}, \texttt{counts[K]}\\{\tiny$N(D+1)$ lệnh atomic mỗi vòng}};
+      \draw[-{Stealth},thick,hustred] (t0) -- (s);
+      \draw[-{Stealth},thick,hustred] (t1) -- (s);
+      \draw[-{Stealth},thick,hustred] (t2) -- (s);
+      \node[font=\tiny\color{hustred}] at (1.8,0.0) {Cache-line bouncing liên tục giữa các lõi};
+    \end{tikzpicture}
+    \begin{itemize}\scriptsize
+      \item Bộ nhớ phụ: \textbf{$O(1)$} (ghi thẳng mảng chung).
+      \item Chi phí: $N(D+1)$ phép atomic/vòng + contention.
+    \end{itemize}
+
+    \column{0.48\textwidth}
+    \centering
+    {\color{hustblue}\bfseries P05/P09/P12 — Đệm riêng, gộp cuối vòng}\\[5pt]
+    \begin{tikzpicture}[scale=0.84,transform shape,
+      th/.style={draw=hustblue,fill=hustblue!10,rounded corners=2pt,minimum width=1.25cm,minimum height=0.58cm,font=\scriptsize\bfseries},
+      loc/.style={draw=hustteal,fill=hustteal!10,rounded corners=2pt,minimum width=1.3cm,minimum height=0.68cm,font=\tiny,align=center},
+      sh/.style={draw=hustblue,fill=hustblue,text=white,rounded corners=2pt,minimum width=4.4cm,minimum height=0.65cm,font=\scriptsize\bfseries,align=center}]
+      \node[th] (t0) at (0,2.5) {Luồng 0};
+      \node[th] (t1) at (1.85,2.5) {Luồng 1};
+      \node[th] (t2) at (3.7,2.5) {Luồng $P$-1};
+      \node[loc] (l0) at (0,1.5) {Scratch 0\\(căn 64B)};
+      \node[loc] (l1) at (1.85,1.5) {Scratch 1\\(căn 64B)};
+      \node[loc] (l2) at (3.7,1.5) {Scratch $P$-1\\(căn 64B)};
+      \node[sh] (m) at (1.85,0.45) {Barrier $\to$ Merge song song theo $K$};
+      \draw[-{Stealth},thick,hustteal] (t0) -- (l0);
+      \draw[-{Stealth},thick,hustteal] (t1) -- (l1);
+      \draw[-{Stealth},thick,hustteal] (t2) -- (l2);
+      \draw[-{Stealth},thick,hustblue] (l0) -- (m);
+      \draw[-{Stealth},thick,hustblue] (l1) -- (m);
+      \draw[-{Stealth},thick,hustblue] (l2) -- (m);
+    \end{tikzpicture}
+    \begin{itemize}\scriptsize
+      \item Bộ nhớ phụ: \textbf{$O(PKD)$} (rất nhỏ khi $K,D$ vừa phải).
+      \item \textbf{Không có khóa/atomic} trong hot loop.
+    \end{itemize}
+  \end{columns}
+\end{frame}
