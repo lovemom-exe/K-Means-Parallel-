@@ -1,5 +1,9 @@
 # RUNBOOK — tái lập Phase A
 
+**Phiên 07:** Với đầu ra của runner hiện tại, bắt đầu bằng `--verify-only`. Thiếu lượt đo khác với
+xuất bảng bị gián đoạn. Không chạy lại khi `COMPLETED_VERIFIED`; dừng để kiểm tra thủ công nếu
+`CORRUPTED_OR_INCONSISTENT`. Xem [trạng thái và lệnh phục hồi](FINAL_BENCHMARK.md).
+
 > Historical checkpoint. Dùng [quy trình V2](FINAL_BENCHMARK.md) và [demo offline](DEMO_RUNBOOK.md) cho buổi 28/12/2026. Các trạng thái core bên dưới thuộc Phase A.
 
 Mọi lệnh chạy từ root trừ khi ghi khác. [README](../README.md) có lệnh từng

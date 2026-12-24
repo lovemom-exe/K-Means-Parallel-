@@ -85,10 +85,27 @@ done
 Giữ plan, env, raw, summary, checksums riêng từng study. Chỉ đối chiếu các lượt mới với nhau.
 Không trộn đầu ra `benchmark.py` cũ với `final_matrix.py`.
 
-### Khôi phục lượt dở
+### Phân biệt đo dở, xuất kết quả dở và bằng chứng hỏng
 
 Chỉ khi runner cũ đã dừng, giữ nguyên `$RUN`, `$study`, source, binary, đường dẫn, input,
-tâm, affinity và môi trường. Không dùng với bản lưu V2 hoặc thư mục đã có summary/checksums.
+tâm, affinity và môi trường. Không chạy `--resume` trên gói V1/V2. Dùng thư mục runner gốc
+và giữ bản sao độc lập. Trước hết xác minh mà không ghi đầu ra hay đo thêm:
+
+```bash
+python3 scripts/final_matrix.py --study "$study" --build build-release --data data --out "$RUN/$study" --approve --verify-only
+```
+
+`--verify-only` chỉ thành công khi hoàn tất. Nếu chưa xong, đọc trạng thái trước khi quyết định:
+
+| Trạng thái | Xử lý |
+|---|---|
+| `RAW_INCOMPLETE` | Chưa có đầu ra cuối. `--resume` có thể chạy **chỉ các lượt thiếu**; cần quyền đo. |
+| `RAW_COMPLETE` | Đủ warmup và lượt đo. `--resume` dựng lại bảng từ raw, không đo lại. |
+| `FINALIZATION_INTERRUPTED` | Có dấu vết xuất dở phù hợp. Sao lưu rồi hoàn tất CSV, checksum và xác nhận cuối. |
+| `COMPLETED_VERIFIED` | Kết quả và checksum khớp. Không ghi đè, kể cả khi gọi lại `--resume`. |
+| `CORRUPTED_OR_INCONSISTENT` | Dừng, giữ mọi tệp, nhờ TV1 so với bản gốc. Không xóa checksum hay tự sửa raw. |
+
+Sau khi đã kiểm tra và được phép tiếp tục:
 
 ```bash
 python3 scripts/final_matrix.py --study "$study" --build build-release --data data --out "$RUN/$study" --approve --resume
@@ -99,6 +116,21 @@ mới được tách vào `.quarantine`. JSON hợp lệ thiếu LF được gi�
 SHA-256 và sự kiện prepared/applied trong `recovery.jsonl`. Dừng nếu dòng giữa hỏng, trùng trial,
 sai hash, payload, warmup hoặc repetition. Không xóa thủ công dòng lỗi. Chỉ trial thiếu chạy lại
 ở thứ tự dựa trên seed cũ. Hành vi recovery được kiểm bằng fixture tạm, không thử phá dữ liệu thật.
+
+Phục hồi bước cuối chỉ chấp nhận phần đầu khớp từng byte với CSV dựng lại hoặc JSON checksum
+đang ghi dở, không chấp nhận JSON hoàn chỉnh sai hash. Đối chiếu cả warmup, số lượt, payload,
+seed, file tâm, input, binary, cấu hình và mã nguồn. E4/E6 và các study có kiểm tra chất lượng
+có thể chạy lại bước xác minh ngoài timer; không điền số liệu còn thiếu. `publication.json` ghi
+ý định trước khi xuất, `complete.json` xác nhận sau cùng. Tệp được ghi tạm cùng thư mục, fsync,
+đối chiếu nội dung, thay thế nguyên tử rồi fsync thư mục. Xem `*.bak` và `finalization.jsonl`
+để tra SHA-256 trước sửa. Manifest mới loại trừ log, tệp tạm và backup.
+
+Runner cũ không có marker: kiểm tra toàn bộ manifest hiện có. Nếu runner thay đổi, chỉ dùng
+`--legacy-sha` kèm SHA đầy đủ đã xác minh và `--verify-only` hoặc `--resume` khi raw đã đủ,
+Git có phiên bản runner cũ và `env.json` lưu hash runner cùng phạm vi timer. Không nối phép đo
+giữa hai phiên bản. Thiếu metadata hoặc khác kế hoạch thì dừng; dùng quy trình chỉ đọc V2 bên dưới
+cho gói lịch sử. Không có checksum độc lập thì không thể chứng minh dữ liệu chưa từng bị sửa trước
+khi xuất; nếu nghi ngờ, không tự phục hồi.
 
 ### Tổng hợp chỉ đọc
 

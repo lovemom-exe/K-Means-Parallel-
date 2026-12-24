@@ -149,3 +149,10 @@ supplement, checked V2 and implemented Phase 2 tooling, interrupted-record recov
 CTest registration, fixtures and documentation. TV2's implementation and tests through
 `7d1b1f9` remain intact. Planned: TV1 review; TV2 slides/report and joint sign-off.
 No algorithm changes or new performance measurements in 06.
+
+### 24/12/2026 · K89-07
+
+Actual: TV1 specified recovery and publication boundaries. Hermes implemented the
+finalization checks, synthetic fault tests, clone and recovery instructions and drafted
+an English PR body. AI review identified a legacy checksum-prefix case. Planned: TV1
+reviews the branch and PR text; presentation work stays separate with TV1/TV2.

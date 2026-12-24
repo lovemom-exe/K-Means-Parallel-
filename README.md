@@ -15,8 +15,15 @@ TV1 phụ trách parallel, tích hợp và benchmark; TV2 phụ trách Dot Produ
 `src/`, `include/`: thuật toán và CLI; `tests/`: correctness và hạ tầng; `configs/`, `scripts/`: dữ liệu và phép đo; `docs/`: bằng chứng; `latex/`: tài liệu TV2. Cần Git, Python 3.12 với venv, CMake ≥3.23, GCC C++17/OpenMP, GNU time. Windows: dùng Linux trong WSL2 (SKIP trong 06); runner cần `/proc`, `fcntl` và CPU affinity, không hỗ trợ đo native Windows.
 
 ```bash
-git clone --branch feature/final-integration https://github.com/lovemom-exe/K-Means-Parallel-.git
+git clone https://github.com/lovemom-exe/K-Means-Parallel-.git
 cd K-Means-Parallel-
+```
+
+Mặc định hướng dẫn này dùng `main` **sau khi merge**. Khi PR #3 còn mở, `main` chưa có bản tích hợp: chạy `git switch feature/final-integration` trong clone mới trước khi build để review. Sau khi merge không cần nhánh feature nữa.
+
+Muốn đối chiếu đúng mã nguồn benchmark V2, dùng **clone riêng**, chạy `git switch --detach c79b8c44edd5593980250596396078ed1e92e6c8` trước khi build. SHA này không có các công cụ phục hồi và kế hoạch mở rộng mới. Xem [phân biệt bản đo và bản review](docs/FINAL_BENCHMARK.md).
+
+```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python3 -m pip install -r requirements.txt
@@ -53,8 +60,9 @@ P12 là ứng viên từ [kết quả A/B](docs/ROCKY_RESULTS.md) và [Phase K](
 Hướng dẫn này dùng cây nguồn có `scripts/fetch_all_data.py`. Chỉ clone GitHub sau khi nhánh có file đó; nếu chưa phát hành, giải nén gói bàn giao đã được TV1 kiểm tra rồi vào thư mục gốc. Trên Linux/WSL2, cần Python 3.12 có venv, CMake ≥3.23, GCC C++17 và OpenMP.
 
 ```bash
-git clone --branch feature/final-integration https://github.com/lovemom-exe/K-Means-Parallel-.git
+git clone https://github.com/lovemom-exe/K-Means-Parallel-.git
 cd K-Means-Parallel-
+# Chỉ trong thời gian review trước merge: git switch feature/final-integration
 test -f scripts/fetch_all_data.py || { echo 'Chưa có bản chia sẻ trên nhánh này'; exit 1; }
 python3 -m venv .venv
 source .venv/bin/activate

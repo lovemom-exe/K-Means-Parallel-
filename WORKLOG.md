@@ -569,3 +569,14 @@ API 42/42. Oracle 672 before restoring Iris, 756 after. See docs/HANDOFF.md.
 15:14 ICT: added seven guards following independent review. Infra 128 passed, 6 skipped;
 runner subset 71 passed. All three CTest reruns 7/7. Synthetic exit 78 fails CTest as required.
 Recomputed SIFT10M CSV identical to pre-fix CSV. No official raw file edited.
+
+## 24/12/2026 · 23:41–23:48 ICT · K89-FINAL-INTEGRATION-07
+
+TV1 + Hermes (AI-20261224-006). Reproduced a truncated CSV blocking resume, added
+verified atomic publication and read-only checks. Clean Release, Debug and ASan/UBSan
+CTest: 7/7 each. Reproduced the independent review finding on a temporary legacy
+checksum prefix containing recovery artifacts. No fault injection on historical data.
+
+23:49 ICT: both legacy artifact checks passed after correction, including the changed-log
+rejection. Finalization 42 passed, recovery subset 83 passed, infra 170 passed with the same
+six skips; CTest 7/7 on all three reruns. No authenticated PR body API; English draft external.

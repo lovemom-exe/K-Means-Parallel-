@@ -780,3 +780,22 @@ Không có tiến trình đo hoặc writer khác. Kết thúc quyền ghi nội 
 kiểm tra commit, xuất bản đúng nhánh PR #3 và báo cáo ngoài Git. TV1 kiểm tra
 `git log --oneline 7d1b1f9..HEAD` và `git diff --stat 7d1b1f9 HEAD` trước quyết định merge.
 TV2 giữ riêng slide/LaTeX. Không tự động merge hoặc bắt đầu nhiệm vụ kế tiếp.
+
+## K89-FINAL-INTEGRATION-07 · 24/12/2026 23:47 ICT · TV1
+
+`feature/final-integration` từ `95dc535`, main `0d70cfe`; thay đổi local chưa stage.
+Hermes là writer duy nhất cho runner, test và tài liệu review. Không chạy benchmark.
+Build mới Release/Debug/ASan+UBSan 7/7 từng bản, CLI 27, seq 20, API 42, A1 7.
+`python3 -m pytest -q tests/infra/test_finalization.py`: 40 PASS; infra 168 PASS, 6 SKIP cũ.
+Kiểm tra lại bằng `python3 -m pytest -q -rs tests/infra` và `python3 scripts/final_matrix.py --plan-json`.
+Đang review trước commit. SSH chỉ cho Git; body PR #3 cần TV1 cập nhật nếu không có API ghi.
+Không động đến `docs/final-presentation`, LaTeX, dữ liệu hoặc kernel.
+
+### 23:49 ICT · kết thúc kiểm thử 07
+
+Đã xử lý thêm checksum cũ chứa log và backup phục hồi. `python3 -m pytest -q -rs tests/infra`
+đạt 170 PASS, 6 SKIP cũ; 42 test finalization, 83 test recovery tính cả finalization.
+CTest 7/7 từng bản khi chạy lại. Kết quả tổng hợp V2 không đổi. Không còn runner hay writer phụ.
+Hermes kết thúc chỉnh sửa, chỉ còn kiểm tra và phát hành trên nhánh PR #3. Xem báo cáo ngoài Git
+để xác nhận remote. TV1: `git log --oneline 95dc535..HEAD`, `git diff --stat 95dc535 HEAD`,
+duyệt `PR_DESCRIPTION_FINAL.md` rồi cập nhật body thủ công. Không tự merge.

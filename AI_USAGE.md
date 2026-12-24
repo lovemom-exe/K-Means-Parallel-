@@ -546,3 +546,8 @@ external run log, not in this pre-run snapshot.
 
 [K89-05/06: phiên đo bổ sung, tooling, review, kiểm thử và tài liệu](docs/ai_logs/hermes-tv1-20261224-145314-final06.md).
 Không thay đổi thuật toán. Bằng chứng bên ngoài Git; TV1 chưa nghiệm thu PR #3.
+
+## AI-20261224-006 · 24/12/2026 ICT · TV1 · Hermes
+
+[K89-07: atomic publication, recovery tests, clone instructions and PR draft](docs/ai_logs/hermes-tv1-20261224-234107-final07.md).
+Changes assisted by AI; student review pending. No performance runs or algorithm edits.

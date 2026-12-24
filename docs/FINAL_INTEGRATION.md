@@ -1,5 +1,9 @@
 # K89-FINAL-INTEGRATION · TV1 · 23/12/2026 ICT
 
+**07 · 24/12:** Clone mặc định theo [README](../README.md); review trên `feature/final-integration`
+trước merge. [Phục hồi](FINAL_BENCHMARK.md) tách kiểm tra chỉ đọc, đo tiếp và xuất lại thống kê.
+Không dùng HEAD mới để gán lại nguồn cho V2. Slide và LaTeX phát triển riêng.
+
 > Cập nhật 24/12/2026 · 05–06: [V2 và tái lập](FINAL_BENCHMARK.md), [demo](DEMO_RUNBOOK.md).
 > CTest hiện có 7 test gồm CLI 27 trường hợp. Kết quả và giới hạn cũ bên dưới là lịch sử.
 
