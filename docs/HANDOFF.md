@@ -710,3 +710,24 @@ recorded there. No kernel edits, merge or commits after official measurements st
   2. TV2 (nếu cần) thêm newline cuối tệp ở `sequential.hpp` và `sequential.cpp`.
   3. Đồng bộ lại dòng `H-05` trong `TASKS.md` và `CONTRIBUTIONS.md` (đã có `61a3dc2`, `8b3d777` và test 14/14, hiện còn ghi trạng thái cũ).
   4. TV1 + TV2 ký cross-review `H-06` (lưu ý kiểm tra lại hành vi `+inf` và `lloyd.cpp:21`), và cập nhật slide/báo cáo LaTeX.
+
+## 24/12/2026 ICT — Audit, kiểm chứng & đồng bộ tài liệu H-05 (`REVIEW PENDING`), phiên antigravity-tv2-20261224-091600-ict
+
+- Người dùng: TV2 (chủ sở hữu `H-05`; chờ TV1/TV2 ký xác nhận cross-review); công cụ: Antigravity (Gemini Helium (High)).
+- Branch: `feature/final-integration` (tracking `origin/feature/final-integration [ahead 1]`), HEAD `ebe8a25` (sạch đầu phiên; tổ tiên gồm `61a3dc2`, `8b3d777`, `c79b8c4`; bản tài liệu `H-02` đã nằm trong commit `ebe8a25`). Không commit, push, merge hay đổi Git identity.
+- **Trạng thái `H-05`:** `DOING · chờ ký duyệt TV1/TV2` (`REVIEW PENDING` — không tự chuyển `DONE` khi chưa có xác nhận người review).
+- **Tóm tắt audit (a)–(j):** Không phát hiện lỗi chặn correctness ở `init_kmeans_pp_centers` và nhánh `options.init == "kmeans++"`. Đạt `docs/DESIGN.md v1.2 §3, §5`: validation/`size_t` overflow/`isfinite`, chọn tâm đầu đều với `std::mt19937_64(seed)` + nhánh `K==1`, `min_dist_sq` dài `N` (không `N×K`, bộ nhớ phụ $O(N + K·D)$), roulette wheel tỉ lệ $D(x)^2$ + `last_positive_idx`, nhánh suy biến `sum_dist_sq == 0` thoát sớm bằng `remaining` + partial Fisher–Yates, tách `std::invalid_argument` vs `std::runtime_error`, ưu tiên tuyệt đối `--initial-centers` > `"kmeans++"`, hỗ trợ `input.storage` (fast-path `contiguous_u8` + non-contiguous `storage.value()`), và wiring dùng chung trong `core.cpp`/`parallel/lloyd.cpp`.
+- **Khoảng trống kiểm thử & lưu ý nhỏ tồn đọng (KHÔNG tự sửa file C++ hay file test):**
+  1. `test_sequential_kmeans.cpp` hiện có 4 test `pp_*` (14/14 PASS); đề xuất bổ sung nếu được duyệt: `u8` AoS/SoA/`nan_test` qua `init_kmeans_pp_centers`, tràn `+inf` trong `d2`/`sum_dist_sq` ném `std::runtime_error`, underflow/trọng số rất nhỏ, kiểm tra định hướng xác suất $D(x)^2$, `invalid_arguments` cho `init_kmeans_pp_centers`, và replay hội tụ đa vòng trên dataset nhiều cụm.
+  2. **Benchmark `E6` chính thức chưa có** trong repo (`results/kmeans/` chỉ có `verified`, chưa có raw/summary `random` vs `kmeans++` với `>=5` seed ghép cặp).
+  3. `include/group89/sequential.hpp` và `src/kmeans/sequential/sequential.cpp` thiếu newline cuối tệp.
+  4. `src/kmeans/parallel/lloyd.cpp:21` thiếu kiểm tra `(x.storage->contiguous_u8 && !x.storage->u8)` khi có `--initial-centers` ngoài; lazy `isfinite` cho non-contiguous storage; hành vi `+inf` trong `find_nearest_center` khớp `iteration.hpp`; `CMakeLists.txt:82-84` (`sequential_test`) chưa gắn tường minh `-Wall -Wextra -Wpedantic`.
+- **Kiểm chứng thực tế:**
+  - Windows MinGW-W64 GCC `13.2.0` (`C:\Strawberry\c\bin` đầu `PATH`): compile `-Wall -Wextra -Wpedantic` **PASS** (exit `0`, 0 warning); `test_sequential_kmeans.exe` **PASS 14/14** (exit `0`).
+  - Linux `cmake`/`ctest`/`check_final_cli.py` & target `kmeans` trên Windows: **SKIP** (WSL2 chưa cài; `src/kmeans/parallel/storage.cpp:6` dùng `<sys/mman.h>`). Bằng chứng Rocky lịch sử ở `docs/FINAL_INTEGRATION.md` (6/6 CTest, 27/27 CLI) không được chạy lại trong phiên này.
+- **Tài liệu đã cập nhật:** [DESIGN.md](DESIGN.md) (`v1.2 §5`), [TASKS.md](../TASKS.md), [CONTRIBUTIONS.md](../CONTRIBUTIONS.md), [AI_USAGE.md](../AI_USAGE.md) (`AI-20261224-002`), [WORKLOG.md](../WORKLOG.md), và [log phiên](ai_logs/antigravity-tv2-20261224-091600-ict.md).
+- **Bước tiếp theo cho TV1/TV2:**
+  1. TV1/TV2 xác nhận ký duyệt `H-02` và `H-05` (`docs/DESIGN.md v1.2`) → chuyển `DONE`.
+  2. TV2/TV1 quyết định có cho phép bổ sung các test biên `H-05` vào `test_sequential_kmeans.cpp` và có thêm EOF newline cho `sequential.hpp`/`sequential.cpp` không.
+  3. TV1 quyết định chạy benchmark `E6` chính thức trên Linux (`random` vs `kmeans++`, `>=5` seed ghép cặp).
+  4. TV1 + TV2 ký cross-review `H-06`, và cập nhật slide/báo cáo LaTeX.

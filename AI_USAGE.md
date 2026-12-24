@@ -469,3 +469,28 @@ external run log, not in this pre-run snapshot.
   - Bằng chứng Linux Rocky trước đó trên `c79b8c4` (CTest 6/6, CLI 27/27) chỉ được tham chiếu là lịch sử, không chạy lại trong phiên này.
 - Commit/issue liên quan: Chưa commit (HEAD `c79b8c4`, branch `feature/final-integration`).
 - Trạng thái: VERIFIED cho audit & kiểm thử độc lập trên Windows; **REVIEW PENDING** (chờ TV1/TV2 ký duyệt đóng `H-02`).
+
+### AI-20261224-002 — Audit, cross-review và đồng bộ tài liệu H-05 (`kmeans++`) trên `feature/final-integration`
+
+- Thời gian: 24/12/2026 09:14–09:17 ICT (+07:00).
+- Session: `antigravity-tv2-20261224-091600-ict`.
+- Người sử dụng: TV2 (chủ sở hữu `H-05`; chờ TV1/TV2 ký xác nhận cross-review cuối).
+- Công cụ/mô hình: Antigravity (Gemini Helium (High)).
+- Mục đích: Audit & cross-review `H-05` (`init_kmeans_pp_centers` và kiểm tra hội tụ) theo 10 hạng mục (a)–(j) đối chiếu `docs/DESIGN.md v1.2` (§3, §5); chạy lại test standalone trên Windows MinGW; đồng bộ `TASKS.md`, `CONTRIBUTIONS.md`, `docs/DESIGN.md`, `WORKLOG.md`, `docs/HANDOFF.md` giữ nguyên lịch sử và phần `H-02` (không tự chuyển `DONE` khi chưa có xác nhận người review).
+- Prompt hoặc tóm tắt prompt: Đọc đủ bộ tài liệu quản trị & `DESIGN.md v1.2` (§3, §5), `FINAL_INTEGRATION.md`, `HANDOFF.md`; kiểm tra Git (bảo toàn mọi thay đổi local); chỉ đọc code C++/test/`CMakeLists.txt` (không sửa thuật toán và không sửa file test khi chưa được phép) để review (a)–(j); chạy test Windows MinGW; cập nhật log/tài liệu `H-05`; chạy `git diff --check`, không tự commit/push/merge.
+- Kết quả:
+  - Không sửa file C++, `CMakeLists.txt` hay `tests/correctness/test_sequential_kmeans.cpp`.
+  - Hoàn thành audit (a)–(j): không phát hiện lỗi chặn correctness trong `init_kmeans_pp_centers` và nhánh `kmeans++` của `run_sequential_kmeans`; xác nhận đủ validation/`size_t` overflow/`mt19937_64`/`K==1`/incremental `min_dist_sq`/roulette wheel + `last_positive_idx`/degenerate early exit/tách ngoại lệ/ưu tiên `--initial-centers`/hỗ trợ `input.storage`/wiring `core.cpp` + `parallel/lloyd.cpp`.
+  - Ghi nhận khoảng trống kiểm thử đề xuất (`u8` AoS/SoA/NaN qua `init_kmeans_pp_centers`, tràn `+inf` ném `std::runtime_error`, underflow/trọng số rất nhỏ, kiểm tra định hướng xác suất $D(x)^2$, `invalid_arguments` cho `init_kmeans_pp_centers`, replay hội tụ đa vòng và thiếu benchmark `E6` chính thức trong `results/kmeans/`).
+  - Ghi nhận lưu ý nhỏ không chặn: `sequential.hpp` và `sequential.cpp` thiếu EOF newline; `lloyd.cpp:21` thiếu kiểm tra `contiguous_u8 && !u8` khi có tâm ngoài; lazy `isfinite` cho storage không liên tục; hành vi `+inf` trong `find_nearest_center` khớp `iteration.hpp`; `sequential_test` chưa khai báo `-Wall -Wextra -Wpedantic` tường minh.
+  - Cập nhật `TASKS.md` (dòng `H-05` giữ `DOING · chờ ký duyệt TV1/TV2 (REVIEW PENDING)`), `CONTRIBUTIONS.md` (thay SHA `pending` bằng `61a3dc2`, `8b3d777`), `docs/DESIGN.md` (`v1.2 §5`), `WORKLOG.md`, `docs/HANDOFF.md` và tạo [log phiên](docs/ai_logs/antigravity-tv2-20261224-091600-ict.md).
+- Phần đã sử dụng: Biên bản review (a)–(j), kết quả chạy lại test Windows MinGW và đồng bộ tài liệu `H-05`.
+- Chỉnh sửa của nhóm: Chưa có; chờ TV1/TV2 ký duyệt `H-02`/`H-05`, duyệt bổ sung test biên (nếu cần), quyết định chạy `E6` trên Linux và quyết định sửa 2 EOF newline.
+- Kiểm chứng:
+  - `git merge-base --is-ancestor` xác nhận `61a3dc2`, `8b3d777`, `c79b8c4` đều là tổ tiên của HEAD `ebe8a25` (`feature/final-integration`): **PASS** (exit `0`).
+  - Python kiểm tra EOF newline: `sequential.hpp` (950 bytes) và `sequential.cpp` (20746 bytes) đều `ends_with_nl=False`; 6 file liên quan còn lại `True` (exit `0`).
+  - Windows MinGW-W64 GCC `13.2.0` (`C:\Strawberry\c\bin` đầu `PATH`): biên dịch `test_sequential_kmeans.cpp` + `sequential.cpp` + `input.cpp` với `-std=c++17 -O3 -DNDEBUG -Wall -Wextra -Wpedantic`: **PASS** (exit `0`, 0 warning); chạy test: **PASS 14/14** (exit `0`, gồm 4 test `pp_*`).
+  - `wsl --list --quiet` exit `1` (chưa cài WSL2); Linux `cmake --build`, `ctest`, `check_final_cli.py`, và build target `kmeans` tổng thể trên Windows (`storage.cpp:6` dùng `<sys/mman.h>`): **SKIP**.
+  - Bằng chứng Linux Rocky lịch sử ở `docs/FINAL_INTEGRATION.md` (CTest 6/6, CLI 27/27) chỉ được tham chiếu, không chạy lại trong phiên này.
+- Commit/issue liên quan: Chưa commit (HEAD `ebe8a25`, branch `feature/final-integration`; thay đổi `H-05` thực tế nằm ở `61a3dc2` và `8b3d777`).
+- Trạng thái: VERIFIED cho audit & kiểm thử standalone trên Windows; **REVIEW PENDING** (chờ TV1/TV2 ký duyệt đóng `H-05`).

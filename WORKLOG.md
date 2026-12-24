@@ -486,3 +486,27 @@ Full run logging and final disposition external to avoid changing measured SHA.
 - AI_USAGE ID / CONTRIBUTIONS entry: `AI-20261224-001`; `CONTRIBUTIONS.md` §2.
 - Commit/PR: pending (chưa tự commit, push, merge).
 - Bàn giao và next owner: TV1/TV2 review, ký duyệt `H-02`/`v1.2`, quyết định sửa 2 EOF newline, đồng bộ `H-05`, ký cross-review `H-06` và cập nhật slide/LaTeX.
+
+## 24/12/2026 ICT — Audit, cross-review và đồng bộ tài liệu H-05 (`REVIEW PENDING`)
+
+- Date/time + timezone: 24/12/2026 09:14–09:17 ICT (+07:00).
+- Session ID / TV1 hoặc TV2 / tool-model: `antigravity-tv2-20261224-091600-ict` / TV2 (chủ sở hữu `H-05`; chờ TV1/TV2 ký duyệt) / Antigravity (Gemini Helium (High)).
+- Branch / base SHA / dirty state: `feature/final-integration` (tracking `origin/feature/final-integration [ahead 1]`), HEAD `ebe8a25` (sạch đầu phiên; xác minh `61a3dc2`, `8b3d777`, `c79b8c4` đều là tổ tiên; tài liệu `H-02` đã được commit ở `ebe8a25`).
+- Task ID và phạm vi file: `H-05` (chỉ đọc C++, test và `CMakeLists.txt`; cập nhật `TASKS.md`, `CONTRIBUTIONS.md`, `docs/DESIGN.md`, `AI_USAGE.md`, `WORKLOG.md`, `docs/HANDOFF.md`, thêm `docs/ai_logs/antigravity-tv2-20261224-091600-ict.md`). Không sửa file C++, `CMakeLists.txt` hay `tests/correctness/test_sequential_kmeans.cpp`.
+- Thay đổi thực tế:
+  - Hoàn thành audit (a)–(j) đối chiếu `docs/DESIGN.md v1.2` (§3, §5) với `sequential.hpp`, `sequential.cpp`, `core.cpp`, `parallel/lloyd.cpp`, `test_sequential_kmeans.cpp`, `compare_kmeans.cpp`, `check_final_cli.py`, `CMakeLists.txt`. Không phát hiện lỗi chặn correctness.
+  - Ghi nhận khoảng trống kiểm thử đề xuất (`u8`/SoA/NaN qua `init_kmeans_pp_centers`, tràn `+inf` ném `std::runtime_error`, underflow/trọng số rất nhỏ, kiểm tra định hướng xác suất $D(x)^2$, `invalid_arguments` cho `init_kmeans_pp_centers`, replay hội tụ đa vòng) và tình trạng thiếu benchmark `E6` chính thức (`results/kmeans/` chỉ có `verified`).
+  - Ghi nhận lưu ý nhỏ không chặn: `sequential.hpp` và `sequential.cpp` thiếu EOF newline; `lloyd.cpp:21` thiếu check `contiguous_u8 && !u8` khi có tâm ngoài; lazy `isfinite` cho storage không liên tục; hành vi `+inf` trong `find_nearest_center` khớp `iteration.hpp`; `sequential_test` chưa gắn `-Wall -Wextra -Wpedantic`.
+  - Đồng bộ `H-05` trong `TASKS.md` (giữ `DOING · chờ ký duyệt TV1/TV2 (REVIEW PENDING)`), `CONTRIBUTIONS.md` (thay `pending` bằng `61a3dc2`, `8b3d777`, tách bạch phần TV2 tự viết với phần AI hỗ trợ) và `docs/DESIGN.md` (`v1.2 §5`).
+- Lệnh kiểm tra + exit code / PASS-FAIL-SKIP:
+  - `git merge-base --is-ancestor 61a3dc2 HEAD` / `8b3d777 HEAD` / `c79b8c4 HEAD`: **PASS** (exit `0`).
+  - `g++ --version` (`C:\Strawberry\c\bin` đầu `PATH`): **PASS** (exit `0`, MinGW-W64 GCC `13.2.0`).
+  - Kiểm tra EOF newline bằng Python trên 8 file `H-05`: **PASS** (exit `0`; `sequential.hpp` và `sequential.cpp` `ends_with_nl=False`, 6 file còn lại `True`).
+  - `g++ -std=c++17 -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Iinclude tests/correctness/test_sequential_kmeans.cpp src/kmeans/sequential/sequential.cpp src/common/input.cpp -o "$env:TEMP\test_sequential_kmeans.exe"`: **PASS** (exit `0`, 0 warning).
+  - `& "$env:TEMP\test_sequential_kmeans.exe"`: **PASS** (exit `0`, **14/14 passed** gồm 4/4 `pp_*`).
+  - `wsl --list --quiet`: exit `1` (chưa cài WSL2 trên host Windows); Linux `cmake --build`, `ctest`, `check_final_cli.py`, và build target `kmeans` tổng thể trên Windows (`src/kmeans/parallel/storage.cpp:6` dùng `<sys/mman.h>`): **SKIP**.
+  - `git diff --check`: chạy kiểm tra cuối phiên sau khi ghi tài liệu.
+- Blocker và cách xử lý: Host Windows chưa cài WSL2 nên các kiểm tra tích hợp Linux là `SKIP` ở phiên này (bằng chứng Rocky lịch sử ở `docs/FINAL_INTEGRATION.md`); benchmark `E6` chính thức chưa chạy; giữ `H-05` là `DOING · chờ ký duyệt TV1/TV2 (REVIEW PENDING)` cho đến khi có xác nhận người review.
+- AI_USAGE ID / CONTRIBUTIONS entry: `AI-20261224-002`; `CONTRIBUTIONS.md` §2.
+- Commit/PR: pending (chưa tự commit, push, merge).
+- Bàn giao và next owner: TV1/TV2 ký duyệt `H-02`/`H-05`, duyệt có bổ sung test biên `H-05` hay không, quyết định chạy `E6` trên Linux, ký cross-review `H-06`, xử lý 2 EOF newline nếu muốn, và cập nhật slide/LaTeX.
