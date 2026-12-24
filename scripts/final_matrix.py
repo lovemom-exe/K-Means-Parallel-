@@ -17,8 +17,9 @@ import psutil
 from benchmark import dataset_index
 from capture_env import capture
 from data_io import ROOT, digest, load_json, parse_json, verify_manifest, write_json
-from experiment_io import canonical_id, validate, write_csv
+from experiment_io import VARIANTS, canonical_id, validate, write_csv
 from summarize import describe
+from trial_recovery import recover
 
 
 def child_env(variant):
@@ -42,24 +43,90 @@ def check_replay(result, measured, seed):
         raise ValueError('seed, SSE or stopping condition mismatch')
 
 
+def memory_floor(cells):
+    return 2**31 + max(c['N'] * (16 if 'D' not in c else (8*c['D']+32)) for c in cells)
+
+
 def resources(folder, cells):
     memory = psutil.virtual_memory().available
     disk = shutil.disk_usage(folder).free
-    largest = max(c['N'] * (16 if 'D' not in c else (8*c['D']+32)) for c in cells)
-    if memory < largest + 2**31 or disk < 2**30:
+    if memory < memory_floor(cells) or disk < 2**30:
         raise RuntimeError(f'insufficient resources: available bytes RAM={memory} disk={disk}')
     return dict(available=memory, disk_free=disk, load=os.getloadavg(),
                 cpus=sorted(os.sched_getaffinity(0)))
 
 
 def load_plan():
-    return load_json(ROOT / 'configs/final_matrix.json')
+    plan = load_json(ROOT / 'configs/final_matrix.json')
+    extra = load_json(ROOT / 'configs/extreme_matrix.json')
+    if plan['studies'].keys() & extra.keys():
+        raise ValueError('duplicate study')
+    plan['studies'].update(extra)
+    return plan
+
+
+def validate_study(plan, name, datasets):
+    if name not in plan['studies']:
+        raise ValueError('unknown study')
+    s = plan['studies'][name]
+    allowed = {'datasets','variants','threads','fixed','seeds','clusters','inits',
+               'limit','timeout','steps','tol','review_selection'}
+    if not isinstance(s, dict) or set(s) - allowed:
+        raise ValueError('unknown study fields')
+    single = {'XFull10Mseq': ('seq', 1), 'XFull10M8': ('hybrid', 8), 'XFull10M16': ('hybrid', 16)}
+    if name in single:
+        variant, threads = single[name]
+        if (s.get('threads') != [threads] or s.get('variants') != [variant] or
+                s.get('datasets') != ['sift-10m-view'] or s.get('fixed') != [False]):
+            raise ValueError('wrong single-study identity')
+    if (type(plan['warmups']) is not int or plan['warmups'] != 1 or
+            type(plan['repetitions']) is not int or plan['repetitions'] < 5 or
+            type(plan['order_seed']) is not int):
+        raise ValueError('invalid measurement protocol')
+    for k in ('datasets','variants','threads','fixed','seeds','clusters','inits'):
+        if k not in s and k not in ('datasets','variants','threads'):
+            continue
+        values = s.get(k)
+        kind = int if k in ('threads','seeds','clusters') else bool if k == 'fixed' else str
+        if (not isinstance(values, list) or not values or any(type(v) is not kind for v in values)
+                or len(set(values)) != len(values)):
+            raise ValueError('invalid or duplicate '+k)
+        if kind is int and min(values) < (0 if k == 'seeds' else 1):
+            raise ValueError('out of range '+k)
+    for k in ('limit','timeout','steps'):
+        if k in s and (type(s[k]) is not int or s[k] <= 0):
+            raise ValueError('invalid '+k)
+    tol = s.get('tol', 0)
+    if type(tol) not in (int,float) or not math.isfinite(tol) or tol < 0:
+        raise ValueError('invalid tolerance')
+    alg = 'dot_product' if s['datasets'][0].startswith('dp-') else 'kmeans'
+    if any(ds not in datasets or ds.startswith('dp-') != (alg == 'dot_product') for ds in s['datasets']):
+        raise ValueError('unknown or mixed datasets')
+    if set(s['variants']) - set(VARIANTS[alg]) or set(s.get('inits', [])) - {'random','kmeans++'}:
+        raise ValueError('invalid variant or initializer')
+    if name == 'E6' or name.startswith('XInit'):
+        if len(s.get('seeds', [])) < 5 or set(s.get('inits', [])) != {'random','kmeans++'}:
+            raise ValueError('need five paired seeds')
+
+
+def plan_details(plan, study):
+    cells = list(expand(plan, study))
+    seeds = {d['dataset_id']: d['seed'] for d in load_json(ROOT/'configs/datasets.json')['datasets']}
+    native = study in ('E6','pilot-gate') or study.startswith('XInit')
+    for c in cells:
+        env = child_env(c['variant'])
+        c.update(dataset_seed=seeds.get(c['dataset']), binding=env['OMP_PROC_BIND'], places=env.get('OMP_PLACES'),
+                 centers_policy=('native' if native else 'explicit') if 'K' in c else 'not applicable')
+    return dict(study=study, cells=cells, warmups=plan['warmups'], repetitions=plan['repetitions'],
+                order_seed=plan['order_seed'], min_available_bytes=memory_floor(cells),
+                min_disk_bytes=2**30, min_logical_cpus=max(c['threads'] for c in cells))
 
 
 def expand(plan, study):
-    s = plan['studies'][study]
     db = load_json(ROOT / 'data/datasets-v1/index.json')['datasets']
     sizes = {d['dataset_id']: d for d in load_json(ROOT / 'configs/datasets.json')['datasets']}
+    validate_study(plan, study, set(db) | set(sizes) | {'sift-100k','sift-1m','sift-5m','sift-10m-view'})
+    s = plan['studies'][study]
     for ds in s['datasets']:
         meta = (load_json(ROOT/'data/datasets-v1/manifests'/ds/'manifest.json')
                 if ds.startswith('sift-') else db.get(ds) or sizes[ds])
@@ -249,23 +316,6 @@ def quality(c, args, output, out):
     return float(silhouette_score(points[sample].astype(float), labels))
 
 
-def recover(path, cells, alg, token):
-    done = {}
-    if path.exists():
-        with path.open() as stream:
-            for line in stream:
-                if not line.strip():
-                    continue
-                r = parse_json(line)
-                key = r['index'], r['rep']
-                if (r['run_hash'] != token or key in done or r['warmup'] != (r['rep'] == 0)
-                        or not 0 <= r['index'] < len(cells)):
-                    raise ValueError('invalid resume record')
-                validate(r['payload'], cells[r['index']], alg)
-                done[key] = r
-    return done
-
-
 def execute(opts, plan, cells):
     name, out, build = opts.study, opts.out.resolve(), opts.build.resolve()
     pilot = name.startswith('pilot-')
@@ -286,12 +336,15 @@ def execute(opts, plan, cells):
         raise ValueError('completed output is immutable')
     env['preflight'] = resources(out, cells)
     env['config_sha256'] = canonical_id(plan)
+    env['runner_sha256'] = digest(Path(__file__))
+    env['timing_scope'] = 'compute/total/GNU-time-wall-ms'
     binaries = [alg] + (['export_initial_centers'] if alg == 'kmeans' else [])
     env['hashes'] = {b: digest(build / b) for b in binaries}
     if resume:
         old = load_json(out/'env.json')
-        for k in ('hashes','git','config_sha256','affinity','cpu'):
-            if env[k] != old[k]:
+        for k in ('hashes','git','config_sha256','affinity','cpu','runner_sha256','timing_scope',
+                  'build','cpu_governors','omp_environment'):
+            if k not in old or env[k] != old[k]:
                 raise ValueError('changed resume conditions: '+k)
     else:
         write_json(out / 'env.json', env)
@@ -305,7 +358,7 @@ def execute(opts, plan, cells):
     else:
         write_json(out / 'plan.json', spec)
     token = canonical_id([spec, env['hashes'], env['git']])
-    saved = recover(out/'raw.jsonl', cells, alg, token)
+    saved = recover(out/'raw.jsonl', cells, alg, token, plan['repetitions'])
     trials = defaultdict(list)
     order = list(range(len(cells)))
     rng = random.Random(plan['order_seed'])
@@ -371,12 +424,18 @@ def main():
     plan = load_plan()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--study', choices=plan['studies'])
+    parser.add_argument('--plan-json', action='store_true', help='Print expanded plan only; no dataset required')
     parser.add_argument('--out', type=Path, help='New directory; omit for plan only')
     parser.add_argument('--data', type=Path, default=ROOT/'data')
     parser.add_argument('--build', type=Path, default=ROOT/'build-release')
     parser.add_argument('--approve', action='store_true')
     parser.add_argument('--resume', action='store_true', help='Append missing trials with identical inputs only')
     opts = parser.parse_args()
+    if opts.plan_json:
+        if opts.out:
+            parser.error('--plan-json cannot be combined with --out')
+        print(json.dumps([plan_details(plan, n) for n in ([opts.study] if opts.study else plan['studies'])]))
+        return
     if not opts.out:
         for name in ([opts.study] if opts.study else plan['studies']):
             cells = list(expand(plan, name))
