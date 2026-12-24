@@ -2,12 +2,14 @@
 import argparse
 from collections import defaultdict
 import fcntl
+import hashlib
 import itertools
 import json
 import math
 import os
 from pathlib import Path
 import random
+import re
 import shutil
 import statistics
 import subprocess
@@ -17,7 +19,8 @@ import psutil
 from benchmark import dataset_index
 from capture_env import capture
 from data_io import ROOT, digest, load_json, parse_json, verify_manifest, write_json
-from experiment_io import VARIANTS, canonical_id, validate, write_csv
+from experiment_io import VARIANTS, canonical_id, validate
+from finalization import evidence, present, publish, started as publication_started
 from summarize import describe
 from trial_recovery import recover
 
@@ -163,7 +166,7 @@ def ratios(ms, threads, seq, single):
     return speedup, speedup / threads if speedup else None, single / ms if single else None
 
 
-def prepare(cells, build, root, out, alg, native):
+def prepare(cells, build, root, out, alg, native, *, resume=False):
     index = dataset_index(root, alg)
     datasets, centers, commands = {}, {}, []
     for c in cells:
@@ -192,9 +195,11 @@ def prepare(cells, build, root, out, alg, native):
                     paths['points'], fmt, c['N'], c['D'], *key[1:]])), timeout=c['timeout'],
                     env=child_env('seq'))
                 path = out / (canonical_id(key) + '.csv')
-                if path.exists():
+                if present(path):
                     if path.read_bytes() != data:
                         raise ValueError('resume centers mismatch')
+                elif resume:
+                    raise ValueError('missing original centers')
                 else:
                     path.write_bytes(data)
                 centers[key] = path
@@ -330,19 +335,38 @@ def execute(opts, plan, cells):
         raise ValueError('insufficient CPUs')
     if plan['warmups'] != 1 or plan['repetitions'] < 5:
         raise ValueError('invalid repetitions')
-    resume = getattr(opts, 'resume', False)
-    out.mkdir(parents=True, exist_ok=resume)
-    if (out/'checksums.json').exists() or (out/'summary.csv').exists():
-        raise ValueError('completed output is immutable')
+    verify_only = getattr(opts, 'verify_only', False)
+    resume = getattr(opts, 'resume', False) or verify_only
+    legacy = getattr(opts, 'legacy_sha', None)
+    if legacy is not None and (not resume or not re.fullmatch('[0-9a-f]{40}', legacy)):
+        raise ValueError('legacy finalization needs resume/verification and a full source SHA')
+    if not resume:
+        out.mkdir(parents=True)
+    elif not all(present(out/n) for n in ('env.json', 'plan.json')):
+        raise ValueError('missing resume metadata')
+    finalizing = publication_started(out)
     env['preflight'] = resources(out, cells)
     env['config_sha256'] = canonical_id(plan)
     env['runner_sha256'] = digest(Path(__file__))
     env['timing_scope'] = 'compute/total/GNU-time-wall-ms'
     binaries = [alg] + (['export_initial_centers'] if alg == 'kmeans' else [])
     env['hashes'] = {b: digest(build / b) for b in binaries}
+    current_git = env['git']
+    source = current_git
     if resume:
         old = load_json(out/'env.json')
-        for k in ('hashes','git','config_sha256','affinity','cpu','runner_sha256','timing_scope',
+        if legacy is not None:
+            # An explicitly pinned prior runner may finalize, never acquire new samples.
+            source = old['git']
+            if source['sha'] != legacy or source['dirty'] is not False or current_git['dirty']:
+                raise ValueError('legacy source mismatch')
+            runner = subprocess.check_output(['git', 'show', legacy+':scripts/final_matrix.py'],
+                                             cwd=ROOT, timeout=30)
+            if hashlib.sha256(runner).hexdigest() != old.get('runner_sha256'):
+                raise ValueError('historical runner mismatch')
+        elif current_git != old['git'] or env['runner_sha256'] != old.get('runner_sha256'):
+            raise ValueError('changed resume conditions: git or runner_sha256')
+        for k in ('hashes','config_sha256','affinity','cpu','timing_scope',
                   'build','cpu_governors','omp_environment'):
             if k not in old or env[k] != old[k]:
                 raise ValueError('changed resume conditions: '+k)
@@ -350,26 +374,33 @@ def execute(opts, plan, cells):
         write_json(out / 'env.json', env)
     for c in cells:
         c['binding'] = child_env(c['variant'])['OMP_PROC_BIND']
-    commands = prepare(cells, build, opts.data, out, alg, native)
+    commands = prepare(cells, build, opts.data, out, alg, native, resume=resume)
     spec = dict(plan=plan, cells=cells, commands=commands, pilot=pilot)
     if resume:
         if spec != load_json(out/'plan.json'):
             raise ValueError('changed inputs or trial plan')
     else:
         write_json(out / 'plan.json', spec)
-    token = canonical_id([spec, env['hashes'], env['git']])
-    saved = recover(out/'raw.jsonl', cells, alg, token, plan['repetitions'])
-    trials = defaultdict(list)
+    token = canonical_id([spec, env['hashes'], source])
+    raw_path = out/'raw.jsonl'
+    reps = plan['repetitions']
+    saved = recover(raw_path, cells, alg, token, reps,
+                    read_only=finalizing or verify_only or legacy is not None)
+    complete = len(saved) == len(cells)*(reps+1)
+    if not complete:
+        if finalizing or legacy is not None:
+            raise ValueError('final output exists with incomplete trials')
+        print('RAW_INCOMPLETE')
+        if verify_only:
+            raise RuntimeError('verification cannot run missing trials')
     order = list(range(len(cells)))
     rng = random.Random(plan['order_seed'])
-    with (out / 'raw.jsonl').open('a' if resume else 'x') as raw:
-        for rep in range(plan['repetitions']+1):
+    with raw_path.open('r' if complete else ('a' if resume else 'x')) as raw:
+        for rep in range(0 if complete else reps+1):
             rng.shuffle(order)
             for i in order:
                 c = cells[i]
                 if (i, rep) in saved:
-                    if rep:
-                        trials[i].append(saved[i, rep])
                     continue
                 try:
                     snapshot = resources(out, [c])
@@ -389,8 +420,15 @@ def execute(opts, plan, cells):
                 raw.write(json.dumps(record, allow_nan=False) + '\n')
                 raw.flush()
                 os.fsync(raw.fileno())
-                if rep:
-                    trials[i].append(record)
+
+    # Re-read exactly what is on disk, including warmups, before publishing.
+    inputs = evidence(out, cells)
+    records = recover(raw_path, cells, alg, token, reps, read_only=True)
+    if len(records) != len(cells)*(reps+1):
+        raise ValueError('missing trials after measurement')
+    if any(r['before']['cpus'] != env['affinity'] for r in records.values()):
+        raise ValueError('recorded affinity mismatch')
+    trials = {i:[records[i,rep] for rep in range(1,reps+1)] for i in range(len(cells))}
     rows = summarize(cells, trials, alg, pilot)
     if native or name == 'E4':
         scores = {canonical_id(c): quality(c, commands[i], trials[i], out)
@@ -410,13 +448,12 @@ def execute(opts, plan, cells):
             key = c['dataset'], c['K'], c['init'], c['init_seed']
             if digest(out / (canonical_id(key) + '.csv')) != c['centers_sha256']:
                 raise ValueError('centers changed')
-    if capture(build, alg, 'rocky89')['git'] != env['git']:
+    if capture(build, alg, 'rocky89')['git'] != current_git:
         raise ValueError('source changed during study')
     for row in rows:
-        row.update(source_sha=env['git']['sha'], binary_sha256=env['hashes'][alg],
+        row.update(source_sha=source['sha'], binary_sha256=env['hashes'][alg],
                    config_sha256=env['config_sha256'])
-    write_csv(out / 'summary.csv', rows, list(rows[0]))
-    write_json(out / 'checksums.json', {p.name: digest(p) for p in out.iterdir() if p.is_file()})
+    print(publish(out, rows, inputs, token, verify_only))
     print(name, len(rows), 'configs;', len(rows)*plan['repetitions'], 'valid measurements')
 
 
@@ -429,8 +466,13 @@ def main():
     parser.add_argument('--data', type=Path, default=ROOT/'data')
     parser.add_argument('--build', type=Path, default=ROOT/'build-release')
     parser.add_argument('--approve', action='store_true')
-    parser.add_argument('--resume', action='store_true', help='Append missing trials with identical inputs only')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--resume', action='store_true', help='Resume measurements or interrupted publication')
+    mode.add_argument('--verify-only', action='store_true', help='Validate without writing or measuring')
+    parser.add_argument('--legacy-sha', help='Pin an earlier runner for complete raw trials only')
     opts = parser.parse_args()
+    if (opts.resume or opts.verify_only) and not opts.out:
+        parser.error('resume/verification requires --out')
     if opts.plan_json:
         if opts.out:
             parser.error('--plan-json cannot be combined with --out')
@@ -446,7 +488,10 @@ def main():
 
     with (Path.home()/'.k89-final-benchmark.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        execute(opts, plan, list(expand(plan, opts.study)))
+        try:
+            execute(opts, plan, list(expand(plan, opts.study)))
+        except (ValueError, KeyError, TypeError) as exc:
+            raise ValueError('CORRUPTED_OR_INCONSISTENT or unmet precondition: '+str(exc)) from exc
 
 
 if __name__ == '__main__':

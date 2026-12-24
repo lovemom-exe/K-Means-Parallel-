@@ -118,7 +118,8 @@ def _repair(path, original, repaired, suffix, line):
 
 
 def _completed(path):
-    return any((path.parent/name).exists() for name in ('checksums.json','summary.csv'))
+    return any((path.parent/name).exists() for name in
+               ('checksums.json','summary.csv','publication.json','complete.json'))
 
 
 def accept_record(row, cells, alg, token, repetitions, done):
@@ -163,8 +164,8 @@ def accept_record(row, cells, alg, token, repetitions, done):
     done[idx,rep] = row
 
 
-def recover(path, cells, alg, token, repetitions=5):
-    if _completed(path):
+def recover(path, cells, alg, token, repetitions=5, *, read_only=False):
+    if not read_only and _completed(path):
         raise ValueError('completed output is immutable')
     if path.is_symlink() or (path.exists() and (not path.is_file() or path.stat().st_nlink != 1)):
         raise ValueError('unsafe raw path')
@@ -178,7 +179,7 @@ def recover(path, cells, alg, token, repetitions=5):
                 try:
                     row = json.loads(line.decode('utf-8'), object_pairs_hook=_object, parse_constant=_constant)
                 except (UnicodeDecodeError,json.JSONDecodeError):
-                    if not last or not _torn(line):
+                    if read_only or not last or not _torn(line):
                         raise
                     src = path.read_bytes()
                     if not src.endswith(line):
@@ -186,7 +187,7 @@ def recover(path, cells, alg, token, repetitions=5):
                     _repair(path, src, src[:-len(line)], line, n)
                     break
                 accept_record(row,cells,alg,token,repetitions,done)
-                if last:
+                if last and not read_only:
                     src = path.read_bytes()
                     _repair(path, src, src+b'\n', b'', n)
             except (ValueError,KeyError,TypeError,OverflowError) as exc:
