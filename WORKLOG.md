@@ -510,3 +510,24 @@ Full run logging and final disposition external to avoid changing measured SHA.
 - AI_USAGE ID / CONTRIBUTIONS entry: `AI-20261224-002`; `CONTRIBUTIONS.md` §2.
 - Commit/PR: pending (chưa tự commit, push, merge).
 - Bàn giao và next owner: TV1/TV2 ký duyệt `H-02`/`H-05`, duyệt có bổ sung test biên `H-05` hay không, quyết định chạy `E6` trên Linux, ký cross-review `H-06`, xử lý 2 EOF newline nếu muốn, và cập nhật slide/LaTeX.
+
+## 24/12/2026 ICT — TV2 duyệt đóng H-02/H-05, thêm 6 test biên H-05 & EOF newline
+
+- Date/time + timezone: 24/12/2026 09:20–09:23 ICT (+07:00).
+- Session ID / TV1 hoặc TV2 / tool-model: `antigravity-tv2-20261224-092200-ict` / TV2 / Antigravity (Gemini Helium (High)).
+- Branch / base SHA / dirty state: `feature/final-integration` (tracking `origin/feature/final-integration [ahead 1]`), HEAD `ebe8a25` (nối tiếp trên working tree đã có tài liệu audit `H-05` từ `antigravity-tv2-20261224-091600-ict`).
+- Task ID và phạm vi file: `H-02`, `H-05`. Chỉnh `include/group89/sequential.hpp` (EOF newline), `src/kmeans/sequential/sequential.cpp` (EOF newline), `tests/correctness/test_sequential_kmeans.cpp` (+6 nhóm test biên `H-05`), `TASKS.md`, `CONTRIBUTIONS.md`, `docs/DESIGN.md`, `AI_USAGE.md`, `WORKLOG.md`, `docs/HANDOFF.md`, thêm `docs/ai_logs/antigravity-tv2-20261224-092200-ict.md`. Không sửa logic thuật toán.
+- Thay đổi thực tế:
+  - Thêm EOF newline (`\r\n`) cho `sequential.hpp` (950→952 B) và `sequential.cpp` (20746→20748 B).
+  - Thêm helper `CHECK_RUNTIME_ERROR` và 6 nhóm test biên `H-05` vào `test_sequential_kmeans.cpp` (31768→44833 B): `pp_u8_storage_and_nan`, `pp_overflow_runtime_error`, `pp_underflow_and_tiny_weights`, `pp_d2_probability_bias`, `pp_invalid_arguments`, `pp_multicluster_convergence_replay`.
+  - Cập nhật `H-02` và `H-05` sang `DONE` theo phê duyệt đóng của TV2 (ghi rõ TV1 cross-review, Linux CTest và `E6` chính thức còn chờ ở `H-06`/`E-02`).
+- Lệnh kiểm tra + exit code / PASS-FAIL-SKIP:
+  - Python kiểm tra EOF newline: `sequential.hpp`, `sequential.cpp`, `test_sequential_kmeans.cpp` đều `ends_with_nl=True` (exit `0`).
+  - `g++ -std=c++17 -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Iinclude tests/correctness/test_sequential_kmeans.cpp src/kmeans/sequential/sequential.cpp src/common/input.cpp -o "$env:TEMP\test_sequential_kmeans.exe"` (`C:\Strawberry\c\bin` đầu `PATH`, GCC `13.2.0`): **PASS** (exit `0`, 0 warning).
+  - `& "$env:TEMP\test_sequential_kmeans.exe"`: **PASS** (exit `0`, **20/20 passed**).
+  - Linux `cmake`/`ctest`/`check_final_cli.py`: **SKIP** (host Windows chưa cài WSL2).
+  - `git diff --check`: kiểm tra cuối phiên sau khi ghi tài liệu.
+- Blocker và cách xử lý: TV1 cross-review, chạy lại CTest Linux cho bản 20/20 và benchmark `E6` chính thức chưa thực hiện trên host Windows này.
+- AI_USAGE ID / CONTRIBUTIONS entry: `AI-20261224-003`; `CONTRIBUTIONS.md` §2.
+- Commit/PR: pending (chưa tự commit, push, merge).
+- Bàn giao và next owner: TV2/TV1 review diff & commit, TV1 chạy lại CTest Linux (20/20), quyết định chạy `E6`, ký cross-review `H-06` và cập nhật slide/LaTeX.

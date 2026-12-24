@@ -494,3 +494,24 @@ external run log, not in this pre-run snapshot.
   - Bằng chứng Linux Rocky lịch sử ở `docs/FINAL_INTEGRATION.md` (CTest 6/6, CLI 27/27) chỉ được tham chiếu, không chạy lại trong phiên này.
 - Commit/issue liên quan: Chưa commit (HEAD `ebe8a25`, branch `feature/final-integration`; thay đổi `H-05` thực tế nằm ở `61a3dc2` và `8b3d777`).
 - Trạng thái: VERIFIED cho audit & kiểm thử standalone trên Windows; **REVIEW PENDING** (chờ TV1/TV2 ký duyệt đóng `H-05`).
+
+### AI-20261224-003 — TV2 duyệt đóng H-02/H-05, bổ sung 6 test biên H-05 và EOF newline
+
+- Thời gian: 24/12/2026 09:20–09:23 ICT (+07:00).
+- Session: `antigravity-tv2-20261224-092200-ict`.
+- Người sử dụng: TV2 (chủ sở hữu `H-02` và `H-05`).
+- Công cụ/mô hình: Antigravity (Gemini Helium (High)).
+- Mục đích: Thực hiện phê duyệt của TV2: đóng `H-02` & `H-05`, thêm EOF newline cho `sequential.hpp`/`sequential.cpp` (không đổi thuật toán), và bổ sung 6 nhóm unit test biên `H-05` vào `tests/correctness/test_sequential_kmeans.cpp`.
+- Prompt hoặc tóm tắt prompt: TV2 duyệt đóng `H-02`, `H-05`; duyệt bổ sung 6 nhóm unit test biên `H-05` đề xuất vào `tests/correctness/test_sequential_kmeans.cpp` và duyệt thêm EOF newline cho `include/group89/sequential.hpp` và `src/kmeans/sequential/sequential.cpp`.
+- Kết quả:
+  - Thêm EOF newline (`\r\n`) cho `include/group89/sequential.hpp` (950→952 B) và `src/kmeans/sequential/sequential.cpp` (20746→20748 B); không đổi logic thuật toán.
+  - Bổ sung 6 nhóm unit test biên `H-05` (kèm helper `CHECK_RUNTIME_ERROR`) vào `tests/correctness/test_sequential_kmeans.cpp` (31768→44833 B): `pp_u8_storage_and_nan`, `pp_overflow_runtime_error`, `pp_underflow_and_tiny_weights`, `pp_d2_probability_bias`, `pp_invalid_arguments`, `pp_multicluster_convergence_replay`.
+  - Cập nhật `TASKS.md` (`H-02`, `H-05` → `DONE`, ghi rõ TV1 cross-review/E6/Linux CTest còn chờ ở `H-06`/`E-02`), `CONTRIBUTIONS.md`, `docs/DESIGN.md`, `WORKLOG.md`, `docs/HANDOFF.md` và tạo [log phiên](docs/ai_logs/antigravity-tv2-20261224-092200-ict.md).
+- Phần đã sử dụng: Toàn bộ 6 unit test biên, 2 EOF newline và cập nhật đóng tài liệu `H-02`/`H-05`.
+- Chỉnh sửa của nhóm: TV2 trực tiếp duyệt đóng `H-02`, `H-05` và duyệt phạm vi chỉnh sửa trên; TV1 cross-review chờ ở `H-06`.
+- Kiểm chứng:
+  - Python kiểm tra EOF newline: `sequential.hpp`, `sequential.cpp`, `test_sequential_kmeans.cpp` đều `ends_with_nl=True` (exit `0`).
+  - Windows MinGW-W64 GCC `13.2.0` (`C:\Strawberry\c\bin` đầu `PATH`): biên dịch `-std=c++17 -O3 -DNDEBUG -Wall -Wextra -Wpedantic` **PASS** (exit `0`, 0 warning); chạy `test_sequential_kmeans.exe`: **PASS 20/20** (exit `0`).
+  - Linux `cmake`/`ctest`/`check_final_cli.py`: **SKIP** (host Windows chưa cài WSL2).
+- Commit/issue liên quan: Chưa commit (HEAD `ebe8a25`, branch `feature/final-integration`).
+- Trạng thái: VERIFIED (Windows MinGW 20/20 PASS); TV2 đã duyệt đóng `H-02`/`H-05`, chờ TV1 cross-review & chạy lại CTest Linux/`E6`.

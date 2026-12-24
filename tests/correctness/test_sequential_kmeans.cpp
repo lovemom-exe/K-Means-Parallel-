@@ -100,6 +100,20 @@ void check_throws_invalid_arg(Fn&& fn, const char* label, int line) {
 
 #define CHECK_INVALID_ARG(expr) check_throws_invalid_arg([&]() { (void)(expr); }, #expr, __LINE__)
 
+template <typename Fn>
+void check_throws_runtime_error(Fn&& fn, const char* label, int line) {
+    try {
+        fn();
+    } catch (const std::runtime_error&) {
+        return;
+    } catch (const std::exception& ex) {
+        fail_check(label, line, std::string("expected std::runtime_error, got: ") + ex.what());
+    }
+    fail_check(label, line, "expected std::runtime_error, but no exception was thrown");
+}
+
+#define CHECK_RUNTIME_ERROR(expr) check_throws_runtime_error([&]() { (void)(expr); }, #expr, __LINE__)
+
 KMeansOptions make_default_options(std::size_t k) {
     KMeansOptions opt{};
     opt.variant = "seq";
@@ -604,6 +618,325 @@ void test_pp_end_to_end() {
     CHECK(replay->iterations == res->iterations && replay->inertia == res->inertia);
 }
 
+// H-05 edge 1: u8 AoS (contiguous_u8), SoA (storage.value()), and nan_test directly through K-means++.
+void test_pp_u8_storage_and_nan() {
+    const std::size_t n = 6;
+    const std::size_t d = 2;
+    const std::vector<std::uint8_t> aos_u8 = {
+        10, 10,  12, 10,  11, 12,
+        200, 200, 202, 200, 201, 202
+    };
+
+    KMeansInput ref_input{};
+    ref_input.n = n;
+    ref_input.d = d;
+    ref_input.points.reserve(n * d);
+    for (std::uint8_t b : aos_u8) {
+        ref_input.points.push_back(static_cast<double>(b));
+    }
+
+    auto opt = make_default_options(2);
+    opt.init = "kmeans++";
+    opt.seed = 42ULL;
+    opt.tol = 1e-12;
+    const auto ref_centers = init_kmeans_pp_centers(ref_input, 2, opt.seed);
+    const auto ref_res = run_sequential_kmeans(ref_input, opt);
+    CHECK(ref_res && ref_res->solution && ref_res->converged);
+
+    // Contiguous u8 AoS fast path.
+    KMeansInput aos_input{};
+    aos_input.n = n;
+    aos_input.d = d;
+    aos_input.storage = std::make_shared<PointStorage>();
+    aos_input.storage->u8 = aos_u8.data();
+    aos_input.storage->rows = n;
+    aos_input.storage->dimensions = d;
+    aos_input.storage->physical_rows = n;
+    aos_input.storage->dtype = "u8";
+    aos_input.storage->layout = "aos";
+    aos_input.storage->contiguous_u8 = true;
+
+    CHECK(init_kmeans_pp_centers(aos_input, 2, opt.seed) == ref_centers);
+    const auto aos_res = run_sequential_kmeans(aos_input, opt);
+    CHECK(aos_res && aos_res->solution);
+    CHECK(aos_res->iterations == ref_res->iterations);
+    CHECK(aos_res->converged == ref_res->converged);
+    CHECK_NEAR(aos_res->inertia, ref_res->inertia, 0.0);
+    CHECK(aos_res->solution->labels == ref_res->solution->labels);
+    CHECK(aos_res->solution->centroids == ref_res->solution->centroids);
+
+    // Non-contiguous u8 SoA path via PointStorage::value().
+    std::vector<std::uint8_t> soa_u8(n * d);
+    for (std::size_t i = 0; i < n; ++i) {
+        for (std::size_t j = 0; j < d; ++j) {
+            soa_u8[j * n + i] = aos_u8[i * d + j];
+        }
+    }
+    KMeansInput soa_input{};
+    soa_input.n = n;
+    soa_input.d = d;
+    soa_input.storage = std::make_shared<PointStorage>();
+    soa_input.storage->u8 = soa_u8.data();
+    soa_input.storage->rows = n;
+    soa_input.storage->dimensions = d;
+    soa_input.storage->physical_rows = n;
+    soa_input.storage->dtype = "u8";
+    soa_input.storage->layout = "soa";
+    soa_input.storage->contiguous_u8 = false;
+
+    CHECK(init_kmeans_pp_centers(soa_input, 2, opt.seed) == ref_centers);
+    const auto soa_res = run_sequential_kmeans(soa_input, opt);
+    CHECK(soa_res && soa_res->solution);
+    CHECK(soa_res->iterations == ref_res->iterations);
+    CHECK(soa_res->converged == ref_res->converged);
+    CHECK_NEAR(soa_res->inertia, ref_res->inertia, 0.0);
+    CHECK(soa_res->solution->labels == ref_res->solution->labels);
+    CHECK(soa_res->solution->centroids == ref_res->solution->centroids);
+
+    // Non-finite storage value must throw std::invalid_argument for both K=1 and K=2.
+    KMeansInput nan_input = soa_input;
+    nan_input.storage = std::make_shared<PointStorage>(*soa_input.storage);
+    nan_input.storage->dtype = "nan_test";
+    CHECK_INVALID_ARG(init_kmeans_pp_centers(nan_input, 1, opt.seed));
+    CHECK_INVALID_ARG(init_kmeans_pp_centers(nan_input, 2, opt.seed));
+    CHECK_INVALID_ARG(run_sequential_kmeans(nan_input, opt));
+}
+
+// H-05 edge 2: arithmetic +inf overflow in d2 and sum_dist_sq throws std::runtime_error.
+void test_pp_overflow_runtime_error() {
+    // d2 overflow: (-1e200 - 1e200)^2 = +inf regardless of which point is picked first.
+    {
+        KMeansInput x{};
+        x.n = 2;
+        x.d = 1;
+        x.points = {-1.0e200, 1.0e200};
+        CHECK_RUNTIME_ERROR(init_kmeans_pp_centers(x, 2, 42ULL));
+
+        auto opt = make_default_options(2);
+        opt.init = "kmeans++";
+        CHECK_RUNTIME_ERROR(run_sequential_kmeans(x, opt));
+    }
+
+    // sum_dist_sq overflow with strictly finite individual d2:
+    // Every pair differs by at most 1e154 (d2 <= 1e308 < DBL_MAX), yet whichever
+    // point is chosen first leaves 3 points at distance 1e154 -> sum = 3e308 = +inf.
+    {
+        KMeansInput x{};
+        x.n = 6;
+        x.d = 1;
+        x.points = {0.0, 0.0, 0.0, 1.0e154, 1.0e154, 1.0e154};
+        bool caught_sum_msg = false;
+        try {
+            (void)init_kmeans_pp_centers(x, 2, 42ULL);
+        } catch (const std::runtime_error& ex) {
+            caught_sum_msg = (std::string(ex.what()).find("distance sum") != std::string::npos);
+        }
+        CHECK(caught_sum_msg);
+    }
+}
+
+// H-05 edge 3: squared-distance underflow to 0 and tiny positive weights without NaN/crash.
+void test_pp_underflow_and_tiny_weights() {
+    // Underflow: (3e-200)^2 underflows to 0.0 in IEEE-754 double -> safe degenerate exit.
+    {
+        KMeansInput x{};
+        x.n = 4;
+        x.d = 1;
+        x.points = {0.0, 1.0e-200, 2.0e-200, 3.0e-200};
+        const auto c1 = init_kmeans_pp_centers(x, 4, 17ULL);
+        const auto c2 = init_kmeans_pp_centers(x, 4, 17ULL);
+        CHECK(c1 == c2);
+        CHECK(c1.size() == 4);
+        CHECK(std::multiset<double>(c1.begin(), c1.end()) ==
+              std::multiset<double>(x.points.begin(), x.points.end()));
+        for (double v : c1) {
+            CHECK(std::isfinite(v));
+        }
+    }
+
+    // Tiny positive normal weights: (1e-150)^2 = 1e-300 > 0 -> roulette wheel stays finite.
+    {
+        KMeansInput x{};
+        x.n = 4;
+        x.d = 1;
+        x.points = {0.0, 1.0e-150, 2.0e-150, 1.0e-149};
+        const auto c1 = init_kmeans_pp_centers(x, 4, 29ULL);
+        const auto c2 = init_kmeans_pp_centers(x, 4, 29ULL);
+        CHECK(c1 == c2);
+        CHECK(c1.size() == 4);
+        CHECK(std::multiset<double>(c1.begin(), c1.end()) ==
+              std::multiset<double>(x.points.begin(), x.points.end()));
+        for (double v : c1) {
+            CHECK(std::isfinite(v));
+        }
+    }
+}
+
+// H-05 edge 4: statistical orientation check that 2nd center selection favors D(x)^2.
+void test_pp_d2_probability_bias() {
+    KMeansInput x{};
+    x.n = 3;
+    x.d = 1;
+    x.points = {0.0, 0.1, 100.0};
+
+    int first_counts[3] = {0, 0, 0};
+    int non_far_first = 0;
+    int far_second = 0;
+    for (std::uint64_t seed = 1; seed <= 300; ++seed) {
+        const auto c = init_kmeans_pp_centers(x, 2, seed);
+        CHECK(c.size() == 2 && c[0] != c[1]);
+        if (c[0] == 0.0) {
+            ++first_counts[0];
+        } else if (c[0] == 0.1) {
+            ++first_counts[1];
+        } else if (c[0] == 100.0) {
+            ++first_counts[2];
+        } else {
+            fail_check("unexpected first center coordinate", __LINE__);
+        }
+        if (c[0] != 100.0) {
+            ++non_far_first;
+            if (c[1] == 100.0) {
+                ++far_second;
+            }
+        }
+    }
+    // First center must sample all 3 points (uniform).
+    CHECK(first_counts[0] > 0 && first_counts[1] > 0 && first_counts[2] > 0);
+    // Given first != 100.0, P(second == 100.0) ~ 0.999999 under D(x)^2 vs 0.5 under uniform.
+    CHECK(non_far_first >= 100);
+    CHECK(far_second >= non_far_first - 2);
+}
+
+// H-05 edge 5: direct invalid-argument checks on init_kmeans_pp_centers.
+void test_pp_invalid_arguments() {
+    KMeansInput valid{};
+    valid.n = 4;
+    valid.d = 2;
+    valid.points = {0.0, 0.0, 1.0, 0.0, 10.0, 10.0, 11.0, 10.0};
+
+    // Dimensions: n=0, d=0, k=0, k>n.
+    {
+        auto in = valid; in.n = 0; in.points.clear();
+        CHECK_INVALID_ARG(init_kmeans_pp_centers(in, 1, 0));
+    }
+    {
+        auto in = valid; in.d = 0; in.points.clear();
+        CHECK_INVALID_ARG(init_kmeans_pp_centers(in, 1, 0));
+    }
+    CHECK_INVALID_ARG(init_kmeans_pp_centers(valid, 0, 0));
+    CHECK_INVALID_ARG(init_kmeans_pp_centers(valid, 5, 0));
+
+    // size_t overflow on N*D and K*D.
+    {
+        KMeansInput ov{};
+        ov.n = std::numeric_limits<std::size_t>::max() / 2;
+        ov.d = 2;
+        CHECK_INVALID_ARG(init_kmeans_pp_centers(ov, 1, 0));
+        CHECK_INVALID_ARG(init_kmeans_pp_centers(ov, ov.n, 0));
+    }
+
+    // points shape mismatch.
+    {
+        auto in = valid; in.points.pop_back();
+        CHECK_INVALID_ARG(init_kmeans_pp_centers(in, 2, 0));
+    }
+    {
+        auto in = valid; in.points.push_back(0.0);
+        CHECK_INVALID_ARG(init_kmeans_pp_centers(in, 2, 0));
+    }
+
+    // Storage view invariants.
+    const std::vector<std::uint8_t> raw_u8(8, 1);
+    {
+        KMeansInput in{};
+        in.n = 4; in.d = 2;
+        in.storage = std::make_shared<PointStorage>();
+        in.storage->rows = 4; in.storage->dimensions = 2;
+        CHECK_INVALID_ARG(init_kmeans_pp_centers(in, 2, 0));
+    }
+    {
+        KMeansInput in{};
+        in.n = 4; in.d = 2;
+        in.storage = std::make_shared<PointStorage>();
+        in.storage->rows = 4; in.storage->dimensions = 2;
+        in.storage->u8 = nullptr;
+        in.storage->contiguous_u8 = true;
+        in.storage->stream = std::make_shared<StreamFile>();
+        CHECK_INVALID_ARG(init_kmeans_pp_centers(in, 2, 0));
+    }
+    {
+        KMeansInput in{};
+        in.n = 4; in.d = 2;
+        in.storage = std::make_shared<PointStorage>();
+        in.storage->u8 = raw_u8.data();
+        in.storage->rows = 3; in.storage->dimensions = 2;
+        CHECK_INVALID_ARG(init_kmeans_pp_centers(in, 2, 0));
+    }
+    {
+        KMeansInput in{};
+        in.n = 4; in.d = 2;
+        in.storage = std::make_shared<PointStorage>();
+        in.storage->u8 = raw_u8.data();
+        in.storage->rows = 4; in.storage->dimensions = 3;
+        CHECK_INVALID_ARG(init_kmeans_pp_centers(in, 2, 0));
+    }
+    {
+        KMeansInput in = valid;
+        in.storage = std::make_shared<PointStorage>();
+        in.storage->u8 = raw_u8.data();
+        in.storage->rows = 4; in.storage->dimensions = 2;
+        CHECK_INVALID_ARG(init_kmeans_pp_centers(in, 2, 0));
+    }
+}
+
+// H-05 edge 6: multi-cluster convergence monotonicity and deterministic replay with K-means++.
+void test_pp_multicluster_convergence_replay() {
+    KMeansInput input{};
+    input.n = 16;
+    input.d = 2;
+    input.points = {
+        0.0, 0.0,    2.0, 0.0,    0.0, 2.0,    2.0, 2.0,
+        20.0, 0.0,   22.0, 0.0,   20.0, 2.0,   22.0, 2.0,
+        0.0, 20.0,   2.0, 20.0,   0.0, 22.0,   2.0, 22.0,
+        20.0, 20.0,  22.0, 20.0,  20.0, 22.0,  22.0, 22.0
+    };
+
+    auto opt = make_default_options(4);
+    opt.init = "kmeans++";
+    opt.seed = 42ULL;
+    opt.max_iter = 50;
+    opt.tol = 1e-12;
+
+    const auto res = run_sequential_kmeans(input, opt);
+    CHECK(res && res->solution && res->converged);
+    CHECK(res->iterations >= 1 && res->iterations <= opt.max_iter);
+    CHECK(res->inertia_trace.has_value());
+    CHECK(res->inertia_trace->size() == static_cast<std::size_t>(res->iterations));
+    check_timing_valid(res->timing);
+
+    const auto& trace = *res->inertia_trace;
+    for (std::size_t t = 0; t < trace.size(); ++t) {
+        CHECK(std::isfinite(trace[t]) && trace[t] >= 0.0);
+        if (t > 0) {
+            CHECK(trace[t] <= trace[t - 1] + 1e-10);
+        }
+    }
+    CHECK(std::isfinite(res->inertia) && res->inertia >= 0.0);
+    CHECK(res->inertia <= trace.back() + 1e-10);
+
+    // Replay with explicit centers exported by init_kmeans_pp_centers must match identically.
+    input.initial_centers = init_kmeans_pp_centers(input, 4, opt.seed);
+    const auto replay = run_sequential_kmeans(input, opt);
+    CHECK(replay && replay->solution);
+    CHECK(replay->iterations == res->iterations);
+    CHECK(replay->converged == res->converged);
+    CHECK(replay->inertia == res->inertia);
+    CHECK(replay->inertia_trace == res->inertia_trace);
+    CHECK(replay->solution->labels == res->solution->labels);
+    CHECK(replay->solution->centroids == res->solution->centroids);
+}
+
 // 11. All std::invalid_argument error cases per docs/DESIGN.md v1.2.
 void test_invalid_arguments() {
     KMeansInput valid{};
@@ -785,6 +1118,12 @@ int main() {
     run_test("pp_zero_weight", test_pp_zero_weight);
     run_test("pp_override_and_stop", test_pp_override_and_stop);
     run_test("pp_end_to_end", test_pp_end_to_end);
+    run_test("pp_u8_storage_and_nan", test_pp_u8_storage_and_nan);
+    run_test("pp_overflow_runtime_error", test_pp_overflow_runtime_error);
+    run_test("pp_underflow_and_tiny_weights", test_pp_underflow_and_tiny_weights);
+    run_test("pp_d2_probability_bias", test_pp_d2_probability_bias);
+    run_test("pp_invalid_arguments", test_pp_invalid_arguments);
+    run_test("pp_multicluster_convergence_replay", test_pp_multicluster_convergence_replay);
     run_test("invalid_arguments", test_invalid_arguments);
 
     std::cout << "Summary: " << (g_tests_run - g_tests_failed) << '/' << g_tests_run << " passed.\n";

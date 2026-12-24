@@ -731,3 +731,14 @@ recorded there. No kernel edits, merge or commits after official measurements st
   2. TV2/TV1 quyết định có cho phép bổ sung các test biên `H-05` vào `test_sequential_kmeans.cpp` và có thêm EOF newline cho `sequential.hpp`/`sequential.cpp` không.
   3. TV1 quyết định chạy benchmark `E6` chính thức trên Linux (`random` vs `kmeans++`, `>=5` seed ghép cặp).
   4. TV1 + TV2 ký cross-review `H-06`, và cập nhật slide/báo cáo LaTeX.
+
+## 24/12/2026 ICT — TV2 duyệt đóng H-02/H-05, bổ sung 6 test biên & EOF newline, phiên antigravity-tv2-20261224-092200-ict
+
+- Người dùng: TV2; công cụ: Antigravity (Gemini Helium (High)); branch `feature/final-integration` (`ebe8a25`, chưa commit/push/merge).
+- **Trạng thái:** `H-02` và `H-05` → **DONE** (TV2 duyệt đóng 24/12/2026; TV1 cross-review chờ ở `H-06`).
+- **Thay đổi thực tế:**
+  - Thêm EOF newline (`\r\n`) cho [sequential.hpp](../include/group89/sequential.hpp) (952 B) và [sequential.cpp](../src/kmeans/sequential/sequential.cpp) (20748 B); không đổi logic thuật toán.
+  - Bổ sung 6 nhóm test biên `H-05` vào [test_sequential_kmeans.cpp](../tests/correctness/test_sequential_kmeans.cpp) (44833 B): `pp_u8_storage_and_nan`, `pp_overflow_runtime_error`, `pp_underflow_and_tiny_weights`, `pp_d2_probability_bias`, `pp_invalid_arguments`, `pp_multicluster_convergence_replay`.
+  - Đồng bộ [TASKS.md](../TASKS.md), [CONTRIBUTIONS.md](../CONTRIBUTIONS.md), [DESIGN.md](DESIGN.md), [AI_USAGE.md](../AI_USAGE.md) (`AI-20261224-003`), [WORKLOG.md](../WORKLOG.md) và [log phiên](ai_logs/antigravity-tv2-20261224-092200-ict.md).
+- **Kiểm chứng:** Windows MinGW-W64 GCC `13.2.0` (`-std=c++17 -O3 -DNDEBUG -Wall -Wextra -Wpedantic`): compile **PASS** (exit `0`, 0 warning), **20/20 PASS** (exit `0`). Linux CTest/`check_final_cli.py`: **SKIP** (host Windows chưa cài WSL2).
+- **Bước tiếp theo:** TV2/TV1 review diff & commit; TV1 chạy lại CTest Linux cho `sequential_correctness` (20/20), quyết định chạy `E6` chính thức trên Linux, ký cross-review `H-06` (lưu ý `lloyd.cpp:21`, hành vi `+inf` ở `find_nearest_center`/`iteration.hpp`, cờ warning `sequential_test` trong `CMakeLists.txt`), và cập nhật slide/LaTeX.
