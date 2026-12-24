@@ -761,3 +761,22 @@ recorded there. No kernel edits, merge or commits after official measurements st
   1. Review diff nhật ký phiên này và commit trên `feature/final-integration` để giữ checkout sạch trước khi đo chính thức.
   2. **Khuyến nghị:** Chạy `E-01` trên máy Linux/Rocky ổn định (hoặc cài WSL2 Ubuntu trên máy TV2) từ checkout sạch, build `-O3 -DNDEBUG -ffp-contract=off`, chạy `test_dot_product.py`, sinh `dp-small`/`dp-medium`/`dp-large`, chạy `scripts/benchmark.py --config configs/dot_product.json` (hoặc `scripts/final_matrix.py --study E0 --approve`), rồi chạy `summarize.py`, `plot_results.py` và soạn `results/dot_product/notes/<run-id>.md` (`DRAFT`).
   3. (Chỉ nếu bắt buộc đo trên Windows) TV2 duyệt trước một task hạ tầng riêng để vá tính tương thích Windows cho `scripts/capture_env.py` và `scripts/benchmark.py` (`.exe`, `getloadavg`, `os` metadata, `OMP_PROC_BIND`/`OMP_PLACES`, `-ffp-contract=off`), commit sạch rồi mới chạy đo và ghi rõ giới hạn nền tảng Windows.
+
+## 24/12/2026 15:12 ICT · K89-FINAL-INTEGRATION-05 → 06
+
+05 hoàn tất 14:52 ICT; V2 ngoài Git đã kiểm tra SHA-256 và 5 lần đo seq sau warmup.
+06: clone riêng `feature/final-integration` từ `7d1b1f9`, main `0d70cfe`. Không còn benchmark chạy.
+Hermes/TV1 giữ quyền ghi riêng tooling, test, CMake và docs trong lúc review; thay đổi local chưa stage tại mốc này.
+Release, Debug, ASan+UBSan 7/7; CLI 27; oracle kèm Iris 756; pytest infra 121 pass, 6 skip vì thiếu evidence cũ.
+Kiểm lại: `python3 scripts/final_matrix.py --plan-json`, `python3 -m pytest -q -rs tests/infra`,
+`ctest --test-dir build-release --output-on-failure`. Xem [V2](FINAL_BENCHMARK.md).
+Chờ review độc lập trước commit và xác minh sau commit. Không chạy lại 22 cấu hình hoãn.
+
+### 15:15 ICT · bàn giao 06
+
+Đã sửa các phát hiện về hard link, quyền file và xác thực warmup/timing. Review AI lần hai
+không còn phát hiện trong phạm vi kiểm tra lại. Infra 128 PASS, 6 SKIP như trên; runner 71 PASS.
+Không có tiến trình đo hoặc writer khác. Kết thúc quyền ghi nội dung của Hermes; chỉ còn
+kiểm tra commit, xuất bản đúng nhánh PR #3 và báo cáo ngoài Git. TV1 kiểm tra
+`git log --oneline 7d1b1f9..HEAD` và `git diff --stat 7d1b1f9 HEAD` trước quyết định merge.
+TV2 giữ riêng slide/LaTeX. Không tự động merge hoặc bắt đầu nhiệm vụ kế tiếp.

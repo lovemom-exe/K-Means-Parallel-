@@ -1,5 +1,7 @@
 # RUNBOOK — tái lập Phase A
 
+> Historical checkpoint. Dùng [quy trình V2](FINAL_BENCHMARK.md) và [demo offline](DEMO_RUNBOOK.md) cho buổi 28/12/2026. Các trạng thái core bên dưới thuộc Phase A.
+
 Mọi lệnh chạy từ root trừ khi ghi khác. [README](../README.md) có lệnh từng
 bước. `scripts/check_phase_a.sh` kiểm tra cả exit thành công và exit lỗi dự kiến.
 Dùng script này với các placeholder Phase A; sau khi cài core, dùng cổng

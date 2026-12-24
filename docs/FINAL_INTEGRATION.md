@@ -1,5 +1,8 @@
 # K89-FINAL-INTEGRATION · TV1 · 23/12/2026 ICT
 
+> Cập nhật 24/12/2026 · 05–06: [V2 và tái lập](FINAL_BENCHMARK.md), [demo](DEMO_RUNBOOK.md).
+> CTest hiện có 7 test gồm CLI 27 trường hợp. Kết quả và giới hạn cũ bên dưới là lịch sử.
+
 ## Checkpoint 04/04B — thay thế các giới hạn runner bên dưới
 
 Chạy `python3 scripts/check_worker_masks.py build-release/kmeans "$DATA/kmeans/generated/km-medium/points.f64le"` trên Linux trước khi đo. P13 dùng env riêng, bỏ binding xung đột và đặt OMP_PROC_BIND=FALSE. Mặt nạ từng worker 4T/8T trên Rocky đã đổi từ 0,8 sang 0–15. Đây là quyền sử dụng CPU, không chứng minh lịch chạy. OpenMP dùng spread/cores. E1L mở rộng thêm cache_aware, simd và std_thread. So sánh full có trạng thái `max_iter` phải tách khỏi nhóm hội tụ. E6 kiểm tra hash tâm, seed, số vòng, hội tụ và SSE cả replay ngoài timer; silhouette trên mẫu cố định. CV ở dạng tỷ lệ, không phải phần trăm.

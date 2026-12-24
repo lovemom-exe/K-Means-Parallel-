@@ -557,3 +557,15 @@ Full run logging and final disposition external to avoid changing measured SHA.
 - AI_USAGE ID / CONTRIBUTIONS entry: `AI-20261224-004`; `CONTRIBUTIONS.md` §2.
 - Commit/PR: pending (chưa tự commit, push, merge).
 - Bàn giao và next owner: TV2 quyết định phối hợp TV1 chạy `E-01` trên máy chủ Linux/Rocky (khuyến nghị, clean checkout cùng SHA), hoặc cài WSL2, hoặc mở task riêng duyệt vá cổng Windows cho `capture_env.py`/`benchmark.py`.
+
+## 24/12/2026 · K89-FINAL-INTEGRATION-05/06 · TV1 + Hermes
+
+05: verified V2 at `c79b8c4` (24 studies, 361 configurations, 1,805 valid samples).
+06: isolated review from `7d1b1f9`. Expanded 31 plans, matched 361 measured cells and
+recomputed the three SIFT10M medians. Added recovery fixtures and CTest CLI gate.
+At 15:12 ICT all three builds passed 7/7. CLI 27/27, sequential 20/20, A1 7/7,
+API 42/42. Oracle 672 before restoring Iris, 756 after. See docs/HANDOFF.md.
+
+15:14 ICT: added seven guards following independent review. Infra 128 passed, 6 skipped;
+runner subset 71 passed. All three CTest reruns 7/7. Synthetic exit 78 fails CTest as required.
+Recomputed SIFT10M CSV identical to pre-fix CSV. No official raw file edited.

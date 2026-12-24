@@ -141,3 +141,11 @@ checks, resume and regression tests under TV1 authorization. TV1 reviews the
 method and results; TV2 retains slides and LaTeX. No student kernel changes.
 Official measurements, publication bundle and final student review are pending
 at this commit; consult the separate evidence package for subsequent results.
+
+### 24/12/2026 · K89-05/06
+
+Actual: TV1 authorized the supplemental sequential baseline and review. Hermes ran the
+supplement, checked V2 and implemented Phase 2 tooling, interrupted-record recovery,
+CTest registration, fixtures and documentation. TV2's implementation and tests through
+`7d1b1f9` remain intact. Planned: TV1 review; TV2 slides/report and joint sign-off.
+No algorithm changes or new performance measurements in 06.

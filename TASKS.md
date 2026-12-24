@@ -133,3 +133,11 @@ Authorized feature publication and serial two-phase measurements only after gate
 No kernel edits, main push, PR merge, publication data in Git or TV2 slide edits.
 Pre-publication: HIGH-01 resolved on Rocky, regression passed. TV1 owns review.
 Serial measurements and packaging in external evidence only after push verification.
+
+## K89-FINAL-INTEGRATION-06 · TV1 · 24/12/2026 14:54 ICT · DONE (local verification)
+
+Hermes claims benchmark plans, validation/recovery tools, CMake test registration,
+regression tests and documentation only. Base 7d1b1f9, no algorithm or TV2 slide
+edits, no new measurements. TV1 reviews; presentation 28/12/2026.
+15:15 ICT: 31 plans, 71 runner tests, 7/7 CTest in three builds; independent AI recheck clear.
+See AI-20261224-005. Publication evidence external; PR #3 decision remains with TV1.

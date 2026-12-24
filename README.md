@@ -6,7 +6,45 @@ Môn Lập trình tính toán song song · Nhóm 89 · Chủ đề 06 · Chốt 
 - **A2** K-means tuần tự và OpenMP, target `kmeans`.
 - Phần Parallel K-means: Codex hỗ trợ giai đoạn laptop, Hermes hỗ trợ giai đoạn Rocky. Sinh viên cần review và chịu trách nhiệm. Roster lưu offline.
 
-**Trạng thái tích hợp:** Dot Product đã có đủ bốn variant. K-means `seq` và 14 variant song song dùng chung Random/K-means++ của TV2, ưu tiên tâm ngoài. Hermes hỗ trợ kết nối hai API theo phê duyệt TV1 (AI-20261223-004). TV1 phụ trách tích hợp và benchmark, TV2 phụ trách slide và báo cáo LaTeX. Kiểm tra CLI 27/27 trên Rocky. Chưa chạy E0–E6 chính thức trên bản tích hợp và chưa có speedup chính thức so với `seq`.
+**Kết quả đã xác minh (24/12):** V2 có 361 cấu hình, 1.805 lượt đo sau warmup. SIFT10M đến hội tụ: `seq` 2.524,956 s; P12 Hybrid 8T 311,191 s (8,114×), 16T 492,774 s (5,124×). Đây là median compute trên `c79b8c44edd5593980250596396078ed1e92e6c8`, không phải phép đo trên commit review. Xem [bảng, điều kiện, giới hạn và cách tái lập](docs/FINAL_BENCHMARK.md) và [5 demo offline](docs/DEMO_RUNBOOK.md).
+
+TV1 phụ trách parallel, tích hợp và benchmark; TV2 phụ trách Dot Product, Sequential, initializer, slide và báo cáo LaTeX (chưa nghiệm thu slide/report). Hermes hỗ trợ kết nối API theo AI-20261223-004 và thực hiện tooling, kiểm thử, tài liệu phiên 06. Xem [đóng góp](CONTRIBUTIONS.md) và [nhật ký AI](AI_USAGE.md).
+
+## Chạy trên Linux/Rocky
+
+`src/`, `include/`: thuật toán và CLI; `tests/`: correctness và hạ tầng; `configs/`, `scripts/`: dữ liệu và phép đo; `docs/`: bằng chứng; `latex/`: tài liệu TV2. Cần Git, Python 3.12 với venv, CMake ≥3.23, GCC C++17/OpenMP, GNU time. Windows: dùng Linux trong WSL2 (SKIP trong 06); runner cần `/proc`, `fcntl` và CPU affinity, không hỗ trợ đo native Windows.
+
+```bash
+git clone --branch feature/final-integration https://github.com/lovemom-exe/K-Means-Parallel-.git
+cd K-Means-Parallel-
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install -r requirements.txt
+python3 -m pip check
+cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS_RELEASE='-O3 -DNDEBUG -ffp-contract=off' -DPython3_EXECUTABLE="$VIRTUAL_ENV/bin/python3"
+cmake --build build-release --parallel 4
+python3 scripts/fetch_all_data.py --small
+python3 scripts/verify_data.py data/dot_product/samples/dp-known/manifest.json data/kmeans/samples/km-known/manifest.json
+ctest --test-dir build-release --output-on-failure
+python3 tests/correctness/check_final_cli.py build-release
+python3 -m pytest -q -rs tests/infra
+```
+
+Rocky: clone SSH và venv đã có (`pip check` OK; tạo venv và cài mới SKIP), 7/7 CTest gồm `final_cli_integration`, CLI `27 passed, 0 blocked`. Exit 78 là lỗi. Không cần SIFT để chạy test.
+
+```bash
+build-release/dot_product --left data/dot_product/samples/dp-known/left.csv --right data/dot_product/samples/dp-known/right.csv --format csv --n 3 --variant seq --threads 1
+build-release/kmeans --input data/kmeans/samples/km-known/points.csv --format csv --n 4 --d 2 --k 2 --seed 89 --max-iter 100 --tol 0.0001 --emit-solution yes --variant seq --threads 1 --init random
+python3 scripts/final_matrix.py --study XFull10Mseq
+```
+
+A1: `result=32` (`seq`, `critical`, `atomic`, `reduction`). A2: `inertia=4`, `seq` 1T hoặc `assignment`, `atomic`, `critical`, `lock`, `local`, `array_reduction`, `blocked`, `fused_reduction`, `persistent`, `cache_aware`, `simd`, `hybrid`, `std_thread`, `tasks`. Khởi tạo `random` hoặc `kmeans++`; `--initial-centers` ưu tiên. Plan-only: `1 configs; 6 invocations`.
+
+E0–E6 và Phase 2: `--plan-json` chỉ in kế hoạch; `--out` và `--approve` mới đo chính thức. `--resume` chỉ nối lượt thiếu sau đối chiếu, sao lưu và cách ly dòng cuối ghi dở. [Quy trình đầy đủ](docs/FINAL_BENCHMARK.md) tách A1/A2, thống kê và CSV đối chiếu. Hình V2 đã lưu trong `figures/`. `make -C latex slides` và `make -C latex report` do TV2 kiểm tra (SKIP trong 06); không tự đưa kết quả chưa duyệt vào LaTeX.
+
+## Historical checkpoints · nội dung bên dưới đã được thay thế
+
+Các trạng thái pending, số test cũ và nhận xét thiếu baseline bên dưới chỉ đúng tại mốc ghi nhận. Không dùng runner Phase A cho V2.
 
 P12 là ứng viên từ [kết quả A/B](docs/ROCKY_RESULTS.md) và [Phase K](docs/PERFORMANCE_ANALYSIS.md). Đây là bằng chứng lịch sử, không thay cho lần đo mới. Xem [R01–R12](docs/REQUIREMENTS.md). Chưa xác nhận TSan.
 

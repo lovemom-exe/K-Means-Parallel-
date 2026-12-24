@@ -1,5 +1,7 @@
 # Phase K · Phân tích hiệu năng — bản làm việc, chưa chốt lựa chọn
 
+> Historical checkpoint. Không trộn scaling nội bộ Phase K với [speedup V2 so với seq](FINAL_BENCHMARK.md).
+
 **Cập nhật mới nhất: checkpoint 04, 14/12/2026 ICT, xem §12.** Các phần trước là mốc lịch sử. Giá trị đo kiểm phân biệt fixed, hội tụ, pilot và perf; chưa nghiệm thu đồ án.
 
 ## 1. Kiểm chứng độc lập A/B

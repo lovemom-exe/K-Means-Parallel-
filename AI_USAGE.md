@@ -541,3 +541,8 @@ external run log, not in this pre-run snapshot.
   - Sinh dữ liệu `dp-small`/`dp-medium`/`dp-large`, chạy E0, `summarize.py`, `plot_results.py`, tạo `results/dot_product/notes/<run-id>.md`: **SKIP / BLOCKED**.
 - Commit/issue liên quan: Chưa commit (HEAD `d533476`, branch `feature/final-integration`).
 - Trạng thái: VERIFIED cho audit môi trường, build/test A1 7/7 và xác minh blocker; `E-01` **BLOCKED** trên Windows (chờ chạy trên Linux/Rocky hoặc quyết định của TV2).
+
+## AI-20261224-005 · 24/12/2026 ICT · TV1 · Hermes
+
+[K89-05/06: phiên đo bổ sung, tooling, review, kiểm thử và tài liệu](docs/ai_logs/hermes-tv1-20261224-145314-final06.md).
+Không thay đổi thuật toán. Bằng chứng bên ngoài Git; TV1 chưa nghiệm thu PR #3.
