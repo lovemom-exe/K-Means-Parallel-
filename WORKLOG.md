@@ -463,3 +463,26 @@ Hermes runner preflight: tests initially red on missing env/replay helpers, then
 P13 workers now eligible for 16 logical CPUs instead of two sibling CPUs.
 Local runner validation pilots only before commit; no timing claims here.
 Full run logging and final disposition external to avoid changing measured SHA.
+
+## 24/12/2026 ICT — Audit, cross-review và đồng bộ tài liệu H-02 (`REVIEW PENDING`)
+
+- Date/time + timezone: 24/12/2026 09:08–09:11 ICT (+07:00).
+- Session ID / TV1 hoặc TV2 / tool-model: `antigravity-tv2-20261224-091029-ict` / TV2 (chủ sở hữu `H-02`; chờ TV1/TV2 ký duyệt) / Antigravity (Gemini Helium (High)).
+- Branch / base SHA / dirty state: `feature/final-integration` (tracking `origin/feature/final-integration`), HEAD `c79b8c4` (sạch đầu phiên; xác minh `61a3dc2` và `8b3d777` đều là tổ tiên).
+- Task ID và phạm vi file: `H-02` (chỉ đọc C++/`CMakeLists.txt`; cập nhật `docs/DESIGN.md`, `TASKS.md`, `CONTRIBUTIONS.md`, `AI_USAGE.md`, `WORKLOG.md`, `docs/HANDOFF.md`, thêm `docs/ai_logs/antigravity-tv2-20261224-091029-ict.md`). Không sửa file C++, `CMakeLists.txt` hay test.
+- Thay đổi thực tế:
+  - Hoàn thành audit (a)–(i) đối chiếu `docs/DESIGN.md v1.2` với `include/group89/sequential.hpp`, `src/kmeans/sequential/sequential.cpp`, `src/kmeans/core.cpp`, `src/kmeans/parallel/lloyd.cpp`, `tests/correctness/test_sequential_kmeans.cpp`, `CMakeLists.txt`. Không phát hiện lỗi chặn correctness ở `seq`/`random`.
+  - Ghi nhận lưu ý nhỏ: 2 file C++ (`sequential.hpp`, `sequential.cpp`) vẫn thiếu newline cuối tệp; `lloyd.cpp:21` thiếu kiểm tra `contiguous_u8 && !u8` khi truyền tâm ngoài; kiểm tra `std::isfinite` lazy cho non-contiguous storage; hành vi `+inf` trong `find_nearest_center` khớp `iteration.hpp`; `CMakeLists.txt:82-84` (`sequential_test`) chưa đặt `-Wall -Wextra -Wpedantic` tường minh; mục `H-05` trong `TASKS.md`/`CONTRIBUTIONS.md` cần đồng bộ riêng.
+  - Đồng bộ trạng thái `H-02` thành `DOING · chờ ký duyệt TV1/TV2` (`REVIEW PENDING`), giữ nguyên lịch sử cũ.
+- Lệnh kiểm tra + exit code / PASS-FAIL-SKIP:
+  - `git merge-base --is-ancestor 61a3dc2 HEAD` & `8b3d777 HEAD`: **PASS** (exit `0`).
+  - `g++ --version` (`C:\Strawberry\c\bin` đầu `PATH`): **PASS** (exit `0`, MinGW-W64 GCC `13.2.0`).
+  - Kiểm tra EOF newline bằng Python (`sequential.hpp`, `sequential.cpp`): **PASS** (exit `0`, cả hai `ends_with_nl=False`).
+  - `g++ -std=c++17 -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Iinclude tests/correctness/test_sequential_kmeans.cpp src/kmeans/sequential/sequential.cpp src/common/input.cpp -o "$env:TEMP\test_sequential_kmeans.exe"`: **PASS** (exit `0`, 0 warning).
+  - `& "$env:TEMP\test_sequential_kmeans.exe"`: **PASS** (exit `0`, **14/14 passed**).
+  - `wsl --list --quiet`: WSL chưa cài trên host Windows; Linux `cmake --build`, `ctest`, `check_final_cli.py`, và build target `kmeans` tổng thể (`src/kmeans/parallel/storage.cpp:6` dùng `<sys/mman.h>`): **SKIP**.
+  - `git diff --check`: chạy kiểm tra cuối phiên sau khi ghi tài liệu.
+- Blocker và cách xử lý: Host Windows chưa cài WSL2 nên các test tích hợp Linux chỉ giữ trạng thái `SKIP` ở phiên này (bằng chứng Rocky lịch sử ở `docs/FINAL_INTEGRATION.md`). Chờ TV1/TV2 ký xác nhận cross-review trước khi chuyển `H-02` → `DONE`.
+- AI_USAGE ID / CONTRIBUTIONS entry: `AI-20261224-001`; `CONTRIBUTIONS.md` §2.
+- Commit/PR: pending (chưa tự commit, push, merge).
+- Bàn giao và next owner: TV1/TV2 review, ký duyệt `H-02`/`v1.2`, quyết định sửa 2 EOF newline, đồng bộ `H-05`, ký cross-review `H-06` và cập nhật slide/LaTeX.

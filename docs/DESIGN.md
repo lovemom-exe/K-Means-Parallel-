@@ -141,3 +141,15 @@ The stock `u8bin` header reader remains mmap; use validated raw conversion to va
 - **Một writer duy nhất:** Trước khi nối `seq` và initializer vào `src/kmeans/core.cpp`, TV2 và TV1 thống nhất người ghi file dùng chung này (ưu tiên đặt implementation `seq`/initializer trong file riêng, vd. `src/kmeans/sequential/`, để giảm xung đột merge).
 - **Tránh lỗi `<sys/mman.h>` khi test trên Windows:** `src/kmeans/parallel/storage.cpp` hiện phụ thuộc POSIX mmap (ngoài phạm vi `H-02`); khi kiểm chứng `H-02` trên Windows có thể chạy test trên Linux/WSL2 hoặc dùng target/harness tách biệt nếu TV1 chưa vá đa nền tảng.
 - **Quyết định chưa chấp nhận / bị loại:** Loại bỏ tính `sqrt` trong vòng lặp trong, loại bỏ `float32` cho tính toán/cộng dồn chính, loại bỏ gán lại cụm rỗng bằng farthest-point hoặc RNG, loại bỏ tiêu chí dừng `ΔSSE`, loại bỏ cấp phát `N×K` và loại bỏ cấu trúc `seq` 2-pass yếu hơn các bản fused.
+
+### Cập nhật trạng thái audit & review — 24/12/2026 ICT (`antigravity-tv2-20261224-091029-ict`)
+
+- **Bối cảnh mã nguồn:** Trên nhánh `feature/final-integration` (HEAD `c79b8c4`, chứa `61a3dc2` và `8b3d777`), nhánh `seq` và hai initializer `random`/`kmeans++` đã được triển khai (`include/group89/sequential.hpp`, `src/kmeans/sequential/sequential.cpp`), nối vào `src/kmeans/core.cpp` và `src/kmeans/parallel/lloyd.cpp`, và đăng ký CTest trong `CMakeLists.txt` (thay thế trạng thái `exit 78` lịch sử ngày 22/12 nêu trên).
+- **Kết quả đối chiếu kỹ thuật (a)–(i):** Không phát hiện lỗi chặn correctness ở `seq`/`random`; tuân thủ đầy đủ mục 1–7 của `v1.2`. Các lưu ý nhỏ (không chặn):
+  1. `include/group89/sequential.hpp` và `src/kmeans/sequential/sequential.cpp` thiếu newline cuối tệp (cần TV2/TV1 tự quyết định sửa).
+  2. `src/kmeans/parallel/lloyd.cpp:21` chưa kiểm tra `(x.storage->contiguous_u8 && !x.storage->u8)` khi truyền `--initial-centers` ngoài (nhánh auto-init vẫn đi qua validation của `sequential.cpp`).
+  3. Storage không liên tục (SoA/stream) được kiểm tra `std::isfinite` theo kiểu lazy khi đọc điểm thay vì quét trước ở bước validate trong cả `sequential.cpp` và `lloyd.cpp` (khi có tâm ngoài).
+  4. Nếu khoảng cách tới một cụm tràn `+inf` trong khi cụm khác hữu hạn, `find_nearest_center` (`sequential.cpp:315-330`) và `iteration.hpp:22-35` cùng bỏ qua cụm `+inf` (đồng nhất hành vi, lưu ý rà soát ở `H-06`).
+  5. `CMakeLists.txt:82-84`: target `sequential_test` chưa khai báo tường minh `-Wall -Wextra -Wpedantic` (đã biên dịch sạch 0 warning khi chạy `g++` độc lập với bộ cờ này).
+- **Kiểm chứng thực tế ngày 24/12/2026:** Windows MinGW-W64 GCC `13.2.0` (`C:\Strawberry\c\bin` đầu `PATH`) biên dịch `-std=c++17 -O3 -DNDEBUG -Wall -Wextra -Wpedantic` exit `0` (0 warning), chạy `tests/correctness/test_sequential_kmeans.cpp` **14/14 PASS** (exit `0`). CTest/CLI trên Linux: **SKIP** ở phiên này (WSL2 chưa cài; `storage.cpp:6` dùng `<sys/mman.h>`).
+- **Trạng thái ký duyệt `v1.2`:** TV2 đã chốt thiết kế (22/12/2026); AI cross-review kỹ thuật hoàn tất (24/12/2026, `AI-20261224-001`); **TV1/TV2 ký xác nhận cross-review cuối: PENDING**.

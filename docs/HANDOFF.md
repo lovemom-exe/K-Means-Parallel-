@@ -688,3 +688,25 @@ only. Before starting or resuming, check the external run log and active jobs.
 Run ID final-benchmark-20261223-235159, sibling directory of repository. Do not
 duplicate any run. Post-push status, actual commit and artifact checksums will be
 recorded there. No kernel edits, merge or commits after official measurements start.
+
+## 24/12/2026 ICT — Audit & kiểm chứng chốt H-02 (`REVIEW PENDING`), phiên antigravity-tv2-20261224-091029-ict
+
+- Người dùng: TV2 (chủ sở hữu `H-02`; chờ TV1/TV2 ký xác nhận cross-review); công cụ: Antigravity (Gemini Helium (High)).
+- Branch: `feature/final-integration` (tracking `origin/feature/final-integration`), HEAD `c79b8c4` (xác minh tổ tiên gồm `61a3dc2` và `8b3d777`). Không commit, push, merge hay đổi Git identity.
+- **Trạng thái `H-02`:** `DOING · chờ ký duyệt TV1/TV2` (`REVIEW PENDING` — không tự chuyển `DONE` khi chưa có xác nhận người review).
+- **Tóm tắt audit (a)–(i):** Không phát hiện lỗi chặn correctness ở `seq`/`random`; tuân thủ `docs/DESIGN.md v1.2` về validation/overflow/`isfinite`, ưu tiên `--initial-centers` > `random` (`std::mt19937_64`, không lặp), squared Euclidean + lowest-index tie, empty cluster unchanged, `max_shift <= tol` & `--fixed-iterations`, `inertia_trace` & `final_assignment`, không `N×K` + hỗ trợ `input.storage`, timing scope (`accumulation_ms = 0`), wiring `core.cpp`/`parallel/lloyd.cpp` và `CMakeLists.txt`.
+- **Lưu ý nhỏ tồn đọng (không tự sửa C++):**
+  1. `include/group89/sequential.hpp` và `src/kmeans/sequential/sequential.cpp` thiếu newline cuối tệp.
+  2. `src/kmeans/parallel/lloyd.cpp:21` thiếu kiểm tra `(x.storage->contiguous_u8 && !x.storage->u8)` khi có `--initial-centers`.
+  3. Non-contiguous `input.storage` kiểm tra `std::isfinite` lazy (không quét eager trước vòng lặp).
+  4. Tràn `+inf` ở một cụm khi cụm khác hữu hạn bị bỏ qua giống nhau ở `sequential.cpp:315-330` và `iteration.hpp:22-35` (lưu ý `H-06`).
+  5. `CMakeLists.txt:82-84` (`sequential_test`) chưa gắn tường minh `-Wall -Wextra -Wpedantic`.
+- **Kiểm chứng thực tế:**
+  - Windows MinGW-W64 GCC `13.2.0` (`C:\Strawberry\c\bin` đầu `PATH`): compile **PASS** (exit `0`, 0 warning); `test_sequential_kmeans.exe` **PASS 14/14** (exit `0`).
+  - Linux `cmake`/`ctest`/`check_final_cli.py` & target `kmeans` trên Windows: **SKIP** (WSL2 chưa cài; `src/kmeans/parallel/storage.cpp:6` dùng `<sys/mman.h>`).
+- **Tài liệu đã cập nhật:** [DESIGN.md](DESIGN.md) (`v1.2`), [TASKS.md](../TASKS.md), [CONTRIBUTIONS.md](../CONTRIBUTIONS.md), [AI_USAGE.md](../AI_USAGE.md) (`AI-20261224-001`), [WORKLOG.md](../WORKLOG.md), và [log phiên](ai_logs/antigravity-tv2-20261224-091029-ict.md).
+- **Bước tiếp theo cho TV1/TV2:**
+  1. TV1/TV2 xác nhận ký duyệt `H-02` + `docs/DESIGN.md v1.2` → chuyển `H-02` sang `DONE`.
+  2. TV2 (nếu cần) thêm newline cuối tệp ở `sequential.hpp` và `sequential.cpp`.
+  3. Đồng bộ lại dòng `H-05` trong `TASKS.md` và `CONTRIBUTIONS.md` (đã có `61a3dc2`, `8b3d777` và test 14/14, hiện còn ghi trạng thái cũ).
+  4. TV1 + TV2 ký cross-review `H-06` (lưu ý kiểm tra lại hành vi `+inf` và `lloyd.cpp:21`), và cập nhật slide/báo cáo LaTeX.

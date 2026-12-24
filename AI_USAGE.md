@@ -447,3 +447,25 @@ tests; external analysis and figures also AI-assisted. No algorithm edits. See
 docs/ai_logs/hermes-tv1-20261223-235159-final04.md. Human review and approval
 of results pending. Actual SHAs, measurement outcomes and failures belong in the
 external run log, not in this pre-run snapshot.
+
+### AI-20261224-001 — Audit, cross-review và kiểm chứng hoàn thiện H-02 trên `feature/final-integration`
+
+- Thời gian: 24/12/2026 09:08–09:11 ICT (+07:00).
+- Session: `antigravity-tv2-20261224-091029-ict`.
+- Người sử dụng: TV2 (chủ sở hữu `H-02`; chờ TV1/TV2 ký xác nhận cross-review cuối).
+- Công cụ/mô hình: Antigravity (Gemini Helium (High)).
+- Mục đích: Rà soát đối chiếu `docs/DESIGN.md v1.2` với code `H-02` (`sequential.hpp`, `sequential.cpp`), wiring (`core.cpp`, `parallel/lloyd.cpp`), `test_sequential_kmeans.cpp` và `CMakeLists.txt` theo 9 hạng mục (a)–(i); kiểm chứng lại test `H-02` trên môi trường hiện tại; đồng bộ tài liệu giữ nguyên lịch sử (không tự chuyển `DONE` khi chưa có xác nhận người review).
+- Prompt hoặc tóm tắt prompt: Audit chỉ đọc 9 hạng mục (a)–(i) của `H-02` (không sửa thuật toán/C++, kiểm tra EOF newline); chạy test `H-02` trên Windows MinGW (hoặc Linux nếu có); cập nhật `AI_USAGE.md`/session log, `docs/DESIGN.md v1.2`, `TASKS.md`, `CONTRIBUTIONS.md`, `WORKLOG.md`, `docs/HANDOFF.md`; chạy `git diff --check`, không tự commit/push/merge.
+- Kết quả:
+  - Không sửa file C++, `CMakeLists.txt` hay test.
+  - Hoàn thành audit (a)–(i): khớp `docs/DESIGN.md v1.2`, không có lỗi chặn correctness ở `seq`/`random`; ghi nhận 6 lưu ý nhỏ (2 file C++ thiếu EOF newline; thiếu kiểm tra `contiguous_u8 && !u8` ở `lloyd.cpp:21` khi có tâm ngoài; kiểm tra `isfinite` lazy cho non-contiguous storage; hành vi `+inf` trong `find_nearest_center` khớp `iteration.hpp`; `sequential_test` chưa đặt `-Wall -Wextra -Wpedantic` tường minh; mục `H-05` trong `TASKS.md`/`CONTRIBUTIONS.md` cần đồng bộ ở bước riêng).
+  - Cập nhật tài liệu `docs/DESIGN.md` (`v1.2`), `TASKS.md` (`H-02` giữ `DOING · chờ ký duyệt TV1/TV2`), `CONTRIBUTIONS.md` (dòng `H-02`), `WORKLOG.md`, `docs/HANDOFF.md` và tạo [log phiên](docs/ai_logs/antigravity-tv2-20261224-091029-ict.md).
+- Phần đã sử dụng: Biên bản review (a)–(i), kết quả test Windows MinGW và đồng bộ tài liệu `H-02`.
+- Chỉnh sửa của nhóm: Chưa có; chờ TV1/TV2 xác nhận ký duyệt `H-02`/`v1.2` và quyết định sửa EOF newline ở 2 file C++.
+- Kiểm chứng:
+  - `git merge-base --is-ancestor 61a3dc2 HEAD` & `8b3d777 HEAD` (HEAD `c79b8c4`, branch `feature/final-integration`): **PASS** (exit `0`).
+  - Windows MinGW-W64 GCC `13.2.0` (`C:\Strawberry\c\bin` đầu `PATH`): biên dịch `test_sequential_kmeans.cpp` + `sequential.cpp` + `input.cpp` với `-std=c++17 -O3 -DNDEBUG -Wall -Wextra -Wpedantic`: **PASS** (exit `0`, 0 warning); chạy test: **PASS 14/14** (exit `0`).
+  - Linux `cmake`/`ctest`/`check_final_cli.py` & build target `kmeans` trên Windows: **SKIP** (host Windows chưa cài WSL2; `src/kmeans/parallel/storage.cpp:6` dùng `<sys/mman.h>`).
+  - Bằng chứng Linux Rocky trước đó trên `c79b8c4` (CTest 6/6, CLI 27/27) chỉ được tham chiếu là lịch sử, không chạy lại trong phiên này.
+- Commit/issue liên quan: Chưa commit (HEAD `c79b8c4`, branch `feature/final-integration`).
+- Trạng thái: VERIFIED cho audit & kiểm thử độc lập trên Windows; **REVIEW PENDING** (chờ TV1/TV2 ký duyệt đóng `H-02`).
