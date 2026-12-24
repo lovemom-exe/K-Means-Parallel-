@@ -531,3 +531,29 @@ Full run logging and final disposition external to avoid changing measured SHA.
 - AI_USAGE ID / CONTRIBUTIONS entry: `AI-20261224-003`; `CONTRIBUTIONS.md` §2.
 - Commit/PR: pending (chưa tự commit, push, merge).
 - Bàn giao và next owner: TV2/TV1 review diff & commit, TV1 chạy lại CTest Linux (20/20), quyết định chạy `E6`, ký cross-review `H-06` và cập nhật slide/LaTeX.
+
+## 24/12/2026 ICT — Audit môi trường & cổng runner E-01 trên Windows (`BLOCKED`)
+
+- Date/time + timezone: 24/12/2026 09:30–09:35 ICT (+07:00).
+- Session ID / TV1 hoặc TV2 / tool-model: `antigravity-tv2-20261224-093317-ict` / TV2 / Antigravity (Gemini).
+- Branch / base SHA / dirty state: `feature/final-integration` (tracking `origin/feature/final-integration`), HEAD `d533476` (sạch trước phiên, `git diff --check` exit `0`).
+- Task ID và phạm vi file: `E-01` (audit & kiểm tra cổng runner). Chỉ cập nhật `docs/ai_logs/antigravity-tv2-20261224-093317-ict.md`, `AI_USAGE.md`, `WORKLOG.md`, `TASKS.md`, `CONTRIBUTIONS.md`, `docs/HANDOFF.md`. Không sửa code thuật toán, không chạm A2, không tự vá `scripts/*`, không tạo kết quả E0 giả.
+- Thay đổi thực tế:
+  - Audit máy Windows 11 Home (`10.0.26300`, 64-bit), CPU Intel Core i7-13620H (10 nhân vật lý / 16 luồng logic), RAM ~15.70 GiB (khả dụng ~4.61 GiB), MinGW-W64 GCC `13.2.0` (`C:\Strawberry\c\bin`), CMake `3.29.2`, Python `3.13.9` (Anaconda base, chưa có `.venv`), WSL2 chưa cài.
+  - Build riêng target `dot_product` và chạy `tests/correctness/test_dot_product.py` đạt **7/7 PASS** (`9.444s`, không dao động `timing_ms.compute == 0`).
+  - Xác minh thực nghiệm cả hai runner chính thức (`scripts/final_matrix.py`, `scripts/benchmark.py` + `scripts/capture_env.py`) đều bị chặn bởi phụ thuộc POSIX trên Windows nên dừng trước Bước 4–5 theo đúng chỉ thị TV2.
+  - Cập nhật `TASKS.md` (`E-01` → `BLOCKED`), `CONTRIBUTIONS.md`, `AI_USAGE.md` (`AI-20261224-004`), `docs/HANDOFF.md` và log phiên.
+- Lệnh kiểm tra + exit code / PASS-FAIL-SKIP:
+  - `git status -sb`, `git rev-parse HEAD`, `git diff --check`: **PASS** (exit `0`, clean `d533476`).
+  - `wsl --list --quiet`: **FAIL** (exit `1`, WSL chưa cài).
+  - `cmake --build --preset release --target dot_product --parallel` (`C:\Strawberry\c\bin` đầu `PATH`): **PASS** (exit `0`, `-O3 -DNDEBUG -std=c++17 -Wall -Wextra -Wpedantic -fopenmp`).
+  - `python tests/correctness/test_dot_product.py --binary build/dot_product.exe` (`OMP_DYNAMIC=FALSE`): **PASS 7/7** (`9.444s`, exit `0`).
+  - `python scripts/final_matrix.py --study E0`: **FAIL** (exit `1`, `ModuleNotFoundError: No module named 'fcntl'`).
+  - `python scripts/capture_env.py --output "$env:TEMP\e0_env_check.json" --build-dir build --host-alias win-check`: **FAIL** (exit `1`, `AttributeError: module 'os' has no attribute 'getloadavg'`).
+  - `python scripts/benchmark.py --config configs/dot_product_smoke.json --dry-run` & probe `--results-root "$env:TEMP\e0_bench_probe"`: **FAIL** (exit `2`, CRLF checksum mismatch trên `dp-known/left.csv` do `core.autocrlf=true`; đồng thời đọc tĩnh xác nhận `benchmark.py:187` kiểm `build/dot_product` thiếu `.exe` và gọi `capture_env.capture`).
+  - Sinh dữ liệu `dp-small`/`dp-medium`/`dp-large`, chạy E0, `summarize.py`, `plot_results.py`, tạo `results/dot_product/notes/<run-id>.md`: **SKIP / BLOCKED**.
+  - `git diff --check` cuối phiên: chạy sau khi ghi tài liệu.
+- Blocker và cách xử lý: Host Windows chưa cài WSL2 và runner phụ thuộc POSIX (`fcntl`, `/usr/bin/time`, `os.getloadavg`, `os.sched_getaffinity`, `platform.freedesktop_os_release`, `ldd`, `env`, đường dẫn binary không có `.exe`, cộng thêm CRLF trên fixture CSV khi `core.autocrlf=true`). Dừng và báo rõ TV2 thay vì tự vá runner hay chạy số đo không chuẩn.
+- AI_USAGE ID / CONTRIBUTIONS entry: `AI-20261224-004`; `CONTRIBUTIONS.md` §2.
+- Commit/PR: pending (chưa tự commit, push, merge).
+- Bàn giao và next owner: TV2 quyết định phối hợp TV1 chạy `E-01` trên máy chủ Linux/Rocky (khuyến nghị, clean checkout cùng SHA), hoặc cài WSL2, hoặc mở task riêng duyệt vá cổng Windows cho `capture_env.py`/`benchmark.py`.

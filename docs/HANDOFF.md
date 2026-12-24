@@ -742,3 +742,22 @@ recorded there. No kernel edits, merge or commits after official measurements st
   - Đồng bộ [TASKS.md](../TASKS.md), [CONTRIBUTIONS.md](../CONTRIBUTIONS.md), [DESIGN.md](DESIGN.md), [AI_USAGE.md](../AI_USAGE.md) (`AI-20261224-003`), [WORKLOG.md](../WORKLOG.md) và [log phiên](ai_logs/antigravity-tv2-20261224-092200-ict.md).
 - **Kiểm chứng:** Windows MinGW-W64 GCC `13.2.0` (`-std=c++17 -O3 -DNDEBUG -Wall -Wextra -Wpedantic`): compile **PASS** (exit `0`, 0 warning), **20/20 PASS** (exit `0`). Linux CTest/`check_final_cli.py`: **SKIP** (host Windows chưa cài WSL2).
 - **Bước tiếp theo:** TV2/TV1 review diff & commit; TV1 chạy lại CTest Linux cho `sequential_correctness` (20/20), quyết định chạy `E6` chính thức trên Linux, ký cross-review `H-06` (lưu ý `lloyd.cpp:21`, hành vi `+inf` ở `find_nearest_center`/`iteration.hpp`, cờ warning `sequential_test` trong `CMakeLists.txt`), và cập nhật slide/LaTeX.
+
+## 24/12/2026 ICT — Audit & kiểm tra cổng runner E-01 trên Windows (`BLOCKED`), phiên antigravity-tv2-20261224-093317-ict
+
+- Người dùng: TV2 (chủ sở hữu `E-01`); công cụ: Antigravity (Gemini); branch `feature/final-integration`, base HEAD `d533476` (sạch trước phiên; chưa commit/push/merge).
+- **Trạng thái `E-01`:** **BLOCKED** trên host Windows hiện tại (không tự sửa runner hay chạy số đo không chuẩn; không sửa `src/dot_product/*`, `src/kmeans/*`, `configs/kmeans.json`, `results/kmeans/*`).
+- **Kết quả kiểm tra đã đạt:**
+  - Clean checkout `d533476`: **PASS** (exit `0`).
+  - Môi trường host: Windows 11 Home `10.0.26300` (64-bit), CPU Intel Core i7-13620H (10 nhân vật lý / 16 luồng logic), RAM ~15.70 GiB (~4.61 GiB khả dụng), MinGW-W64 GCC `13.2.0` (`C:\Strawberry\c\bin`), CMake `3.29.2`, Python `3.13.9` (Anaconda base, chưa có `.venv`), **WSL2 chưa cài** (`wsl --list --quiet` exit `1`).
+  - `cmake --build --preset release --target dot_product --parallel` (`C:\Strawberry\c\bin` đầu `PATH`): **PASS** (exit `0`, cờ `-O3 -DNDEBUG -std=c++17 -Wall -Wextra -Wpedantic -fopenmp`; lưu ý preset `release` chưa đặt `-ffp-contract=off`).
+  - `python tests/correctness/test_dot_product.py --binary build/dot_product.exe` (`OMP_DYNAMIC=FALSE`): **PASS 7/7** (`9.444s`, exit `0`; không gặp dao động `timing_ms.compute == 0`).
+- **Blocker chặn Bước 4–5 (sinh dữ liệu E0, đo benchmark chính thức, summary/plot/notes):**
+  1. `scripts/final_matrix.py`: phụ thuộc cứng Linux/POSIX — `ModuleNotFoundError: No module named 'fcntl'` (exit `1`, dòng 4), ngoài ra dùng `/usr/bin/time` (dòng 151), `os.getloadavg()`/`os.sched_getaffinity(0)` (dòng 51–52, 279), `start_new_session`/`os.killpg` (dòng 153–158), binary không `.exe` (dòng 117, 290).
+  2. `scripts/capture_env.py`: `AttributeError: module 'os' has no attribute 'getloadavg'` (exit `1`, dòng 107), tiếp đó gọi `platform.freedesktop_os_release()` (dòng 114, Linux-only), `ldd` (dòng 79), `env` (dòng 87), và `build / target` thiếu `.exe` (dòng 77, 87).
+  3. `scripts/benchmark.py`: dòng 187–189 kiểm `args.build_dir / algorithm` (thiếu `.exe` trên Windows), dòng 191 gọi `capture_env.capture(...)`, không có affinity OS trên Windows; ngoài ra smoke fixture `dp-known/left.csv` báo `size or checksum mismatch` (exit `2`) vì `git config core.autocrlf = true` đổi LF→CRLF (`9 B` vs `6 B`).
+- **Tài liệu đã cập nhật:** [TASKS.md](../TASKS.md), [CONTRIBUTIONS.md](../CONTRIBUTIONS.md), [AI_USAGE.md](../AI_USAGE.md) (`AI-20261224-004`), [WORKLOG.md](../WORKLOG.md), và [log phiên](ai_logs/antigravity-tv2-20261224-093317-ict.md). Chưa tạo raw/summary/figures/notes dưới `results/dot_product/`.
+- **Bước tiếp theo cho TV2 (và TV1):**
+  1. Review diff nhật ký phiên này và commit trên `feature/final-integration` để giữ checkout sạch trước khi đo chính thức.
+  2. **Khuyến nghị:** Chạy `E-01` trên máy Linux/Rocky ổn định (hoặc cài WSL2 Ubuntu trên máy TV2) từ checkout sạch, build `-O3 -DNDEBUG -ffp-contract=off`, chạy `test_dot_product.py`, sinh `dp-small`/`dp-medium`/`dp-large`, chạy `scripts/benchmark.py --config configs/dot_product.json` (hoặc `scripts/final_matrix.py --study E0 --approve`), rồi chạy `summarize.py`, `plot_results.py` và soạn `results/dot_product/notes/<run-id>.md` (`DRAFT`).
+  3. (Chỉ nếu bắt buộc đo trên Windows) TV2 duyệt trước một task hạ tầng riêng để vá tính tương thích Windows cho `scripts/capture_env.py` và `scripts/benchmark.py` (`.exe`, `getloadavg`, `os` metadata, `OMP_PROC_BIND`/`OMP_PLACES`, `-ffp-contract=off`), commit sạch rồi mới chạy đo và ghi rõ giới hạn nền tảng Windows.

@@ -515,3 +515,29 @@ external run log, not in this pre-run snapshot.
   - Linux `cmake`/`ctest`/`check_final_cli.py`: **SKIP** (host Windows chưa cài WSL2).
 - Commit/issue liên quan: Chưa commit (HEAD `ebe8a25`, branch `feature/final-integration`).
 - Trạng thái: VERIFIED (Windows MinGW 20/20 PASS); TV2 đã duyệt đóng `H-02`/`H-05`, chờ TV1 cross-review & chạy lại CTest Linux/`E6`.
+
+### AI-20261224-004 — Audit môi trường, build/test A1 và kiểm tra cổng runner E-01 trên Windows (`BLOCKED`)
+
+- Thời gian: 24/12/2026 09:30–09:35 ICT (+07:00).
+- Session: `antigravity-tv2-20261224-093317-ict`.
+- Người sử dụng: TV2 (chủ sở hữu `E-01`).
+- Công cụ/mô hình: Antigravity (Gemini).
+- Mục đích: Thực hiện kiểm tra đầu vào cho `E-01` (Dot Product benchmark E0): kiểm tra clean checkout, audit môi trường, build target `dot_product`, chạy `tests/correctness/test_dot_product.py` và kiểm tra khả năng chạy sạch của `scripts/benchmark.py` / `scripts/final_matrix.py` trên Windows trước khi đo chính thức; dừng và báo blocker nếu runner vướng phụ thuộc POSIX.
+- Prompt hoặc tóm tắt prompt: Đọc ngữ cảnh quản trị & `configs/dot_product.json`/`results/README.md`, kiểm tra clean checkout; audit OS/CPU/RAM/compiler/venv; trên Windows đặt `C:\Strawberry\c\bin` đầu `PATH`, build riêng `dot_product`, chạy `test_dot_product.py --binary build/dot_product.exe`, kiểm tra `scripts/benchmark.py` (nếu vướng phụ thuộc POSIX thì dừng báo blocker, không tự vá bừa hay đo không chuẩn); cập nhật nhật ký và bàn giao.
+- Kết quả:
+  - Không sửa code thuật toán (`src/dot_product/*`, `src/kmeans/*`), không chạm A2 (`configs/kmeans.json`, `results/kmeans/*`), không tự vá runner (`scripts/*`), không tạo raw/summary/figure/notes giả.
+  - Xác nhận checkout sạch trên `feature/final-integration` HEAD `d533476`; build `dot_product.exe` **PASS** (exit `0`, MinGW GCC `13.2.0`, `-O3 -DNDEBUG -std=c++17 -Wall -Wextra -Wpedantic -fopenmp`); `test_dot_product.py` **PASS 7/7** (`9.444s`, exit `0`).
+  - Phát hiện và xác minh thực nghiệm blocker trên Windows (chưa cài WSL2, `wsl --list --quiet` exit `1`): `scripts/final_matrix.py` lỗi `ModuleNotFoundError: No module named 'fcntl'` (exit `1`, kèm phụ thuộc `/usr/bin/time`, `os.sched_getaffinity`, `os.killpg`); `scripts/capture_env.py` lỗi `AttributeError: module 'os' has no attribute 'getloadavg'` (exit `1`, kèm `platform.freedesktop_os_release()`, `ldd`, `env`, đường dẫn binary thiếu `.exe`); `scripts/benchmark.py` yêu cầu `build/dot_product` thiếu `.exe` và gọi `capture_env.capture(...)` (cùng lỗi phụ khi thử fixture CSV `dp-known/left.csv`: checksum mismatch exit `2` do `core.autocrlf=true` trên Windows).
+  - Dừng trước Bước 4–5 theo chỉ thị TV2; cập nhật `TASKS.md` (`E-01` → `BLOCKED`), `CONTRIBUTIONS.md`, `WORKLOG.md`, `docs/HANDOFF.md` và tạo [log phiên](docs/ai_logs/antigravity-tv2-20261224-093317-ict.md).
+- Phần đã sử dụng: Báo cáo audit môi trường, kết quả build/test `dot_product` 7/7, chẩn đoán blocker POSIX của các runner và cập nhật tài liệu quản lý.
+- Chỉnh sửa của nhóm: Chưa có; chờ TV2 quyết định chạy `E-01` trên Linux/Rocky (hoặc WSL2) hay phê duyệt task hạ tầng riêng cho runner Windows.
+- Kiểm chứng:
+  - `git status -sb` / `git rev-parse HEAD` / `git diff --check`: **PASS** (exit `0`, clean `d533476`).
+  - `cmake --build --preset release --target dot_product --parallel`: **PASS** (exit `0`).
+  - `python tests/correctness/test_dot_product.py --binary build/dot_product.exe` (`OMP_DYNAMIC=FALSE`): **PASS 7/7** (`9.444s`, exit `0`).
+  - `python scripts/final_matrix.py --study E0`: **FAIL** (exit `1`, `ModuleNotFoundError: No module named 'fcntl'`).
+  - `python scripts/capture_env.py --output "$env:TEMP\e0_env_check.json" --build-dir build --host-alias win-check`: **FAIL** (exit `1`, `AttributeError: module 'os' has no attribute 'getloadavg'`).
+  - `python scripts/benchmark.py --config configs/dot_product_smoke.json --dry-run` & probe `--results-root "$env:TEMP\e0_bench_probe"`: **FAIL** (exit `2`, CRLF checksum mismatch trên `dp-known/left.csv`).
+  - Sinh dữ liệu `dp-small`/`dp-medium`/`dp-large`, chạy E0, `summarize.py`, `plot_results.py`, tạo `results/dot_product/notes/<run-id>.md`: **SKIP / BLOCKED**.
+- Commit/issue liên quan: Chưa commit (HEAD `d533476`, branch `feature/final-integration`).
+- Trạng thái: VERIFIED cho audit môi trường, build/test A1 7/7 và xác minh blocker; `E-01` **BLOCKED** trên Windows (chờ chạy trên Linux/Rocky hoặc quyết định của TV2).
