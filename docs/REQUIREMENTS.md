@@ -1,5 +1,7 @@
 # Requirements & submission traceability — Group 89
 
+> 24/12/2026: [V2](FINAL_BENCHMARK.md) thay thế các trạng thái lịch sử chưa có A1 và baseline seq. Lịch thuyết trình 28/12/2026. TV1/TV2 còn duyệt tác giả, slide, báo cáo và bản nộp.
+
 Checklist diễn giải yêu cầu học phần từ bộ V2. Status dưới đây dùng cho
 bản nộp cuối kỳ. Bằng chứng Phase A đã chạy được tách khỏi xác nhận của hai thành viên.
 Giữ roster và thông tin riêng offline.

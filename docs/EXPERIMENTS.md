@@ -1,5 +1,7 @@
 # Experiment protocol — proposed
 
+> Historical proposal, superseded by [V2: executed studies, timers and baselines](FINAL_BENCHMARK.md). Do not add proposed workloads to the measured counts.
+
 Nguồn kế hoạch: PROJECT_PLAN_AGENT.md §6, DATASETS.md. E0 Dot Product; E1 N; E2 strong scaling; E3 D; E4 K; E5 contention; E6 init/convergence. ≥3 sizes cho mỗi bài, ≥5 lần đo hợp lệ/cấu hình, median/min-max/IQR; giữ host/build/dataset/seed/timing scope đồng nhất trong từng so sánh. Warmup riêng; raw bất biến theo run ID; ghi lỗi/outlier và lý do loại. K-means lưu SSE, iterations, converged và thời gian từng bước. Tính speedup/efficiency theo baseline cùng điều kiện. Không có kết quả đo hiện tại.
 
 Agent điền exact config paths, commands, output schema và kiểm tra valid/invalid run. Sinh viên duyệt thiết kế, chạy và kiểm chứng benchmark. Ghi nhận xét DRAFT/REVIEWED gắn run ID; chỉ đưa nhận xét REVIEWED và số liệu thật vào LaTeX.

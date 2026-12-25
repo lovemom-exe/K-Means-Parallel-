@@ -516,3 +516,286 @@ All benchmark and deep-check jobs finished. No new benchmark needed. Handoff wor
   1. TV2 review diff `466d47d` và `8c0d419`, tích hợp các log `docs/ai_logs/*-tv2-*.md` tuần tự vào `AI_USAGE.md`, quyết định chuyển `H-01` sang `DONE`.
   2. Chạy lại correctness test và đo chính thức `E-01` trên cùng một máy Linux/WSL2 ổn định (ghi nhận giới hạn TSan với `libgomp` nếu chạy race check).
   3. Phối hợp với TV1 thực hiện `H-03` (PCAM/contract review) và `H-06` (review chéo, correctness tổng thể).
+
+## 22/12/2026 ICT — Chốt H-01 (Dot Product) & bàn giao H-02 / E-01, phiên antigravity-tv2-20261222-200133-ict
+
+- Người dùng TV2, công cụ Antigravity (Gemini Helium (High)).
+- Branch `feature/sequential-and-dot-product`, đã fast-forward `954f2d8` -> `94fe6a0` (gồm PR #1 `feature/parallel-kmeans` của TV1). **Không merge vào `main`.**
+- **Trạng thái `H-01` (DONE)**:
+  - Chuỗi commit core: `d1cbf1b` (`dot_seq`), `ef38967` (`dot_critical`), `790607f` (`dot_atomic`), `90ffbf4` (`dot_reduction`), `8c0d419` (`run_dot_product`).
+  - Bộ test & CTest: `466d47d` (`tests/correctness/test_dot_product.py` + `dot_product_correctness` trong `CMakeLists.txt`); doc handoff trước đó `954f2d8`.
+  - Đã tích hợp tuần tự cả 4 log TV2 vào `AI_USAGE.md`: `AI-20261218-001`, `AI-20261218-002`, `AI-20261218-003`, `AI-20261219-001` (+ `AI-20261222-001` cho phiên chốt này).
+  - Đã cập nhật `TASKS.md` (`H-01` -> `DONE`), `CONTRIBUTIONS.md` (§2 ghi dòng đóng góp thực tế tách bạch phần tự viết và AI hỗ trợ), `WORKLOG.md`.
+- **Bằng chứng kiểm chứng & lưu ý nền tảng (Windows, MinGW-W64 GCC 13.2.0 `C:\Strawberry\c\bin` đầu `PATH`)**:
+  - Trên `954f2d8`: `cmake --build --preset release --parallel` **PASS** (exit `0`); `ctest --preset release --output-on-failure` **PASS**, 3/3 (`openmp_two_threads` 0.23s, `io_and_cli` 0.76s, `dot_product_correctness` 9.51s; tổng `10.55s`, exit `0`).
+  - Trên `94fe6a0`:
+    - `dot_product.exe` build **PASS** (`[ 96%] Built target dot_product`).
+    - `kmeans.exe` build **FAIL** trên Windows (exit tổng `2`) vì `src/kmeans/parallel/storage.cpp:6` (từ bundle của TV1) dùng `#include <sys/mman.h>` chỉ có trên POSIX/Linux.
+    - `ctest --preset release -R "^(openmp_two_threads|dot_product_correctness)$" --output-on-failure`: `openmp_two_threads` **PASS** (0.05s); `dot_product_correctness` **FAIL** (exit `8`) ở 2–3 subtest `n=1/2/3 seq` chỉ vì `timing_ms.compute == 0` do độ phân giải `std::chrono::steady_clock` trên Windows với `-O3` (mọi kiểm tra số học, cancellation, `N=10000`, đối chiếu chéo và 19 case lỗi exit `2` đều **PASS**).
+  - **Linux/WSL2 & TSan với `libgomp`: SKIP** (máy TV2 chưa cài WSL2).
+- **Blocker cần lưu ý**:
+  1. Môi trường shell tại máy TV2 gặp lỗi chứng chỉ `schannel: SEC_E_UNTRUSTED_ROOT (0x80090325)` khi truy cập GitHub qua HTTPS (cần TV2 xử lý/push từ terminal tin cậy nếu push bị chặn).
+  2. `src/kmeans/parallel/storage.cpp` cần Linux/WSL2 hoặc bản vá `#ifdef` nếu muốn biên dịch target `kmeans` trên Windows MinGW (ngoài phạm vi `H-01`, không sửa code TV1).
+  3. Lưu ý `dot_product_correctness` kiểm tra nghiêm `timing_ms.compute > 0` theo `docs/DESIGN.md` — nên chạy xác nhận lại trên Linux.
+- **Bàn giao bước tiếp theo**:
+  1. **TV2 — `H-02` (K-means tuần tự)**: triển khai baseline `seq` + `random` init + test cases trong `src/kmeans/` và `tests/correctness/` (lưu ý `src/kmeans/core.cpp` trên `94fe6a0` đã nối dispatch song song của TV1; chỉ sửa phần `seq`/init thuộc phạm vi TV2, thống nhất với TV1 trước khi chỉnh file dùng chung).
+  2. **TV1 + TV2 — `E-01` (Dot Product benchmark) & kiểm chứng Linux**: bàn giao chạy lại `dot_product_correctness`, kiểm tra `libgomp`/TSan (ghi nhận giới hạn) và đo benchmark chính thức `E-01` trên máy Linux ổn định (nếu TV1 có môi trường Linux).
+  3. **TV1 + TV2 — `H-03`/`H-06`**: cross-review `src/dot_product/core.cpp` (gồm 2 lưu ý thẩm mỹ nhỏ: dòng trống trước `{` ở dòng 24, `} //namespace` dòng 79) và đồng bộ contract `docs/DESIGN.md` (đặc biệt lưu ý `timing_ms.compute` khi N cực nhỏ).
+  4. Lưu ý mốc thời gian mới từ `94fe6a0`: **hạn nội bộ 24/12/2026**, **ngày bảo vệ 26/12/2026**.
+
+## 22/12/2026 ICT — Ghi hợp đồng thiết kế `v1.2` cho H-02, phiên antigravity-tv2-20261222-211034-ict
+
+- Người dùng TV2, công cụ Antigravity (Gemini Helium (High)).
+- Branch `feature/sequential-and-dot-product`, base `febfaba` (đã gồm chốt `H-01`, không merge `main`).
+- **Thay đổi thực tế:** Ghi mục `Sequential & initializer contract v1.2` vào [DESIGN.md](DESIGN.md) theo 7 khuyến nghị TV2 đã chọn (giữ nguyên lịch sử `v1`, `v1.1`, `Rocky K89-D/E`); cập nhật `AI_USAGE.md` (`AI-20261222-002` + bổ sung SHA `febfaba` cho `AI-20261222-001`), `WORKLOG.md`, `TASKS.md` (`H-02` vẫn `TODO`), `CONTRIBUTIONS.md` và [log phiên](ai_logs/antigravity-tv2-20261222-211034-ict.md). **Không sửa file code nào.**
+- **Điểm chính của `v1.2`:** squared Euclidean + lowest-index tie; giữ nguyên tâm cụm rỗng; `max_c ||c_new - c_old||₂ <= tol` (`max_iter=100`, `tol=1e-4`, `--fixed-iterations`); `double`/`size_t`, không `N×K`, hỗ trợ `input.storage`; ưu tiên `--initial-centers`, `random` không lặp (`H-02`) và `kmeans++` `D(x)²` (`H-05`) dùng `std::mt19937_64(seed)`; `inertia_trace` sau update + luôn chạy `final_assignment`; bao chứa timer như `v1.1`, `seq` dùng fused 1-pass (`accumulation_ms = 0`).
+- **Kiểm chứng:** Chỉ chỉnh Markdown; `git diff --check` và trạng thái commit/push sẽ được ghi trong báo cáo kết thúc phiên. Build/test K-means: **SKIP** (`seq` vẫn `NOT_IMPLEMENTED`).
+- **Bước tiếp theo:**
+  1. **TV1**: cross-review `docs/DESIGN.md v1.2`, xác nhận quyền ghi `src/kmeans/core.cpp` (hoặc thống nhất tách `src/kmeans/sequential/`).
+  2. **TV2**: triển khai `H-02` (K-means tuần tự, `random` init, bộ test correctness) theo đúng `v1.2`.
+
+## 22/12/2026 ICT — Bước 1 khung K-means tuần tự (H-02), phiên antigravity-tv2-20261222-232900-ict
+
+- Người dùng TV2, công cụ Antigravity (Gemini Neon (High) lượt 1; Gemini Helium (Medium) lượt 2).
+- Branch `feature/sequential-and-dot-product`, base `08416f3` (ahead 1 so với `origin/feature/sequential-and-dot-product`; không merge `main`).
+- **Thay đổi thực tế:**
+  - Tạo [sequential.hpp](../include/group89/sequential.hpp) và [sequential.cpp](../src/kmeans/sequential/sequential.cpp): khai báo `point_at`, `init_random_centers`, `run_sequential_kmeans`; cài đặt `point_at` (cả `input.storage` và `input.points`) và validation `v1.2` (ném `std::invalid_argument`, chống tràn `size_t`, quét `std::isfinite`); placeholder rõ ràng (`{}` / `std::nullopt`) cho P2–P3. Không sửa `core.cpp`, `main.cpp`, `parallel/*`, `CMakeLists.txt`.
+  - Cập nhật `AI_USAGE.md` (`AI-20261222-003` + gắn SHA `08416f3` vào `AI-20261222-002`), `CONTRIBUTIONS.md`, `TASKS.md` (`H-02` -> `DOING`), `WORKLOG.md` và [log phiên](ai_logs/antigravity-tv2-20261222-232900-ict.md).
+- **Kiểm chứng:** Compile-check đơn vị biên dịch `sequential.cpp` với `-std=c++17 -O3 -DNDEBUG -Wall -Wextra -Wpedantic` (MinGW GCC, `C:\Strawberry\c\bin` đầu `PATH`): **PASS** (exit `0`, 0 warning). `git diff --check`: **PASS** (exit `0`). Build/CTest toàn target `kmeans`: **SKIP**.
+- **Bước tiếp theo:**
+  1. **TV2**: triển khai `H-02` P2 (`init_random_centers` không lặp với `std::mt19937_64(seed)`) và P3 (Lloyd fused 1-pass, `inertia_trace`, `final_assignment`, `timing_ms`).
+  2. **TV1**: cross-review `docs/DESIGN.md v1.2` và thống nhất thời điểm nối `src/kmeans/core.cpp` + `CMakeLists.txt`.
+
+## 22/12/2026 ICT — Hoàn thiện `init_random_centers` & Lloyd fused 1-pass (H-02), phiên antigravity-tv2-20261222-235842-ict
+
+- Người dùng TV2, công cụ Antigravity (Gemini Neon (High) lượt hướng dẫn/review; Gemini Helium (Medium) lượt nhật ký & commit/push).
+- Branch `feature/sequential-and-dot-product`, base `c9764e4` (đã đồng bộ với `origin/feature/sequential-and-dot-product`; không merge `main`).
+- **Thay đổi thực tế:**
+  - **Code do TV2 tự viết:** [sequential.cpp](../src/kmeans/sequential/sequential.cpp) (394 dòng) — `init_random_centers` (Sparse Partial Fisher–Yates $O(k)$, `std::mt19937_64(seed)`, `isfinite`, comment `libstdc++`/`libc++`), ưu tiên `input.initial_centers`, giữ `kmeans++` trả `std::nullopt`, vòng lặp Lloyd tuần tự fused 1-pass (`for_each_point_row`, `find_nearest_center`, empty cluster unchanged, `count_sum == n`, `inertia_trace`, `final_assignment`, `timing_ms` khớp `lloyd.cpp`). AI tuân thủ `AGENTS.md`: chỉ hướng dẫn thiết kế và review, không tự sửa file C++.
+  - **Tài liệu:** cập nhật `AI_USAGE.md` (`AI-20261222-004`, gắn SHA `c9764e4` vào `AI-20261222-003`), `CONTRIBUTIONS.md`, `TASKS.md` (`H-02` giữ `DOING`), `WORKLOG.md` và [log phiên](ai_logs/antigravity-tv2-20261222-235842-ict.md).
+- **Kiểm chứng:** Compile-check `sequential.cpp` (`-std=c++17 -O3 -DNDEBUG -Wall -Wextra -Wpedantic`, MinGW GCC, `C:\Strawberry\c\bin` đầu `PATH`): **PASS** (exit `0`, 0 warning). `git diff --check`: **PASS** (exit `0`). Unit test correctness & build toàn `kmeans`: **SKIP**.
+- **Lưu ý nhỏ:** Thiếu newline cuối tệp dòng 394; hành vi biên `1e200` khi một cụm `+inf` khớp `iteration.hpp`.
+- **Bước tiếp theo:**
+  1. **TV2** (+ AI hỗ trợ test harness): viết và chạy bộ unit test correctness cho `H-02` (có thể chạy trực tiếp trên Windows MinGW không vướng `<sys/mman.h>` của `storage.cpp`).
+  2. **TV1**: cross-review `docs/DESIGN.md v1.2` và thống nhất thời điểm nối `src/kmeans/core.cpp` + `CMakeLists.txt`.
+
+## 23/12/2026 ICT — Bộ unit test correctness C++17 cho K-means tuần tự (H-02), phiên antigravity-tv2-20261223-000500-ict
+
+- Người dùng TV2, công cụ Antigravity (Gemini Neon (Medium)).
+- Branch `feature/sequential-and-dot-product`, base `052bc32` (đã đồng bộ với `origin/feature/sequential-and-dot-product`; không merge `main`).
+- **Thay đổi thực tế:**
+  - Tạo [test_sequential_kmeans.cpp](../tests/correctness/test_sequential_kmeans.cpp): 11 nhóm unit test độc lập chạy trực tiếp trên Windows MinGW (dùng stub test-only cho `PointStorage::value()`, không phụ thuộc `<sys/mman.h>` của `storage.cpp`), phủ toàn bộ yêu cầu `v1.2`: `known_clusters`, `k_equals_1`, `k_equals_n`, `empty_cluster_retention`, `tie_breaking_lowest_index`, `duplicate_points`, `fixed_iterations_and_tol_zero`, `init_random_centers`, `u8_storage` (AoS `contiguous_u8`, SoA `value()`, và `NaN` storage), `kmeans_pp_returns_nullopt`, và `invalid_arguments`.
+  - Cập nhật `AI_USAGE.md` (`AI-20261223-001` + gắn SHA `052bc32` vào `AI-20261222-004`), `CONTRIBUTIONS.md`, `TASKS.md`, `WORKLOG.md` và [log phiên](ai_logs/antigravity-tv2-20261223-000500-ict.md). Không sửa code C++ core hay `CMakeLists.txt`.
+- **Lệnh chạy lại trên Windows PowerShell:**
+  ```powershell
+  $env:PATH = "C:\Strawberry\c\bin;$env:PATH"
+  g++ -std=c++17 -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Iinclude tests/correctness/test_sequential_kmeans.cpp src/kmeans/sequential/sequential.cpp src/common/input.cpp -o $env:TEMP\test_sequential_kmeans.exe
+  & "$env:TEMP\test_sequential_kmeans.exe"
+  ```
+- **Kiểm chứng:** Build **PASS** (exit `0`, 0 warning); chạy test **PASS 11/11** (exit `0`); `git diff --check` **PASS** (exit `0`). Linux/WSL2 & tích hợp target `kmeans`: **SKIP**.
+- **Bước tiếp theo:**
+  1. **TV1**: cross-review `docs/DESIGN.md v1.2` và thống nhất thời điểm nối `src/kmeans/core.cpp` + đăng ký CTest trong `CMakeLists.txt`.
+  2. **TV2**: sau khi chốt tích hợp `H-02`, tiếp tục `H-05` (`kmeans++`) và chạy đối chiếu chéo `seq` vs OpenMP trên Linux (`H-06`).
+
+## 23/12/2026 ICT — Triển khai K-means++ (`init_kmeans_pp_centers`, `H-05`), phiên antigravity-tv2-20261223-004638-ict
+
+- Người dùng TV2, công cụ Antigravity (Gemini Carbon (High) lượt thiết kế; Gemini Helium (High) lượt từ chối tự viết code theo `AGENTS.md`; Gemini Neon (Medium/High) các lượt review, gợi ý tối ưu, kiểm chứng và cập nhật nhật ký/commit/push).
+- Branch `feature/sequential-and-dot-product`, base `e8ddf95` (đã đồng bộ với `origin/feature/sequential-and-dot-product`; không merge `main`).
+- **Thay đổi thực tế:**
+  - **Code do TV2 tự viết:** [sequential.hpp](../include/group89/sequential.hpp) (28 dòng) và [sequential.cpp](../src/kmeans/sequential/sequential.cpp) (535 dòng) — bổ sung `init_kmeans_pp_centers` (cập nhật tăng dần `min_dist_sq` dài `N` không cấp phát `N×K`, `std::mt19937_64(seed)`, `copy_point_row` fast-path dùng chung, bỏ đọc `is_chosen` trong roulette wheel + chốt chặn `last_positive_idx`, thoát sớm nhánh suy biến `sum(D(x)²) == 0` bằng `remaining` + partial Fisher–Yates, tách lỗi non-finite `std::invalid_argument` vs tràn `+inf` `std::runtime_error`) và nối vào nhánh `options.init == "kmeans++"` trong `run_sequential_kmeans` (giữ nguyên thứ tự ưu tiên tuyệt đối `input.initial_centers`). AI tuân thủ `AGENTS.md`: từ chối tự viết code thuật toán, chỉ phân tích thiết kế, review và gợi ý tối ưu.
+  - **Tài liệu:** cập nhật `AI_USAGE.md` (`AI-20261223-002` + gắn SHA `e8ddf95` vào `AI-20261223-001`), `CONTRIBUTIONS.md`, `TASKS.md` (`H-05` -> `DOING`), `WORKLOG.md` và [log phiên](ai_logs/antigravity-tv2-20261223-004638-ict.md). Không sửa `core.cpp`, `main.cpp`, `parallel/*`, `CMakeLists.txt` hay `test_sequential_kmeans.cpp`.
+- **Kiểm chứng (Windows MinGW GCC, `C:\Strawberry\c\bin` đầu `PATH`):**
+  - Compile-check `sequential.cpp` (`-std=c++17 -O3 -DNDEBUG -Wall -Wextra -Wpedantic`): **PASS** (exit `0`, 0 warning).
+  - Biên dịch & chạy bộ test `H-02` cũ `tests/correctness/test_sequential_kmeans.cpp`: biên dịch **PASS** (exit `0`, 0 warning); chạy **10/11 PASS**, **1 FAIL** (`kmeans_pp_returns_nullopt`, exit `1` — đúng kỳ vọng do `kmeans++` giờ trả kết quả hợp lệ thay vì `std::nullopt`).
+  - `git diff --check`: **PASS** (exit `0`).
+  - Unit test chuyên biệt cho `H-05`, build/CTest toàn target `kmeans` & Linux/WSL2: **SKIP**.
+- **Lưu ý nhỏ:** `sequential.hpp` và `sequential.cpp` hiện thiếu newline cuối tệp; bộ test `test_sequential_kmeans.cpp` cần cập nhật ở bước kế tiếp.
+- **Bước tiếp theo:**
+  1. **TV2** (+ AI hỗ trợ test): cập nhật [test_sequential_kmeans.cpp](../tests/correctness/test_sequential_kmeans.cpp) thay `kmeans_pp_returns_nullopt` bằng bộ unit test đầy đủ cho `H-05` (end-to-end, tất định/tỉ lệ $D(x)^2$, biên `K=1/N`, `sum(D(x)²) == 0`, underflow, `u8` AoS/SoA/NaN, tràn `+inf`) và chạy PASS toàn bộ trên MinGW GCC.
+  2. **TV1**: cross-review `docs/DESIGN.md v1.2` và thống nhất thời điểm nối `src/kmeans/core.cpp` + đăng ký CTest trong `CMakeLists.txt`, rồi chạy đối chiếu chéo `seq` vs OpenMP trên Linux (`H-06`).
+
+## K89-FINAL-INTEGRATION-01 · TV1 · 23/12/2026 22:41 ICT · audit
+
+Fresh feature/final-integration at 61a3dc2, main 0d70cfe, base 94fe6a0.
+Merge-tree equals HEAD; no merge. SSH clone identity unset. Original standalone
+suite exit 1 (10/11, obsolete nullopt assertion at line 535). Missing: sequential
+target linkage, CTest registration, direct comparison, official dispatch and
+parallel initialization. Hermes owns only build/test/tools/docs during session.
+TV1 retains core.cpp and parallel/lloyd.cpp; no source algorithm change.
+Resume: `git status -sb; git diff --check; cmake -S . -B build-debug -DCMAKE_BUILD_TYPE=Debug`.
+
+## K89-FINAL-INTEGRATION-01 · 23/12/2026 22:52 ICT · TV1 review
+
+Branch feature/final-integration at 61a3dc2, base 94fe6a0, origin/main 0d70cfe.
+Unstaged changes and new files only (tests, CMake, tools, config, docs); no
+commit, merge or push. No job or exclusive writer retained. Milestones supersede
+earlier entries: 24/12 functionality, 25/12 official benchmark, 28/12 presentation.
+TV2 slide/LaTeX only. TV1 next: H-02/H-05 src/kmeans/core.cpp:8–9 and
+src/kmeans/parallel/lloyd.cpp:22, then H-06. Keep --initial-centers precedence.
+Release/Debug/sanitized CTest 6/6 each, direct seq vs parallel 42 comparisons,
+standalone 14/14, pytest 59 PASS 6 SKIP; CLI 21 BLOCKED, not ready for PR.
+No full run. From root with project venv active:
+`git status -sb; git diff --check; cmake --build build-release --parallel 4 && ctest --test-dir build-release --output-on-failure && python3 tests/correctness/check_final_cli.py build-release`
+Require exit 0 and 27/27 before re-running pilot-gate. See docs/FINAL_INTEGRATION.md
+for matrix, commands, evidence limits and E-01/E-02 sequencing.
+
+## K89-FINAL-INTEGRATION-02 · TV1 · 23/12/2026 23:04 ICT
+
+Supersedes the blocked CLI state in checkpoint 01. Resumed feature/final-integration
+HEAD 61a3dc2, base 94fe6a0; local origin/main 0d70cfe was not refreshed. Existing
+dirty workspace retained. Hermes was authorized to connect existing functions in
+src/kmeans/core.cpp and src/kmeans/parallel/lloyd.cpp only. No student algorithm,
+test or runner edits. No staging/commit/push/PR. No writer or job retained.
+
+Gate 6 passed/21 blocked → 27 passed/0 blocked. Release, Debug and build-checked
+ASan+UBSan CTest each 6/6; pytest 59 passed/6 evidence-dependent skips. Native
+pilot-gate: seq/local/hybrid × random/kmeans++, seed 89, 30 valid; not E6.
+Evidence directory sibling `evidence-20261223-230140/`, keep it outside Git.
+
+TV1 next: H-06 review both core files plus checkpoint 01 changes. From repo root:
+`unset PYTHONPATH PYTHONHOME; source ../env-20261221-160450/bin/activate`
+`git status -sb; git diff --check; git diff -- src/kmeans/core.cpp src/kmeans/parallel/lloyd.cpp`
+`cmake --build build-release --parallel 4 && ctest --test-dir build-release --output-on-failure && python3 tests/correctness/check_final_cli.py build-release`
+After human approval only: verify Git identity, clean reviewed commit and rebuild
+at that SHA before E-01/E-02. Runner also requires explicit approval. No full E0–E6,
+SIFT10M or TSan performed. TV2 retains slide/report work. See AI-20261223-004.
+
+## K89-FINAL-INTEGRATION-03 · TV1 · 23/12/2026 23:39 ICT · BLOCKED
+
+feature/final-integration HEAD 61a3dc2, base 94fe6a0, origin/main 0d70cfe.
+Merge-tree equals HEAD tree. Previous dirty changes retained; review docs and AI
+log added, index empty. Local TV1 identity verified. No worker or writer retained.
+All three builds passed CTest 6/6 and CLI 27/27; pytest 59 passed, 6 skipped.
+No benchmark/pilot; no release. HIGH: scripts/final_matrix.py:112–114,268–269
+passes spread/cores to std_thread as well as OpenMP. A standalone libgomp startup
+diagnostic narrowed 16 logical CPUs to CPU 0 and 8 (one core). E1 rankings unsafe.
+TV1 next: approve a runner-only per-child environment fix, check worker masks,
+add a no-measurement test and re-review. Compare scripts/rocky_tournament.py:152–153.
+Resume from root: `git status -sb; git diff --check; git rev-parse HEAD origin/main`.
+`unset PYTHONPATH PYTHONHOME; source ../env-20261221-160450/bin/activate`
+`ctest --test-dir build-release --output-on-failure && python3 tests/correctness/check_final_cli.py build-release`
+Do not stage or publish while HIGH remains. No automatic merge or performance runs.
+
+## K89-FINAL-INTEGRATION-04/04B · TV1 · 23/12/2026 23:56 ICT
+
+Pre-publication: feature/final-integration from 61a3dc2, base 94fe6a0, origin/main
+0d70cfe. Integration work pending commit, no benchmark active at this checkpoint.
+Hermes runner edits only this session. P13 masks checked 4/8T, E6 validation and
+resource/resume guards installed. CTest 6/6 and CLI 27/27 each on Release, Debug,
+ASan+UBSan; infrastructure 63 passed, six evidence skips. No TSan. Review current
+state with `git status -sb; git rev-parse HEAD; git diff --check`. Use one writer
+only. Before starting or resuming, check the external run log and active jobs.
+Run ID final-benchmark-20261223-235159, sibling directory of repository. Do not
+duplicate any run. Post-push status, actual commit and artifact checksums will be
+recorded there. No kernel edits, merge or commits after official measurements start.
+
+## 24/12/2026 ICT — Audit & kiểm chứng chốt H-02 (`REVIEW PENDING`), phiên antigravity-tv2-20261224-091029-ict
+
+- Người dùng: TV2 (chủ sở hữu `H-02`; chờ TV1/TV2 ký xác nhận cross-review); công cụ: Antigravity (Gemini Helium (High)).
+- Branch: `feature/final-integration` (tracking `origin/feature/final-integration`), HEAD `c79b8c4` (xác minh tổ tiên gồm `61a3dc2` và `8b3d777`). Không commit, push, merge hay đổi Git identity.
+- **Trạng thái `H-02`:** `DOING · chờ ký duyệt TV1/TV2` (`REVIEW PENDING` — không tự chuyển `DONE` khi chưa có xác nhận người review).
+- **Tóm tắt audit (a)–(i):** Không phát hiện lỗi chặn correctness ở `seq`/`random`; tuân thủ `docs/DESIGN.md v1.2` về validation/overflow/`isfinite`, ưu tiên `--initial-centers` > `random` (`std::mt19937_64`, không lặp), squared Euclidean + lowest-index tie, empty cluster unchanged, `max_shift <= tol` & `--fixed-iterations`, `inertia_trace` & `final_assignment`, không `N×K` + hỗ trợ `input.storage`, timing scope (`accumulation_ms = 0`), wiring `core.cpp`/`parallel/lloyd.cpp` và `CMakeLists.txt`.
+- **Lưu ý nhỏ tồn đọng (không tự sửa C++):**
+  1. `include/group89/sequential.hpp` và `src/kmeans/sequential/sequential.cpp` thiếu newline cuối tệp.
+  2. `src/kmeans/parallel/lloyd.cpp:21` thiếu kiểm tra `(x.storage->contiguous_u8 && !x.storage->u8)` khi có `--initial-centers`.
+  3. Non-contiguous `input.storage` kiểm tra `std::isfinite` lazy (không quét eager trước vòng lặp).
+  4. Tràn `+inf` ở một cụm khi cụm khác hữu hạn bị bỏ qua giống nhau ở `sequential.cpp:315-330` và `iteration.hpp:22-35` (lưu ý `H-06`).
+  5. `CMakeLists.txt:82-84` (`sequential_test`) chưa gắn tường minh `-Wall -Wextra -Wpedantic`.
+- **Kiểm chứng thực tế:**
+  - Windows MinGW-W64 GCC `13.2.0` (`C:\Strawberry\c\bin` đầu `PATH`): compile **PASS** (exit `0`, 0 warning); `test_sequential_kmeans.exe` **PASS 14/14** (exit `0`).
+  - Linux `cmake`/`ctest`/`check_final_cli.py` & target `kmeans` trên Windows: **SKIP** (WSL2 chưa cài; `src/kmeans/parallel/storage.cpp:6` dùng `<sys/mman.h>`).
+- **Tài liệu đã cập nhật:** [DESIGN.md](DESIGN.md) (`v1.2`), [TASKS.md](../TASKS.md), [CONTRIBUTIONS.md](../CONTRIBUTIONS.md), [AI_USAGE.md](../AI_USAGE.md) (`AI-20261224-001`), [WORKLOG.md](../WORKLOG.md), và [log phiên](ai_logs/antigravity-tv2-20261224-091029-ict.md).
+- **Bước tiếp theo cho TV1/TV2:**
+  1. TV1/TV2 xác nhận ký duyệt `H-02` + `docs/DESIGN.md v1.2` → chuyển `H-02` sang `DONE`.
+  2. TV2 (nếu cần) thêm newline cuối tệp ở `sequential.hpp` và `sequential.cpp`.
+  3. Đồng bộ lại dòng `H-05` trong `TASKS.md` và `CONTRIBUTIONS.md` (đã có `61a3dc2`, `8b3d777` và test 14/14, hiện còn ghi trạng thái cũ).
+  4. TV1 + TV2 ký cross-review `H-06` (lưu ý kiểm tra lại hành vi `+inf` và `lloyd.cpp:21`), và cập nhật slide/báo cáo LaTeX.
+
+## 24/12/2026 ICT — Audit, kiểm chứng & đồng bộ tài liệu H-05 (`REVIEW PENDING`), phiên antigravity-tv2-20261224-091600-ict
+
+- Người dùng: TV2 (chủ sở hữu `H-05`; chờ TV1/TV2 ký xác nhận cross-review); công cụ: Antigravity (Gemini Helium (High)).
+- Branch: `feature/final-integration` (tracking `origin/feature/final-integration [ahead 1]`), HEAD `ebe8a25` (sạch đầu phiên; tổ tiên gồm `61a3dc2`, `8b3d777`, `c79b8c4`; bản tài liệu `H-02` đã nằm trong commit `ebe8a25`). Không commit, push, merge hay đổi Git identity.
+- **Trạng thái `H-05`:** `DOING · chờ ký duyệt TV1/TV2` (`REVIEW PENDING` — không tự chuyển `DONE` khi chưa có xác nhận người review).
+- **Tóm tắt audit (a)–(j):** Không phát hiện lỗi chặn correctness ở `init_kmeans_pp_centers` và nhánh `options.init == "kmeans++"`. Đạt `docs/DESIGN.md v1.2 §3, §5`: validation/`size_t` overflow/`isfinite`, chọn tâm đầu đều với `std::mt19937_64(seed)` + nhánh `K==1`, `min_dist_sq` dài `N` (không `N×K`, bộ nhớ phụ $O(N + K·D)$), roulette wheel tỉ lệ $D(x)^2$ + `last_positive_idx`, nhánh suy biến `sum_dist_sq == 0` thoát sớm bằng `remaining` + partial Fisher–Yates, tách `std::invalid_argument` vs `std::runtime_error`, ưu tiên tuyệt đối `--initial-centers` > `"kmeans++"`, hỗ trợ `input.storage` (fast-path `contiguous_u8` + non-contiguous `storage.value()`), và wiring dùng chung trong `core.cpp`/`parallel/lloyd.cpp`.
+- **Khoảng trống kiểm thử & lưu ý nhỏ tồn đọng (KHÔNG tự sửa file C++ hay file test):**
+  1. `test_sequential_kmeans.cpp` hiện có 4 test `pp_*` (14/14 PASS); đề xuất bổ sung nếu được duyệt: `u8` AoS/SoA/`nan_test` qua `init_kmeans_pp_centers`, tràn `+inf` trong `d2`/`sum_dist_sq` ném `std::runtime_error`, underflow/trọng số rất nhỏ, kiểm tra định hướng xác suất $D(x)^2$, `invalid_arguments` cho `init_kmeans_pp_centers`, và replay hội tụ đa vòng trên dataset nhiều cụm.
+  2. **Benchmark `E6` chính thức chưa có** trong repo (`results/kmeans/` chỉ có `verified`, chưa có raw/summary `random` vs `kmeans++` với `>=5` seed ghép cặp).
+  3. `include/group89/sequential.hpp` và `src/kmeans/sequential/sequential.cpp` thiếu newline cuối tệp.
+  4. `src/kmeans/parallel/lloyd.cpp:21` thiếu kiểm tra `(x.storage->contiguous_u8 && !x.storage->u8)` khi có `--initial-centers` ngoài; lazy `isfinite` cho non-contiguous storage; hành vi `+inf` trong `find_nearest_center` khớp `iteration.hpp`; `CMakeLists.txt:82-84` (`sequential_test`) chưa gắn tường minh `-Wall -Wextra -Wpedantic`.
+- **Kiểm chứng thực tế:**
+  - Windows MinGW-W64 GCC `13.2.0` (`C:\Strawberry\c\bin` đầu `PATH`): compile `-Wall -Wextra -Wpedantic` **PASS** (exit `0`, 0 warning); `test_sequential_kmeans.exe` **PASS 14/14** (exit `0`).
+  - Linux `cmake`/`ctest`/`check_final_cli.py` & target `kmeans` trên Windows: **SKIP** (WSL2 chưa cài; `src/kmeans/parallel/storage.cpp:6` dùng `<sys/mman.h>`). Bằng chứng Rocky lịch sử ở `docs/FINAL_INTEGRATION.md` (6/6 CTest, 27/27 CLI) không được chạy lại trong phiên này.
+- **Tài liệu đã cập nhật:** [DESIGN.md](DESIGN.md) (`v1.2 §5`), [TASKS.md](../TASKS.md), [CONTRIBUTIONS.md](../CONTRIBUTIONS.md), [AI_USAGE.md](../AI_USAGE.md) (`AI-20261224-002`), [WORKLOG.md](../WORKLOG.md), và [log phiên](ai_logs/antigravity-tv2-20261224-091600-ict.md).
+- **Bước tiếp theo cho TV1/TV2:**
+  1. TV1/TV2 xác nhận ký duyệt `H-02` và `H-05` (`docs/DESIGN.md v1.2`) → chuyển `DONE`.
+  2. TV2/TV1 quyết định có cho phép bổ sung các test biên `H-05` vào `test_sequential_kmeans.cpp` và có thêm EOF newline cho `sequential.hpp`/`sequential.cpp` không.
+  3. TV1 quyết định chạy benchmark `E6` chính thức trên Linux (`random` vs `kmeans++`, `>=5` seed ghép cặp).
+  4. TV1 + TV2 ký cross-review `H-06`, và cập nhật slide/báo cáo LaTeX.
+
+## 24/12/2026 ICT — TV2 duyệt đóng H-02/H-05, bổ sung 6 test biên & EOF newline, phiên antigravity-tv2-20261224-092200-ict
+
+- Người dùng: TV2; công cụ: Antigravity (Gemini Helium (High)); branch `feature/final-integration` (`ebe8a25`, chưa commit/push/merge).
+- **Trạng thái:** `H-02` và `H-05` → **DONE** (TV2 duyệt đóng 24/12/2026; TV1 cross-review chờ ở `H-06`).
+- **Thay đổi thực tế:**
+  - Thêm EOF newline (`\r\n`) cho [sequential.hpp](../include/group89/sequential.hpp) (952 B) và [sequential.cpp](../src/kmeans/sequential/sequential.cpp) (20748 B); không đổi logic thuật toán.
+  - Bổ sung 6 nhóm test biên `H-05` vào [test_sequential_kmeans.cpp](../tests/correctness/test_sequential_kmeans.cpp) (44833 B): `pp_u8_storage_and_nan`, `pp_overflow_runtime_error`, `pp_underflow_and_tiny_weights`, `pp_d2_probability_bias`, `pp_invalid_arguments`, `pp_multicluster_convergence_replay`.
+  - Đồng bộ [TASKS.md](../TASKS.md), [CONTRIBUTIONS.md](../CONTRIBUTIONS.md), [DESIGN.md](DESIGN.md), [AI_USAGE.md](../AI_USAGE.md) (`AI-20261224-003`), [WORKLOG.md](../WORKLOG.md) và [log phiên](ai_logs/antigravity-tv2-20261224-092200-ict.md).
+- **Kiểm chứng:** Windows MinGW-W64 GCC `13.2.0` (`-std=c++17 -O3 -DNDEBUG -Wall -Wextra -Wpedantic`): compile **PASS** (exit `0`, 0 warning), **20/20 PASS** (exit `0`). Linux CTest/`check_final_cli.py`: **SKIP** (host Windows chưa cài WSL2).
+- **Bước tiếp theo:** TV2/TV1 review diff & commit; TV1 chạy lại CTest Linux cho `sequential_correctness` (20/20), quyết định chạy `E6` chính thức trên Linux, ký cross-review `H-06` (lưu ý `lloyd.cpp:21`, hành vi `+inf` ở `find_nearest_center`/`iteration.hpp`, cờ warning `sequential_test` trong `CMakeLists.txt`), và cập nhật slide/LaTeX.
+
+## 24/12/2026 ICT — Audit & kiểm tra cổng runner E-01 trên Windows (`BLOCKED`), phiên antigravity-tv2-20261224-093317-ict
+
+- Người dùng: TV2 (chủ sở hữu `E-01`); công cụ: Antigravity (Gemini); branch `feature/final-integration`, base HEAD `d533476` (sạch trước phiên; chưa commit/push/merge).
+- **Trạng thái `E-01`:** **BLOCKED** trên host Windows hiện tại (không tự sửa runner hay chạy số đo không chuẩn; không sửa `src/dot_product/*`, `src/kmeans/*`, `configs/kmeans.json`, `results/kmeans/*`).
+- **Kết quả kiểm tra đã đạt:**
+  - Clean checkout `d533476`: **PASS** (exit `0`).
+  - Môi trường host: Windows 11 Home `10.0.26300` (64-bit), CPU Intel Core i7-13620H (10 nhân vật lý / 16 luồng logic), RAM ~15.70 GiB (~4.61 GiB khả dụng), MinGW-W64 GCC `13.2.0` (`C:\Strawberry\c\bin`), CMake `3.29.2`, Python `3.13.9` (Anaconda base, chưa có `.venv`), **WSL2 chưa cài** (`wsl --list --quiet` exit `1`).
+  - `cmake --build --preset release --target dot_product --parallel` (`C:\Strawberry\c\bin` đầu `PATH`): **PASS** (exit `0`, cờ `-O3 -DNDEBUG -std=c++17 -Wall -Wextra -Wpedantic -fopenmp`; lưu ý preset `release` chưa đặt `-ffp-contract=off`).
+  - `python tests/correctness/test_dot_product.py --binary build/dot_product.exe` (`OMP_DYNAMIC=FALSE`): **PASS 7/7** (`9.444s`, exit `0`; không gặp dao động `timing_ms.compute == 0`).
+- **Blocker chặn Bước 4–5 (sinh dữ liệu E0, đo benchmark chính thức, summary/plot/notes):**
+  1. `scripts/final_matrix.py`: phụ thuộc cứng Linux/POSIX — `ModuleNotFoundError: No module named 'fcntl'` (exit `1`, dòng 4), ngoài ra dùng `/usr/bin/time` (dòng 151), `os.getloadavg()`/`os.sched_getaffinity(0)` (dòng 51–52, 279), `start_new_session`/`os.killpg` (dòng 153–158), binary không `.exe` (dòng 117, 290).
+  2. `scripts/capture_env.py`: `AttributeError: module 'os' has no attribute 'getloadavg'` (exit `1`, dòng 107), tiếp đó gọi `platform.freedesktop_os_release()` (dòng 114, Linux-only), `ldd` (dòng 79), `env` (dòng 87), và `build / target` thiếu `.exe` (dòng 77, 87).
+  3. `scripts/benchmark.py`: dòng 187–189 kiểm `args.build_dir / algorithm` (thiếu `.exe` trên Windows), dòng 191 gọi `capture_env.capture(...)`, không có affinity OS trên Windows; ngoài ra smoke fixture `dp-known/left.csv` báo `size or checksum mismatch` (exit `2`) vì `git config core.autocrlf = true` đổi LF→CRLF (`9 B` vs `6 B`).
+- **Tài liệu đã cập nhật:** [TASKS.md](../TASKS.md), [CONTRIBUTIONS.md](../CONTRIBUTIONS.md), [AI_USAGE.md](../AI_USAGE.md) (`AI-20261224-004`), [WORKLOG.md](../WORKLOG.md), và [log phiên](ai_logs/antigravity-tv2-20261224-093317-ict.md). Chưa tạo raw/summary/figures/notes dưới `results/dot_product/`.
+- **Bước tiếp theo cho TV2 (và TV1):**
+  1. Review diff nhật ký phiên này và commit trên `feature/final-integration` để giữ checkout sạch trước khi đo chính thức.
+  2. **Khuyến nghị:** Chạy `E-01` trên máy Linux/Rocky ổn định (hoặc cài WSL2 Ubuntu trên máy TV2) từ checkout sạch, build `-O3 -DNDEBUG -ffp-contract=off`, chạy `test_dot_product.py`, sinh `dp-small`/`dp-medium`/`dp-large`, chạy `scripts/benchmark.py --config configs/dot_product.json` (hoặc `scripts/final_matrix.py --study E0 --approve`), rồi chạy `summarize.py`, `plot_results.py` và soạn `results/dot_product/notes/<run-id>.md` (`DRAFT`).
+  3. (Chỉ nếu bắt buộc đo trên Windows) TV2 duyệt trước một task hạ tầng riêng để vá tính tương thích Windows cho `scripts/capture_env.py` và `scripts/benchmark.py` (`.exe`, `getloadavg`, `os` metadata, `OMP_PROC_BIND`/`OMP_PLACES`, `-ffp-contract=off`), commit sạch rồi mới chạy đo và ghi rõ giới hạn nền tảng Windows.
+
+## 24/12/2026 15:12 ICT · K89-FINAL-INTEGRATION-05 → 06
+
+05 hoàn tất 14:52 ICT; V2 ngoài Git đã kiểm tra SHA-256 và 5 lần đo seq sau warmup.
+06: clone riêng `feature/final-integration` từ `7d1b1f9`, main `0d70cfe`. Không còn benchmark chạy.
+Hermes/TV1 giữ quyền ghi riêng tooling, test, CMake và docs trong lúc review; thay đổi local chưa stage tại mốc này.
+Release, Debug, ASan+UBSan 7/7; CLI 27; oracle kèm Iris 756; pytest infra 121 pass, 6 skip vì thiếu evidence cũ.
+Kiểm lại: `python3 scripts/final_matrix.py --plan-json`, `python3 -m pytest -q -rs tests/infra`,
+`ctest --test-dir build-release --output-on-failure`. Xem [V2](FINAL_BENCHMARK.md).
+Chờ review độc lập trước commit và xác minh sau commit. Không chạy lại 22 cấu hình hoãn.
+
+### 15:15 ICT · bàn giao 06
+
+Đã sửa các phát hiện về hard link, quyền file và xác thực warmup/timing. Review AI lần hai
+không còn phát hiện trong phạm vi kiểm tra lại. Infra 128 PASS, 6 SKIP như trên; runner 71 PASS.
+Không có tiến trình đo hoặc writer khác. Kết thúc quyền ghi nội dung của Hermes; chỉ còn
+kiểm tra commit, xuất bản đúng nhánh PR #3 và báo cáo ngoài Git. TV1 kiểm tra
+`git log --oneline 7d1b1f9..HEAD` và `git diff --stat 7d1b1f9 HEAD` trước quyết định merge.
+TV2 giữ riêng slide/LaTeX. Không tự động merge hoặc bắt đầu nhiệm vụ kế tiếp.
+
+## K89-FINAL-INTEGRATION-07 · 24/12/2026 23:47 ICT · TV1
+
+`feature/final-integration` từ `95dc535`, main `0d70cfe`; thay đổi local chưa stage.
+Hermes là writer duy nhất cho runner, test và tài liệu review. Không chạy benchmark.
+Build mới Release/Debug/ASan+UBSan 7/7 từng bản, CLI 27, seq 20, API 42, A1 7.
+`python3 -m pytest -q tests/infra/test_finalization.py`: 40 PASS; infra 168 PASS, 6 SKIP cũ.
+Kiểm tra lại bằng `python3 -m pytest -q -rs tests/infra` và `python3 scripts/final_matrix.py --plan-json`.
+Đang review trước commit. SSH chỉ cho Git; body PR #3 cần TV1 cập nhật nếu không có API ghi.
+Không động đến `docs/final-presentation`, LaTeX, dữ liệu hoặc kernel.
+
+### 23:49 ICT · kết thúc kiểm thử 07
+
+Đã xử lý thêm checksum cũ chứa log và backup phục hồi. `python3 -m pytest -q -rs tests/infra`
+đạt 170 PASS, 6 SKIP cũ; 42 test finalization, 83 test recovery tính cả finalization.
+CTest 7/7 từng bản khi chạy lại. Kết quả tổng hợp V2 không đổi. Không còn runner hay writer phụ.
+Hermes kết thúc chỉnh sửa, chỉ còn kiểm tra và phát hành trên nhánh PR #3. Xem báo cáo ngoài Git
+để xác nhận remote. TV1: `git log --oneline 95dc535..HEAD`, `git diff --stat 95dc535 HEAD`,
+duyệt `PR_DESCRIPTION_FINAL.md` rồi cập nhật body thủ công. Không tự merge.

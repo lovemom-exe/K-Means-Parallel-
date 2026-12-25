@@ -1,0 +1,401 @@
+{
+  "XDOTfast": {
+    "datasets": [
+      "dp-xlarge"
+    ],
+    "variants": [
+      "seq",
+      "reduction"
+    ],
+    "threads": [
+      1,
+      2,
+      4,
+      8,
+      16
+    ],
+    "fixed": [
+      true
+    ],
+    "timeout": 43200,
+    "limit": 600,
+    "tol": 0.0001
+  },
+  "XScale1M": {
+    "datasets": [
+      "sift-1m"
+    ],
+    "variants": [
+      "seq",
+      "hybrid",
+      "simd"
+    ],
+    "threads": [
+      1,
+      2,
+      4,
+      8,
+      16
+    ],
+    "fixed": [
+      true
+    ],
+    "timeout": 43200,
+    "limit": 600,
+    "tol": 0.0001
+  },
+  "XScale10M": {
+    "datasets": [
+      "sift-10m-view"
+    ],
+    "variants": [
+      "seq",
+      "hybrid",
+      "simd"
+    ],
+    "threads": [
+      1,
+      2,
+      4,
+      8,
+      16
+    ],
+    "fixed": [
+      true
+    ],
+    "timeout": 43200,
+    "limit": 600,
+    "tol": 0.0001
+  },
+  "XScale5M": {
+    "datasets": [
+      "sift-5m"
+    ],
+    "variants": [
+      "seq",
+      "hybrid",
+      "simd"
+    ],
+    "threads": [
+      1,
+      2,
+      4,
+      8,
+      16
+    ],
+    "fixed": [
+      true
+    ],
+    "timeout": 43200,
+    "limit": 600,
+    "tol": 0.0001
+  },
+  "XFull1M": {
+    "datasets": [
+      "sift-1m"
+    ],
+    "variants": [
+      "seq",
+      "hybrid"
+    ],
+    "threads": [
+      8
+    ],
+    "fixed": [
+      false
+    ],
+    "timeout": 43200,
+    "limit": 600,
+    "tol": 0.0001
+  },
+  "XFull10M8": {
+    "datasets": [
+      "sift-10m-view"
+    ],
+    "variants": [
+      "hybrid"
+    ],
+    "threads": [
+      8
+    ],
+    "fixed": [
+      false
+    ],
+    "timeout": 43200,
+    "limit": 600,
+    "tol": 0.0001
+  },
+  "XFull10M16": {
+    "datasets": [
+      "sift-10m-view"
+    ],
+    "variants": [
+      "hybrid"
+    ],
+    "threads": [
+      16
+    ],
+    "fixed": [
+      false
+    ],
+    "timeout": 43200,
+    "limit": 600,
+    "tol": 0.0001
+  },
+  "XFull5M": {
+    "datasets": [
+      "sift-5m"
+    ],
+    "variants": [
+      "seq",
+      "hybrid"
+    ],
+    "threads": [
+      8
+    ],
+    "fixed": [
+      false
+    ],
+    "timeout": 43200,
+    "limit": 600,
+    "tol": 0.0001
+  },
+  "XScreenSyn": {
+    "datasets": [
+      "km-large"
+    ],
+    "variants": [
+      "seq",
+      "atomic",
+      "local",
+      "cache_aware",
+      "simd",
+      "hybrid",
+      "std_thread"
+    ],
+    "threads": [
+      8
+    ],
+    "fixed": [
+      true
+    ],
+    "timeout": 43200,
+    "limit": 600,
+    "tol": 0.0001
+  },
+  "XScreen100K": {
+    "datasets": [
+      "sift-100k"
+    ],
+    "variants": [
+      "seq",
+      "atomic",
+      "local",
+      "cache_aware",
+      "simd",
+      "hybrid",
+      "std_thread"
+    ],
+    "threads": [
+      8
+    ],
+    "fixed": [
+      true
+    ],
+    "timeout": 43200,
+    "limit": 600,
+    "tol": 0.0001
+  },
+  "XScreen1M": {
+    "datasets": [
+      "sift-1m"
+    ],
+    "variants": [
+      "seq",
+      "atomic",
+      "local",
+      "cache_aware",
+      "simd",
+      "hybrid",
+      "std_thread"
+    ],
+    "threads": [
+      8
+    ],
+    "fixed": [
+      true
+    ],
+    "timeout": 43200,
+    "limit": 600,
+    "tol": 0.0001
+  },
+  "XScreen5M": {
+    "datasets": [
+      "sift-5m"
+    ],
+    "variants": [
+      "seq",
+      "local",
+      "cache_aware",
+      "hybrid",
+      "simd"
+    ],
+    "threads": [
+      8
+    ],
+    "fixed": [
+      true
+    ],
+    "timeout": 43200,
+    "limit": 600,
+    "tol": 0.0001
+  },
+  "XScreen10M": {
+    "datasets": [
+      "sift-10m-view"
+    ],
+    "variants": [
+      "seq",
+      "local",
+      "cache_aware",
+      "hybrid",
+      "simd"
+    ],
+    "threads": [
+      8
+    ],
+    "fixed": [
+      true
+    ],
+    "timeout": 43200,
+    "limit": 600,
+    "tol": 0.0001
+  },
+  "XDOTsync": {
+    "datasets": [
+      "dp-xlarge"
+    ],
+    "variants": [
+      "seq",
+      "critical",
+      "atomic"
+    ],
+    "threads": [
+      1,
+      2,
+      4,
+      8,
+      16
+    ],
+    "fixed": [
+      true
+    ],
+    "timeout": 43200,
+    "limit": 600,
+    "tol": 0.0001
+  },
+  "XInit100K": {
+    "datasets": [
+      "sift-100k"
+    ],
+    "variants": [
+      "seq",
+      "hybrid"
+    ],
+    "threads": [
+      8
+    ],
+    "fixed": [
+      false
+    ],
+    "timeout": 43200,
+    "limit": 600,
+    "tol": 0.0001,
+    "seeds": [
+      42,
+      43,
+      44,
+      45,
+      46
+    ],
+    "inits": [
+      "random",
+      "kmeans++"
+    ]
+  },
+  "XInitSyn": {
+    "datasets": [
+      "km-large"
+    ],
+    "variants": [
+      "seq",
+      "hybrid"
+    ],
+    "threads": [
+      8
+    ],
+    "fixed": [
+      false
+    ],
+    "timeout": 43200,
+    "limit": 600,
+    "tol": 0.0001,
+    "seeds": [
+      42,
+      43,
+      44,
+      45,
+      46
+    ],
+    "inits": [
+      "random",
+      "kmeans++"
+    ]
+  },
+  "XInit1M": {
+    "datasets": [
+      "sift-1m"
+    ],
+    "variants": [
+      "seq",
+      "hybrid"
+    ],
+    "threads": [
+      8
+    ],
+    "fixed": [
+      false
+    ],
+    "timeout": 43200,
+    "limit": 600,
+    "tol": 0.0001,
+    "seeds": [
+      42,
+      43,
+      44,
+      45,
+      46
+    ],
+    "inits": [
+      "random",
+      "kmeans++"
+    ]
+  },
+  "XFull10Mseq": {
+    "datasets": [
+      "sift-10m-view"
+    ],
+    "variants": [
+      "seq"
+    ],
+    "threads": [
+      1
+    ],
+    "fixed": [
+      false
+    ],
+    "timeout": 43200,
+    "limit": 600,
+    "tol": 0.0001
+  }
+}

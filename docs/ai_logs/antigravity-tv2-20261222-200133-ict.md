@@ -1,0 +1,25 @@
+# antigravity-tv2-20261222-200133-ict
+
+- Thời gian: 22/12/2026 19:40–20:05 ICT (+07:00), người dùng TV2, công cụ Antigravity (Gemini Helium (High)).
+- Branch `feature/sequential-and-dot-product`, base đầu phiên `954f2d8`, sau fast-forward là `94fe6a0` (đồng bộ với `origin/feature/sequential-and-dot-product` đã fetch sẵn).
+- Task ID: `H-01` (chốt hoàn tất và bàn giao).
+- Phạm vi file: cập nhật tài liệu quản lý `AI_USAGE.md`, `TASKS.md`, `CONTRIBUTIONS.md`, `WORKLOG.md`, `docs/HANDOFF.md`, tạo log phiên này. Không sửa `src/dot_product/core.cpp`, `src/kmeans/*`, `CMakeLists.txt` hay `tests/correctness/test_dot_product.py`.
+- Yêu cầu (Input): TV2 yêu cầu chốt task `H-01` (Dot Product) trên nhánh `feature/sequential-and-dot-product`, đồng bộ nhanh nhánh, rà soát diff `8c0d419`/`466d47d` (không sửa core), kiểm chứng lại build/CTest trên Windows với `C:\Strawberry\c\bin` đầu `PATH`, tích hợp tuần tự 4 file log TV2 chưa gộp vào `AI_USAGE.md`, cập nhật `TASKS.md`/`CONTRIBUTIONS.md`/`WORKLOG.md`/`docs/HANDOFF.md`, bàn giao `H-02` và `E-01` phối hợp TV1; sau đó TV2 cho phép thực hiện lệnh git và chỉ đẩy lên nhánh `feature/sequential-and-dot-product` (không merge vào `main`).
+- Kết quả (Output):
+  - Fast-forward nhánh local `954f2d8` -> `94fe6a0` bằng `git merge --ff-only origin/feature/sequential-and-dot-product` (exit `0`).
+  - Rà soát diff chuỗi commit `H-01` (`d1cbf1b`, `ef38967`, `790607f`, `90ffbf4`, `8c0d419`, `466d47d`, `954f2d8`): ghi nhận logic `run_dot_product` đầy đủ kiểm tra, `#pragma omp single nowait` ghi `threads_actual` an toàn race nhờ barrier ngầm cuối parallel, `critical`/`atomic` đặt trong vòng lặp đúng mục đích khảo sát tranh chấp; chỉ có 2 lưu ý thẩm mỹ nhỏ (dòng trống trước `{` ở dòng 24, thiếu khoảng trắng `} //namespace` ở dòng 79 của `src/dot_product/core.cpp`). Không sửa code core.
+  - Tích hợp tuần tự 4 log TV2 (`gemini-tv2-20261218-195000-ict.md`, `gemini-tv2-20261218-231005.md`, `gemini-tv2-20261218-235922-ict.md`, `antigravity-tv2-20261219-001213-ict.md`) thành `AI-20261218-001`, `AI-20261218-002`, `AI-20261218-003`, `AI-20261219-001`, và thêm `AI-20261222-001` cho phiên chốt `H-01` này.
+  - Cập nhật `TASKS.md` (`H-01` -> `DONE`), `CONTRIBUTIONS.md` (ghi dòng đóng góp thực tế của TV2 tách bạch tự viết vs AI hỗ trợ), `WORKLOG.md`, `docs/HANDOFF.md` (bàn giao `H-02` và `E-01`).
+- Kiểm chứng & trạng thái (Windows, MinGW-W64 GCC 13.2.0 `C:\Strawberry\c\bin`, Python 3.13.9):
+  - `git pull --ff-only`: FAIL (exit `1`) do `schannel: SEC_E_UNTRUSTED_ROOT (0x80090325)`. Không tắt kiểm tra SSL/TLS.
+  - `git merge --ff-only origin/feature/sequential-and-dot-product`: PASS (exit `0`, `954f2d8..94fe6a0`).
+  - Trên `954f2d8`: `cmake --build --preset release --parallel` PASS (exit `0`); `ctest --preset release --output-on-failure` PASS, 3/3 (`openmp_two_threads` 0.23s, `io_and_cli` 0.76s, `dot_product_correctness` 9.51s; tổng 10.55s, exit `0`).
+  - Trên `94fe6a0`:
+    - `cmake --build --preset release --parallel`: FAIL tổng thể (exit `2`) do `src/kmeans/parallel/storage.cpp:6` (từ bundle Linux của TV1) dùng `#include <sys/mman.h>` không có trên Windows MinGW. Tuy nhiên target `dot_product.exe` **build thành công** (`[ 96%] Built target dot_product`).
+    - `ctest --preset release -R "^(openmp_two_threads|dot_product_correctness)$" --output-on-failure`: `openmp_two_threads` PASS (0.05s); `dot_product_correctness` FAIL (exit `8`, 2 subtest: `n=3 f64le seq` và `dp-orthogonal n=2 csv seq`) chỉ vì `timing_ms.compute == 0` (giới hạn độ phân giải `std::chrono::steady_clock` trên Windows với `-O3` cho N cực nhỏ). Chạy lại riêng `dot_product_correctness`: FAIL (exit `8`, 3 subtest: `n=1 f64le seq`, `dp-orthogonal n=2`, `dp-zero n=3`), tất cả kiểm tra số học/cancellation/N=10000/19 error case đều PASS.
+  - Linux/WSL2 & TSan với `libgomp`: SKIP (máy Windows chưa cài WSL2).
+- Blocker & lưu ý:
+  - Lỗi chứng chỉ HTTPS `SEC_E_UNTRUSTED_ROOT` khi liên hệ GitHub từ môi trường shell hiện tại (không bỏ qua SSL).
+  - `src/kmeans/parallel/storage.cpp` của TV1 chưa tương thích build Windows MinGW (`<sys/mman.h>`).
+  - `test_dot_product.py` dòng 187 kiểm tra `timing_ms.compute > 0` theo `docs/DESIGN.md`, dễ dao động trên Windows khi N=1..3 `seq`.
+- Bàn giao: TV2 tiếp tục `H-02` (K-means tuần tự, random init, test); TV1 (nếu có môi trường Linux) chạy lại `dot_product_correctness` và benchmark `E-01` trên Linux cùng kiểm chứng `libgomp`/TSan (ghi nhận giới hạn).

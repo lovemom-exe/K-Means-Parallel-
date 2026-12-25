@@ -1,12 +1,59 @@
 # Parallel Computing — Group 89
 
-Môn Lập trình tính toán song song · Nhóm 89 · Chủ đề 06 · Hạn nội bộ 24/12/2026 · Bảo vệ 26/12/2026.
+Môn Lập trình tính toán song song · Nhóm 89 · Chủ đề 06 · Chốt chức năng 24/12/2026 · Benchmark 25/12/2026 · Thuyết trình 28/12/2026.
 
 - **A1** Tích vô hướng hai vector, target `dot_product`.
 - **A2** K-means tuần tự và OpenMP, target `kmeans`.
 - Phần Parallel K-means: Codex hỗ trợ giai đoạn laptop, Hermes hỗ trợ giai đoạn Rocky. Sinh viên cần review và chịu trách nhiệm. Roster lưu offline.
 
-**Bản thảo Rocky · TV1:** P12 là ứng viên chính. Xem [kết quả A/B](docs/ROCKY_RESULTS.md), [Phase K](docs/PERFORMANCE_ANALYSIS.md) và [R01–R12](docs/REQUIREMENTS.md). TSan/libgomp không dùng làm bằng chứng; Archer/Clang đã chạy kiểm tra giới hạn. Không ghi nhận hoàn tất phần TV2.
+**Kết quả đã xác minh (24/12):** V2 có 361 cấu hình, 1.805 lượt đo sau warmup. SIFT10M đến hội tụ: `seq` 2.524,956 s; P12 Hybrid 8T 311,191 s (8,114×), 16T 492,774 s (5,124×). Đây là median compute trên `c79b8c44edd5593980250596396078ed1e92e6c8`, không phải phép đo trên commit review. Xem [bảng, điều kiện, giới hạn và cách tái lập](docs/FINAL_BENCHMARK.md) và [5 demo offline](docs/DEMO_RUNBOOK.md).
+
+TV1 phụ trách parallel, tích hợp và benchmark; TV2 phụ trách Dot Product, Sequential, initializer, slide và báo cáo LaTeX (chưa nghiệm thu slide/report). Hermes hỗ trợ kết nối API theo AI-20261223-004 và thực hiện tooling, kiểm thử, tài liệu phiên 06. Xem [đóng góp](CONTRIBUTIONS.md) và [nhật ký AI](AI_USAGE.md).
+
+## Chạy trên Linux/Rocky
+
+`src/`, `include/`: thuật toán và CLI; `tests/`: correctness và hạ tầng; `configs/`, `scripts/`: dữ liệu và phép đo; `docs/`: bằng chứng; `latex/`: tài liệu TV2. Cần Git, Python 3.12 với venv, CMake ≥3.23, GCC C++17/OpenMP, GNU time. Windows: dùng Linux trong WSL2 (SKIP trong 06); runner cần `/proc`, `fcntl` và CPU affinity, không hỗ trợ đo native Windows.
+
+```bash
+git clone https://github.com/lovemom-exe/K-Means-Parallel-.git
+cd K-Means-Parallel-
+```
+
+Mặc định hướng dẫn này dùng `main` **sau khi merge**. Khi PR #3 còn mở, `main` chưa có bản tích hợp: chạy `git switch feature/final-integration` trong clone mới trước khi build để review. Sau khi merge không cần nhánh feature nữa.
+
+Muốn đối chiếu đúng mã nguồn benchmark V2, dùng **clone riêng**, chạy `git switch --detach c79b8c44edd5593980250596396078ed1e92e6c8` trước khi build. SHA này không có các công cụ phục hồi và kế hoạch mở rộng mới. Xem [phân biệt bản đo và bản review](docs/FINAL_BENCHMARK.md).
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install -r requirements.txt
+python3 -m pip check
+cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS_RELEASE='-O3 -DNDEBUG -ffp-contract=off' -DPython3_EXECUTABLE="$VIRTUAL_ENV/bin/python3"
+cmake --build build-release --parallel 4
+python3 scripts/fetch_all_data.py --small
+python3 scripts/verify_data.py data/dot_product/samples/dp-known/manifest.json data/kmeans/samples/km-known/manifest.json
+ctest --test-dir build-release --output-on-failure
+python3 tests/correctness/check_final_cli.py build-release
+python3 -m pytest -q -rs tests/infra
+```
+
+Rocky: clone SSH và venv đã có (`pip check` OK; tạo venv và cài mới SKIP), 7/7 CTest gồm `final_cli_integration`, CLI `27 passed, 0 blocked`. Exit 78 là lỗi. Không cần SIFT để chạy test.
+
+```bash
+build-release/dot_product --left data/dot_product/samples/dp-known/left.csv --right data/dot_product/samples/dp-known/right.csv --format csv --n 3 --variant seq --threads 1
+build-release/kmeans --input data/kmeans/samples/km-known/points.csv --format csv --n 4 --d 2 --k 2 --seed 89 --max-iter 100 --tol 0.0001 --emit-solution yes --variant seq --threads 1 --init random
+python3 scripts/final_matrix.py --study XFull10Mseq
+```
+
+A1: `result=32` (`seq`, `critical`, `atomic`, `reduction`). A2: `inertia=4`, `seq` 1T hoặc `assignment`, `atomic`, `critical`, `lock`, `local`, `array_reduction`, `blocked`, `fused_reduction`, `persistent`, `cache_aware`, `simd`, `hybrid`, `std_thread`, `tasks`. Khởi tạo `random` hoặc `kmeans++`; `--initial-centers` ưu tiên. Plan-only: `1 configs; 6 invocations`.
+
+E0–E6 và Phase 2: `--plan-json` chỉ in kế hoạch; `--out` và `--approve` mới đo chính thức. `--resume` chỉ nối lượt thiếu sau đối chiếu, sao lưu và cách ly dòng cuối ghi dở. [Quy trình đầy đủ](docs/FINAL_BENCHMARK.md) tách A1/A2, thống kê và CSV đối chiếu. Hình V2 đã lưu trong `figures/`. `make -C latex slides` và `make -C latex report` do TV2 kiểm tra (SKIP trong 06); không tự đưa kết quả chưa duyệt vào LaTeX.
+
+## Historical checkpoints · nội dung bên dưới đã được thay thế
+
+Các trạng thái pending, số test cũ và nhận xét thiếu baseline bên dưới chỉ đúng tại mốc ghi nhận. Không dùng runner Phase A cho V2.
+
+P12 là ứng viên từ [kết quả A/B](docs/ROCKY_RESULTS.md) và [Phase K](docs/PERFORMANCE_ANALYSIS.md). Đây là bằng chứng lịch sử, không thay cho lần đo mới. Xem [R01–R12](docs/REQUIREMENTS.md). Chưa xác nhận TSan.
 
 ## Bắt đầu cho TV2: tải cùng dữ liệu và chạy đối chứng
 
@@ -15,17 +62,25 @@ Hướng dẫn này dùng cây nguồn có `scripts/fetch_all_data.py`. Chỉ cl
 ```bash
 git clone https://github.com/lovemom-exe/K-Means-Parallel-.git
 cd K-Means-Parallel-
+# Chỉ trong thời gian review trước merge: git switch feature/final-integration
 test -f scripts/fetch_all_data.py || { echo 'Chưa có bản chia sẻ trên nhánh này'; exit 1; }
 python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python scripts/fetch_all_data.py --small
-.venv/bin/python scripts/fetch_all_data.py --all
-sha256sum -c data/datasets-v1/PAYLOAD.sha256
-.venv/bin/python scripts/export_evidence.py
-cmake -S . -B build-replay -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS_RELEASE='-O3 -DNDEBUG -ffp-contract=off'
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+cmake -S . -B build-replay -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS_RELEASE='-O3 -DNDEBUG -ffp-contract=off' -DPython3_EXECUTABLE="$PWD/.venv/bin/python"
 cmake --build build-replay --parallel 4
 ctest --test-dir build-replay --output-on-failure
-.venv/bin/python -m pytest -q tests/infra
+python tests/correctness/check_final_cli.py build-replay
+python -m pytest -q -rs tests/infra
+python scripts/fetch_all_data.py --small
+```
+
+Trên Rocky: CTest 6/6, CLI `27 passed, 0 blocked`. Không cần tải SIFT để kiểm thử. Các lệnh phục hồi toàn bộ sau đây là tùy chọn, **SKIP** trong phiên review; chỉ dùng khi đủ dung lượng và được duyệt:
+
+```bash
+python scripts/fetch_all_data.py --all
+sha256sum -c data/datasets-v1/PAYLOAD.sha256
+python scripts/export_evidence.py
 ```
 
 `--small` không cần mạng. `--all` ưu tiên Release `datasets-v1`; nếu chưa có thì tái tạo synthetic theo cấu hình và dùng nguồn chính thức. Không tải lại file đã đúng SHA. Chạy lại cùng lệnh sau khi mạng gián đoạn. Xem [DATASETS.md](DATASETS.md) để chọn nguồn, kiểm tra từng ZIP, đọc định dạng và tạo thêm layout. Chưa có Release nếu trang tag GitHub chưa được công bố.
@@ -43,7 +98,7 @@ build-replay/dot_product --variant seq --threads 1 --format f64le --n 10000 \
 
 `rocky89-a/21` dùng `km-small` (10.000 × 32), K=8, seed CLI 89, `tol=0`, đúng 2 cập nhật. `/213` cùng nhóm là chạy tới hội tụ với giới hạn 300. `phase-k/ten/0` dùng SIFT10M, K8, 600 vòng tối đa và `tol=0.0001`; `--print-only` không chạy thuật toán. Xem `results/kmeans/verified/cases.json` trước khi gọi. Chọn `--seq` chỉ thay variant và số luồng; byte dữ liệu, file tâm, số vòng và tol không thay đổi. Script chỉ tái hiện **đầu vào**, không tái hiện điều kiện đo, compiler hay affinity. Không dùng nó thay runner chính thức trên server.
 
-**Trạng thái TV2:** ở bản này `seq` và `dot_product` chưa có core, trả `NOT_IMPLEMENTED` và mã 78 sau khi đọc input. Đây không phải kiểm thử số học thành công. Không dùng P12 một luồng làm tuần tự. Khi TV2 tích hợp, kiểm tra fixture → kích thước, checksum → nhãn, centroid, SSE, số vòng → đo lại trên cùng host, cùng phạm vi timer. Speedup và efficiency so với tuần tự: PENDING.
+Đối chứng chính dùng `seq` một luồng, không thay bằng P12 một luồng. So sánh cùng checksum, tâm, tham số dừng, host và phạm vi timer. Ví dụ `phase-k/ten/0` cần SIFT10M, không có trong `--small`.
 
 `results/kmeans/verified/` chứa dữ liệu đối chiếu đã loại định danh máy: từng lượt JSONL, tâm f64le, CSV, hình và thông tin snapshot. `scripts/export_evidence.py` mặc định chỉ kiểm tra; không dùng `--export` trên laptop. Lệnh `bash scripts/build_public_docs.sh` tạo PDF nháp với XeLaTeX, Beamer, Liberation và Poppler. Tài liệu phía dưới có cả ghi chú lịch sử từ laptop và máy Rocky; ưu tiên hướng dẫn đầu trang này.
 
@@ -57,7 +112,7 @@ GCC 16.2.1/OpenMP 5.2 (qua CMake và probe), CMake/CTest 4.5.1, Python 3.14.10,
 TeX Live 2026, XeTeX 0.999998, Beamer 3.78, latexmk 4.90.
 Chi tiết phiên bản và giấy phép ở [THIRD_PARTY.md](THIRD_PARTY.md).
 
-Lệnh dưới đây lấy nhánh mặc định. Bằng chứng Phase A ban đầu được chạy từ snapshot source cô lập.
+Lệnh dưới đây lấy nhánh mặc định để tra cứu. Trước khi PR được merge, dùng hướng dẫn đầu trang để kiểm thử đúng nhánh tích hợp. Bằng chứng Phase A ban đầu được chạy từ snapshot source cô lập.
 
 ```bash
 git clone https://github.com/lovemom-exe/K-Means-Parallel-.git
@@ -122,13 +177,13 @@ build/kmeans --input data/kmeans/samples/km-known/points.csv --format csv \
   --n 4 --d 2 --k 2 --variant seq --threads 1 --init random --seed 123 --max-iter 100 --tol 0.0001
 ```
 
-Kết quả Phase A của từng lệnh là stdout JSON `status=NOT_IMPLEMENTED`, exit **78**.
+Trên bản tích hợp, fixture A1 cho `result=32`, A2 cho `inertia=4`, JSON `status=OK`, exit **0**, thời gian tính bằng ms. `NOT_IMPLEMENTED` (78) là trạng thái lỗi chưa hỗ trợ, không phải PASS.
 Dữ liệu hoặc tham số sai trả `status=ERROR`, exit **2**. Dùng `--help` để xem option.
-A1 có `seq|critical|atomic|reduction`, A2 có `seq|assignment|atomic|local` và
-`random|kmeans++`. Tên variant là interface chờ cài đặt. Output đúng hợp đồng
-sẽ có exit 0, JSON `status=OK` và timing bằng ms. [docs/DESIGN.md](docs/DESIGN.md)
+A1 có `seq|critical|atomic|reduction`; A2 có `seq` và P01–P14, `--init random` hoặc `--init kmeans++`; `--initial-centers` được ưu tiên. Xem [hợp đồng](docs/DESIGN.md).
 
 ## 4. Benchmark, thống kê và tài liệu
+
+Kế hoạch tích hợp hiện tại: [FINAL_INTEGRATION](docs/FINAL_INTEGRATION.md). Runner `scripts/final_matrix.py` ghi `raw.jsonl` và `summary.csv` riêng từng study. Không đưa các file này thẳng vào pipeline `benchmark.py`/`summarize.py` cũ bên dưới vì schema khác nhau. Các lệnh đo, vẽ và LaTeX dưới đây là hướng dẫn lịch sử Phase A, **chưa nghiệm thu** trên bản tích hợp.
 
 Dry-run xác minh input, mở rộng cấu hình, dedup, bỏ các mức luồng vượt affinity
 và in kế hoạch. Các lệnh sau đã chạy ở Phase A:
@@ -237,7 +292,7 @@ Float16 chỉ là storage, không phải phép tính float16. Không có AVX-512
 Benchmark chính thức, ranking, biểu đồ mới và pin LaTeX: **BLOCKED** tới khi
 review/race gate và checkout sạch hoàn tất. Các số pilot không được xuất bản.
 
-## Rocky · lệnh tái lập cho working tree đã nhận
+## Rocky · lịch sử migration 12/12, không phải quy trình tích hợp hiện tại
 
 Dùng bản migration 12/12 và các patch đã review; chỉ clone commit bootstrap là thiếu
 code chưa commit và dataset. Chạy từ root bằng tài khoản chủ project, với input đã
@@ -265,3 +320,21 @@ export MPLCONFIGDIR="$PWD/build-rocky/mpl"
 
 Bảng kết quả và biểu đồ trong `build-rocky/rocky89-a/verified/` và bảng bổ sung
 trong `build-rocky/rocky89-b/verified/`. Lưu raw trước khi dọn bất kỳ thư mục build nào.
+
+## Historical checkpoint 01 · 23/12/2026
+
+See [build, CLI release gate and benchmark pilot protocol](docs/FINAL_INTEGRATION.md).
+Direct kernels and CTest passed; the production sequential and implicit initialization
+routes were blocked at checkpoint 01 and fixed in checkpoint 02. Run `python3 tests/correctness/check_final_cli.py build-release`
+separately; exit 78 is not success. `python3 scripts/final_matrix.py` only lists the plan.
+Pilot summaries are not final results. Official E0–E6 and publication remain pending.
+
+## Core integration checkpoint · 23/12/2026 · K89-FINAL-INTEGRATION-02
+
+The earlier CLI blocker above is resolved locally. Rebuild with
+`cmake --build build-release --parallel 4` and run
+`ctest --test-dir build-release --output-on-failure` (6/6) and
+`python3 tests/correctness/check_final_cli.py build-release` (27 passed, 0 blocked).
+`python3 scripts/final_matrix.py --study pilot-gate --build build-release --out "$OUT"`
+with a fresh output path outside Git and km-small available passed 6 configurations,
+30 measurements. This is a pilot only; human review and official E0–E6 are pending.
