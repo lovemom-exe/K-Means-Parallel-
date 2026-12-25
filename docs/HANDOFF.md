@@ -510,3 +510,9 @@ Base aff0b51 on docs/final-presentation. Local report and legacy sections remain
 Use make -C latex public or, with offline theme and roster, make -C latex private-slides.
 Both decks: 25 pages, no overfull boxes. No active jobs. Slide writer released after checks;
 TV1 reviews slides/sections/compact_v2.tex. Report is not part of this publication.
+
+## K89-DOCS-04 · 25/12/2026 08:51 ICT · TV1 · hermes-tv1-20261225-085018-variants · Hermes Agent gpt-6.3-astra
+Local docs/final-presentation d60b588 + compact_v2.tex and logs; other dirty drafts preserved. 27 pages, no overfull slide boxes. No running jobs, writer released. TV1 review pages 11–19 via make -C latex public private-slides. No push.
+
+## K89-DOCS-05 · 25/12/2026 09:04 ICT
+Base d60b588 on docs/final-presentation; release DOCS-04 slides and DOCS-05 transcript only with records. Previous dirty report and legacy sources excluded. No active jobs. Writer released after checks. TV1/TV2: make -C latex public; rehearse docs/presentation/TRANSCRIPT_V2_27.md.

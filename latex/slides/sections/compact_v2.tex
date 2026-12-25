@@ -95,6 +95,31 @@ Mỗi điểm chọn tâm gần nhất. Khi nhãn cố định, trung bình cộ
 \resultline{Không được dùng tâm mới cho đến khi đã gộp đủ đóng góp của mọi luồng.}
 \end{frame}
 \section{Thiết kế song song}
+\begin{frame}{P01–P14: mỗi biến thể xử lý một vòng Lloyd thế nào?}
+\contextline{Cùng tìm tâm gần nhất cho từng điểm. Các biến thể khác nhau ở cách chia việc và cộng dồn.}
+\small\renewcommand{\arraystretch}{1.21}\setlength{\tabcolsep}{3pt}
+\begin{columns}[T,onlytextwidth]
+\column{.49\linewidth}
+\begin{tabularx}{\linewidth}{@{}>{\bfseries\color{hustblue}}lX@{}}\toprule
+P01 & Gán nhãn song song, cộng tuần tự.\\
+P02 & Khóa chung khi cộng từng điểm.\\
+P03 & Cộng nguyên tử từng tọa độ và bộ đếm.\\
+P04 & Chỉ khóa cụm nhận điểm.\\
+P05 & Gán trước, quét lại để cộng riêng rồi gộp tuần tự.\\
+P06 & OpenMP gộp các mảng tổng và bộ đếm bằng reduction.\\
+P07 & Gán và cộng riêng trong một lượt, gộp song song theo cụm.\\\bottomrule
+\end{tabularx}
+\column{.49\linewidth}
+\begin{tabularx}{\linewidth}{@{}>{\bfseries\color{hustblue}}lX@{}}\toprule
+P08 & Giữ một nhóm luồng qua nhiều vòng.\\
+P09 & Tái dùng bộ đệm riêng căn 64 byte.\\
+P10 & Dùng SIMD để cộng bình phương chênh lệch theo chiều.\\
+P11 & Chia khối 256 điểm, xét đủ các tâm.\\
+P12 & Khối 128 điểm, SIMD, gán và cộng riêng, gộp theo cụm.\\
+P13 & Chia dải điểm cho luồng C++, chờ các luồng xong từng pha.\\
+P14 & OpenMP tạo tác vụ với tham số grainsize bằng 256.\\\bottomrule
+\end{tabularx}\end{columns}
+\end{frame}
 \begin{frame}{14 biến thể: từ khóa chung đến bộ đệm riêng}
 \contextline{Mỗi nhóm thay đổi một phần của quá trình gán, cộng dồn hoặc phân việc.}
 \begin{tabularx}{\linewidth}{@{}lX@{}}\toprule
@@ -105,6 +130,71 @@ P09–P12 & Căn chỉnh bộ nhớ, SIMD theo chiều, chia khối điểm, r�
 P13–P14 & So sánh luồng C++ với mô hình tác vụ OpenMP.\\\bottomrule\end{tabularx}
 \resultline{Bộ đệm riêng giảm tranh chấp nhưng phải trả thêm bộ nhớ và chi phí gộp.}
 \end{frame}
+\begin{frame}{Đo cùng công việc, so với đúng mốc tuần tự}
+\contextline{V2 · Mã nguồn c79b8c4 · Rocky Linux · GCC 14.4.1 · C++17, OpenMP, Release}
+\pairbox{Phạm vi}{24 thí nghiệm, 361 cấu hình. Mỗi cấu hình bỏ một lượt làm nóng và lấy trung vị 5 lượt đo: tổng cộng 1.805 mẫu hợp lệ.}
+{Đại lượng so sánh}{Báo cáo thời gian tính toán, không dùng thời gian toàn tiến trình. Với cùng đầu vào và điều kiện dừng: $S_P=T_{seq}/T_P$.}
+\medskip Không có lượt đo lỗi. Năm cấu hình chạm giới hạn vòng lặp mà chưa hội tụ; 22 cấu hình hoãn không được tính vào kết quả.
+\resultline{Cố định hai vòng để so chi phí xử lý. Muốn biết thời gian đến hội tụ, phải đo riêng.}
+\end{frame}
+\begin{frame}{So sánh 14 biến thể trên 10.000 điểm}
+\contextline{E1 · $D=32$, $K=8$ · Hai vòng và gán cuối · Trung vị (ms) · Tuần tự 1T: 4,234 ms}
+\small\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.21}
+\begin{columns}[T,onlytextwidth]
+\column{.487\linewidth}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrr@{}}\toprule
+Mã & Cách chạy & 4 luồng & 8 luồng\\\midrule
+P01 & Gán nhãn & 3,126 & 2,281\\
+P02 & Critical & 4,012 & 6,985\\
+P03 & Atomic & 5,185 & 5,373\\
+P04 & Khóa cụm & 3,256 & 2,954\\
+P05 & Cục bộ & 2,746 & 1,690\\
+P06 & Mảng & 2,637 & 1,606\\
+P07 & Gộp pha & 2,918 & 1,699\\
+\bottomrule\end{tabular*}
+\column{.487\linewidth}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrr@{}}\toprule
+Mã & Cách chạy & 4 luồng & 8 luồng\\\midrule
+P08 & Giữ luồng & 2,857 & 1,743\\
+P09 & Cache & 2,660 & 1,623\\
+P10 & SIMD & 2,533 & 1,452\\
+P11 & Chia khối & 2,903 & 1,733\\
+\textcolor{hustteal}{\textbf{P12}} & \textcolor{hustteal}{\textbf{Hybrid}} & \textcolor{hustteal}{\textbf{0,975}} & \textcolor{hustteal}{\textbf{0,849}}\\
+P13 & Luồng C++ & 3,971 & 2,406\\
+P14 & Tác vụ & 3,013 & 1,859\\
+\bottomrule\end{tabular*}
+\end{columns}
+\resultline{P12 nhanh nhất ở cả 4T và 8T. Với 8T, P12 mất 0,849 ms, kế tiếp là P10 với 1,452 ms.}
+\end{frame}
+\begin{frame}{So sánh 14 biến thể trên 100.000 điểm}
+\contextline{E1 · $D=32$, $K=8$ · Hai vòng và gán cuối · Trung vị (ms) · Tuần tự 1T: 45,161 ms}
+\small\setlength{\tabcolsep}{2pt}\renewcommand{\arraystretch}{1.21}
+\begin{columns}[T,onlytextwidth]
+\column{.487\linewidth}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrr@{}}\toprule
+Mã & Cách chạy & 4 luồng & 8 luồng\\\midrule
+P01 & Gán nhãn & 39,950 & 30,685\\
+P02 & Critical & 54,873 & 86,241\\
+P03 & Atomic & 62,968 & 59,346\\
+P04 & Khóa cụm & 48,514 & 49,707\\
+P05 & Cục bộ & 37,467 & 26,040\\
+P06 & Mảng & 35,466 & 24,448\\
+P07 & Gộp pha & 41,368 & 25,795\\
+\bottomrule\end{tabular*}
+\column{.487\linewidth}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrr@{}}\toprule
+Mã & Cách chạy & 4 luồng & 8 luồng\\\midrule
+P08 & Giữ luồng & 40,743 & 26,417\\
+P09 & Cache & 35,719 & 26,295\\
+P10 & SIMD & 35,212 & 22,452\\
+P11 & Chia khối & 40,560 & 26,499\\
+\textcolor{hustteal}{\textbf{P12}} & \textcolor{hustteal}{\textbf{Hybrid}} & \textcolor{hustteal}{\textbf{11,668}} & \textcolor{hustteal}{\textbf{9,027}}\\
+P13 & Luồng C++ & 45,918 & 32,443\\
+P14 & Tác vụ & 79,959 & 27,182\\
+\bottomrule\end{tabular*}
+\end{columns}
+\resultline{Chọn P12 để khảo sát tiếp: nhanh nhất ở cả bốn cấu hình E1. Tại 100K, 8T nhanh gấp 5,003 lần tuần tự.}
+\end{frame}
 \begin{frame}{Thiết kế PCAM: chia theo điểm, gộp theo cụm}
 \pairbox{P / Phân hoạch}{Chia $N$ điểm thành các khối. Mỗi điểm vẫn so với đủ $K$ tâm, không cắt bớt ứng viên.}
 {C / Giao tiếp}{Các luồng đọc cùng bộ tâm. Khi hoàn tất gán nhãn, chúng đồng bộ để gộp tổng và số lượng.}
@@ -112,8 +202,8 @@ P13–P14 & So sánh luồng C++ với mô hình tác vụ OpenMP.\\\bottomrule\
 {M / Ánh xạ}{OpenMP phân các khối điểm cho luồng. Khi gộp, mỗi cụm do một luồng phụ trách.}
 \resultline{Hai pha có giới hạn khác nhau: rất nhiều điểm để chia, nhưng chỉ có $K$ cụm để gộp.}
 \end{frame}
-\begin{frame}{P12 Hybrid: một lượt đọc cho cả gán và cộng}
-\contextline{Triển khai mặc định trong hybrid.cpp · Bộ đệm được tái sử dụng qua các vòng}
+\begin{frame}{Vì sao chọn P12 Hybrid?}
+\contextline{E1: P12 dẫn đầu ở cả hai cỡ dữ liệu và hai mức luồng. Các bước dưới đây giải thích thiết kế.}
 \centering\begin{tikzpicture}[node distance=.45cm,every node/.style={align=center,font=\small}]
 \node[fill=hustsoftbg,minimum width=2.6cm,minimum height=1.4cm] (a) {Đọc khối\\128 điểm};
 \node[right=of a,fill=hustsoftbg,minimum width=2.6cm,minimum height=1.4cm] (b) {SIMD theo $D$\\Tìm tâm};
@@ -134,31 +224,30 @@ P13–P14 & So sánh luồng C++ với mô hình tác vụ OpenMP.\\\bottomrule\
 \resultline{Đối chiếu cả nhãn, tâm và điều kiện dừng trên ví dụ nhỏ. Sanitizer không chứng minh mọi lịch chạy đều an toàn.}
 \end{frame}
 \section{Thực nghiệm}
-\begin{frame}{Đo cùng công việc, so với đúng mốc tuần tự}
-\contextline{V2 · Mã nguồn c79b8c4 · Rocky Linux · GCC 14.4.1 · C++17, OpenMP, Release}
-\pairbox{Phạm vi}{24 thí nghiệm, 361 cấu hình. Mỗi cấu hình bỏ một lượt làm nóng và lấy trung vị 5 lượt đo: tổng cộng 1.805 mẫu hợp lệ.}
-{Đại lượng so sánh}{Báo cáo thời gian tính toán, không dùng thời gian toàn tiến trình. Với cùng đầu vào và điều kiện dừng: $S_P=T_{seq}/T_P$.}
-\medskip Không có lượt đo lỗi. Năm cấu hình chạm giới hạn vòng lặp mà chưa hội tụ; 22 cấu hình hoãn không được tính vào kết quả.
-\resultline{Cố định hai vòng để so chi phí xử lý. Muốn biết thời gian đến hội tụ, phải đo riêng.}
+\begin{frame}{Số chiều và số cụm ảnh hưởng thế nào đến tốc độ?}
+\contextline{100.000 điểm · Thời gian tính trung vị (ms) · Tăng tốc so với tuần tự cùng hàng}
+\small\renewcommand{\arraystretch}{1.15}
+\begin{columns}[T,onlytextwidth]
+\column{.49\linewidth}\textbf{E3 / Hai vòng, $K=8$}\par\smallskip
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}\toprule
+D & Tuần tự & P12 8T & Tăng tốc\\\midrule
+2 & 8,148 & 2,096 & 3,888$\times$\\
+8 & 12,991 & 3,432 & 3,786$\times$\\
+32 & 45,262 & 9,407 & 4,812$\times$\\
+128 & 229,668 & 34,972 & 6,567$\times$\\
+\bottomrule\end{tabular*}
+\column{.49\linewidth}\textbf{E4 / Đến hội tụ, $D=32$}\par\smallskip
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}\toprule
+K & Tuần tự & P12 8T & Tăng tốc\\\midrule
+4 & 49,179 & 11,365 & 4,327$\times$\\
+8 & 1566,143 & 295,656 & 5,297$\times$\\
+16 & 4316,003 & 677,284 & 6,373$\times$\\
+32 & 12255,341 & 1774,205 & 6,908$\times$\\
+64 & 19796,030 & 2459,349 & 8,049$\times$\\
+\bottomrule\end{tabular*}
+\end{columns}
+\resultline{E3 giữ nguyên số vòng để đo chi phí theo chiều. E4 thay đổi cả số cụm và số vòng, nên không thể quy toàn bộ chênh lệch cho $K$.}
 \end{frame}
-\begin{frame}{So sánh 14 biến thể: Hybrid dẫn đầu ở 4 luồng}
-\contextline{E1 · 100.000 điểm, $D=32$, $K=8$ · Hai vòng cập nhật và gán cuối · Đơn vị: ms}
-\centering\begin{tabular*}{.94\linewidth}{@{\extracolsep{\fill}}llrllr@{}}\toprule
-Mã & Phương pháp & ms & Mã & Phương pháp & ms\\\midrule
-P01 & assignment & 39,950 & P08 & persistent & 40,743\\
-P02 & critical & 54,873 & P09 & cache aware & 35,719\\
-P03 & atomic & 62,968 & P10 & simd & 35,212\\
-P04 & lock & 48,514 & P11 & blocked & 40,560\\
-P05 & local & 37,467 & \textcolor{hustteal}{\textbf{P12}} & \textcolor{hustteal}{\textbf{hybrid}} & \textcolor{hustteal}{\textbf{11,668}}\\
-P06 & array reduction & 35,466 & P13 & std thread & 45,918\\
-P07 & fused reduction & 41,368 & P14 & tasks & 79,959\\
-\bottomrule\end{tabular*}\par\raggedright
-\resultline{P12 nhanh gấp 3,87 lần bản tuần tự (45,161 ms). Atomic và Tasks chậm hơn.}
-\end{frame}
-\barslide{Tăng số chiều làm mỗi phép so sánh tốn hơn}
-{E3 · Hybrid 8T · 100.000 điểm, $K=8$ · Hai vòng cập nhật và gán cuối · ms}
-{2 chiều/0.48/2{,}096/hustblue,8 chiều/0.79/3{,}432/hustblue,32 chiều/2.15/9{,}407/hustblue,128 chiều/8/34{,}972/hustteal}
-{Mỗi khoảng cách phải đọc thêm tọa độ. SIMD xử lý nhiều chiều cùng lúc nhưng không loại bỏ chi phí đọc.}
 \begin{frame}{Số cụm và phân phối đều ảnh hưởng thời gian chạy}
 \contextline{Hybrid 8T · 100.000 điểm, 32 chiều · Dừng theo ngưỡng hoặc giới hạn vòng}
 \pairbox{E4 / Thay đổi số cụm}{Với $K=8$: 97 vòng, 0,296 s.\par Với $K=64$: 215 vòng, 2,459 s.\par\medskip Khi có 64 cụm, P12 nhanh gấp \textbf{8,049 lần} bản tuần tự tương ứng.}

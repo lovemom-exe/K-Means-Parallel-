@@ -261,3 +261,9 @@ thêm theme riêng để dựng cả ba PDF. Không cập nhật benchmark.
 ## 25/12/2026 08:41 ICT · K89-DOCS-03
 TV1 requested slide-only publication. Hermes integrated V2 and checked both themes.
 25 pages, no slide overflow. No benchmark, report publication or merge. AI-20261225-003.
+
+## K89-DOCS-04 · 25/12/2026 08:51 ICT · TV1 · hermes-tv1-20261225-085018-variants · Hermes Agent gpt-6.3-astra
+27 frames. Checked 14 source variants and V2 medians, rendered both decks. No new measurements.
+
+## 25/12/2026 09:04 ICT · K89-DOCS-05
+Hermes prepared Vietnamese speaker text for the approved DOCS-04 deck. V1 notes unchanged.

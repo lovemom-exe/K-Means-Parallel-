@@ -266,3 +266,9 @@ chờ tại thời điểm ghi log. TV1 và TV2 duyệt nội dung sau trên Roc
 
 ### AI-20261225-003 · TV1 · K89-DOCS-03
 [Compact V2 slide implementation, evidence and checks](docs/ai_logs/hermes-tv1-20261225-083554-slides.md). Student review pending.
+
+### AI-20261225-004 · K89-DOCS-04 · 25/12/2026 08:51 ICT · TV1 · hermes-tv1-20261225-085018-variants · Hermes Agent gpt-6.3-astra
+Requested mechanisms, numeric comparison then selection. AI wrote compact_v2.tex changes using c79b8c4 and V2 E1/E3/E4. make -C latex slides public private-slides (0), python3 scripts/presentation/validate_documents.py (0); verified 58 E1 numbers per deck. No manual changes observed; acceptance, human review and commit pending.
+
+### AI-20261225-005 · TV1 · K89-DOCS-05
+[Transcript and publication scope](docs/ai_logs/hermes-tv1-20261225-090220-transcript.md).

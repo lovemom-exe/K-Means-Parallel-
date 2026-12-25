@@ -116,3 +116,6 @@ tự chuyển archive sang Rocky. Chưa ghi nhận nghiệm thu trên Rocky.
 ### K89-DOCS-03 · 25/12/2026
 Actual: TV1 specified the flow; Hermes prepared and checked compact V2 slides.
 Planned: both students review claims and rehearse.
+
+### K89-DOCS-04/05 · 25/12/2026
+TV1 specified and accepted the revised slide sequence. Hermes authored the E1 tables and transcript. Rehearsal by TV1/TV2 still planned.

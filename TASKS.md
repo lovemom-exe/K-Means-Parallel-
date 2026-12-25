@@ -117,3 +117,13 @@ Hermes claims compact slide sources, measured V2 results and validation logs onl
 Target: docs/final-presentation. Preserve separate report edits and private assets.
 
 K89-DOCS-03 · local build verified: 25 frames; TV1 reviews publication.
+
+## K89-DOCS-04 · TV1 · 25/12/2026 08:50 ICT
+Hermes claims compact_v2.tex and logs: explain P01–P14, compare E1, then select P12. Local review only.
+
+K89-DOCS-04 local checks complete, TV1 review pending.
+
+## K89-DOCS-05 · TV1 · 25/12/2026 09:02 ICT
+Hermes claims transcript and publication of the 27-page deck with logs, excluding report drafts.
+
+K89-DOCS-05: 27 sections matched; student rehearsal pending.
