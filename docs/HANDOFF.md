@@ -504,3 +504,9 @@ TV1 duyệt phương án Git không có FRC. Xem [cách dựng trên Rocky](../l
 TV1 tự chuyển gói ngoài Git. Không lấy file từ thư mục build cũ.
 10 PENDING, 6 cảnh báo tràn khung và đối chiếu V1/V2 để xử lý sau trên Rocky.
 Giữ nguyên base 6bc2602, không tích hợp nhánh khác trong phiên.
+
+## K89-DOCS-03 · 25/12/2026 08:41 ICT
+Base aff0b51 on docs/final-presentation. Local report and legacy sections remain separate.
+Use make -C latex public or, with offline theme and roster, make -C latex private-slides.
+Both decks: 25 pages, no overfull boxes. No active jobs. Slide writer released after checks;
+TV1 reviews slides/sections/compact_v2.tex. Report is not part of this publication.

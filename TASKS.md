@@ -111,3 +111,9 @@ BUILD PASS từ index. PUBLISH BLOCKED vì FRC, diff check và duyệt nội dun
 Claim codex-tv1-20261225-004222. Xuất bản source V1, giữ FRC offline, kiểm tra bản clone.
 
 TV1 duyệt phát hành không kèm FRC, giữ V1 và chuyển các mục nội dung sang Rocky.
+
+## K89-DOCS-03 · TV1 · 25/12/2026 08:36 ICT
+Hermes claims compact slide sources, measured V2 results and validation logs only.
+Target: docs/final-presentation. Preserve separate report edits and private assets.
+
+K89-DOCS-03 · local build verified: 25 frames; TV1 reviews publication.

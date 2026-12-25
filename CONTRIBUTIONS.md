@@ -112,3 +112,7 @@ số liệu, bố cục và bản cuối. Không quy phần tự động cho sin
 TV1 chọn phương án tách FRC và duyệt commit, push nhánh tài liệu. Codex
 chuẩn hóa xuống dòng CSV, kiểm tra index và cập nhật hướng dẫn. TV1 sẽ
 tự chuyển archive sang Rocky. Chưa ghi nhận nghiệm thu trên Rocky.
+
+### K89-DOCS-03 · 25/12/2026
+Actual: TV1 specified the flow; Hermes prepared and checked compact V2 slides.
+Planned: both students review claims and rehearse.

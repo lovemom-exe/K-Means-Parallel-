@@ -263,3 +263,6 @@ nội dung học thuật. git restore --staged giới hạn đúng bundle, sha25
 so sánh từng trường CSV bằng Python và git diff --cached --check đều trả 0.
 TV1 duyệt phạm vi, chưa ghi nhận sửa tay. Commit và kiểm thử sau push đang
 chờ tại thời điểm ghi log. TV1 và TV2 duyệt nội dung sau trên Rocky.
+
+### AI-20261225-003 · TV1 · K89-DOCS-03
+[Compact V2 slide implementation, evidence and checks](docs/ai_logs/hermes-tv1-20261225-083554-slides.md). Student review pending.

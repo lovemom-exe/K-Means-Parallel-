@@ -31,29 +31,22 @@
 
 \title{\texorpdfstring{Tích vô hướng và\\K-means song song}{\GroupTitle}}
 \subtitle{\GroupCourse\ · \GroupTopic}
-\author{\GroupMembers}
-\institute{Đại học Bách khoa Hà Nội (HUST) · Bảo vệ: \GroupDate}
-\date{\GroupDate}
+\author{\texorpdfstring{\GroupMembers}{Nhóm 89}}
+\institute{Đại học Bách khoa Hà Nội (HUST) · \GroupAdvisor}
+\date{}
 
 \begin{document}
 \husttitlepage
 \showPageNumber
 
-% Phần phụ lục đặt trước phần nội dung chính theo yêu cầu
-\input{slides/appendix/01_backup.tex}
-
-% Phần nội dung trình bày chính
-\input{slides/sections/01_intro_dotproduct.tex}
-\input{slides/sections/02_kmeans_pcam.tex}
-\input{slides/sections/03_variants_hybrid.tex}
-\input{slides/sections/04_experiments.tex}
+\input{slides/sections/compact_v2.tex}
 
 % Slide cuối cùng: Cảm ơn
 \hidePageNumber
 \hustcontactpage{Cảm ơn thầy và các bạn!}{%
   \textbf{\GroupMembers}\\[4pt]
+  \GroupAdvisor\\[4pt]
   \GroupCourse\ · \GroupTopic\\
-  Bảo vệ: \GroupDate\\[6pt]
   {\footnotesize\color{hustslate}Repository: \texttt{lovemom-exe/K-Means-Parallel-}\\
   Rất mong nhận được góp ý từ thầy và các bạn!}
 }

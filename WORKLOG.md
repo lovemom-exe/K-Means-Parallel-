@@ -257,3 +257,7 @@ publish BLOCKED. Xem [bằng chứng](docs/ai_logs/codex-tv1-20261225-002719.md)
 Đổi 6 CSV sang LF, so sánh 654 trường gồm tiêu đề, không thay giá trị.
 Kiểm tra diff sạch. Phạm vi nghiệm thu mới là public và report từ Git,
 thêm theme riêng để dựng cả ba PDF. Không cập nhật benchmark.
+
+## 25/12/2026 08:41 ICT · K89-DOCS-03
+TV1 requested slide-only publication. Hermes integrated V2 and checked both themes.
+25 pages, no slide overflow. No benchmark, report publication or merge. AI-20261225-003.
