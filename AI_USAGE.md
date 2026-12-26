@@ -272,3 +272,6 @@ Requested mechanisms, numeric comparison then selection. AI wrote compact_v2.tex
 
 ### AI-20261225-005 · TV1 · K89-DOCS-05
 [Transcript and publication scope](docs/ai_logs/hermes-tv1-20261225-090220-transcript.md).
+
+### AI-20261226-001 · hermes-tv1-20261226-105832-hust · TV1 · 10:58–11:00 ICT
+Hermes Agent (model unknown): TV1 confirmed FRC distribution and requested final HUST PDF and transcript. Published candidate uses unchanged assets and existing script. make -C latex slides (0); 27 titles matched, zero overflow. Human edits not observed, final student review and SHA pending.

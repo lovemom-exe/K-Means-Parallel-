@@ -127,3 +127,6 @@ K89-DOCS-04 local checks complete, TV1 review pending.
 Hermes claims transcript and publication of the 27-page deck with logs, excluding report drafts.
 
 K89-DOCS-05: 27 sections matched; student rehearsal pending.
+
+## K89-HUST-01 · TV1 · 26/12/2026 10:59 ICT
+Hermes: publish the four approved FRC assets, final deck and transcript links from 52d0db0. Separate from unfinished DOCS-06.

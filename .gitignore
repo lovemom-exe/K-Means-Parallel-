@@ -40,8 +40,14 @@ CMakeUserPresets.json
 !/latex/generated/kmeans/metrics.tex
 /latex/generated/*/figures-*/
 
-# Local-only: distribution permission for supplied branding not confirmed.
-/latex/HUST_THEME_BEAMER___LATEX_BY_FRC/
+# Only the four approved Habee/FRC files are published.
+/latex/HUST_THEME_BEAMER___LATEX_BY_FRC/*
+!/latex/HUST_THEME_BEAMER___LATEX_BY_FRC/beamerthemeHUST.sty
+!/latex/HUST_THEME_BEAMER___LATEX_BY_FRC/images/
+/latex/HUST_THEME_BEAMER___LATEX_BY_FRC/images/*
+!/latex/HUST_THEME_BEAMER___LATEX_BY_FRC/images/hust-blue-169-title.png
+!/latex/HUST_THEME_BEAMER___LATEX_BY_FRC/images/hust-blue-169-content-hust-thick.png
+!/latex/HUST_THEME_BEAMER___LATEX_BY_FRC/images/hust-blue-169-end-empty.png
 /data/.datasets-v1-cache/
 
 # Offline theme archive, including accidental copies inside the checkout

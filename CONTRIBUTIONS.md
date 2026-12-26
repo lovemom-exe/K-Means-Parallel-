@@ -119,3 +119,6 @@ Planned: both students review claims and rehearse.
 
 ### K89-DOCS-04/05 · 25/12/2026
 TV1 specified and accepted the revised slide sequence. Hermes authored the E1 tables and transcript. Rehearsal by TV1/TV2 still planned.
+
+### K89-HUST-01 · 26/12/2026
+TV1 authorized FRC publication. Hermes packaged and checked the deck; student review remains separate.

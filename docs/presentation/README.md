@@ -1,4 +1,10 @@
-# Bộ tài liệu thuyết trình & báo cáo — K89-DOCS-FINAL-V1
+# Nhóm 89 · Trình chiếu V2
+
+**[HUST Final · PDF](K89_Slides_HUST_Final.pdf)** | **[Transcript · 27 slide](TRANSCRIPT_V2_27.md)**
+
+Dựng bằng `make -C latex slides`. Theme đã đi kèm. Ghi chú V1 dưới đây chỉ lưu lịch sử, kể cả hướng dẫn theme và ngày cũ.
+
+## Lưu trữ — K89-DOCS-FINAL-V1
 
 Tài liệu V1 dành cho bảo vệ đồ án **Lập trình tính toán song song · Nhóm 89 · Chủ đề 06** tại Đại học Bách khoa Hà Nội (HUST), ngày bảo vệ chính thức **26/12/2026**.
 

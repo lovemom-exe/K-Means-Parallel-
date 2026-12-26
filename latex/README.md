@@ -1,9 +1,6 @@
 # Dựng tài liệu nhóm 89
 
-Chạy từ gốc repo. Bản V1 đã có hình, bảng và số liệu. Không cần Rocky,
-SIFT10M, chạy benchmark, Python hay kết nối mạng sau khi cài TeX và font.
-**Chưa xác minh quyền phân phối theme FRC.** Chỉ dùng gói offline khi được phép.
-GitHub chỉ chứa source của nhóm và hình benchmark. Giữ theme và archive ngoài Git.
+[HUST Final](../docs/presentation/K89_Slides_HUST_Final.pdf) · [Transcript](../docs/presentation/TRANSCRIPT_V2_27.md). Bản 27 trang đã kèm theme Habee – FRC. Không cần archive, roster hay dữ liệu để dựng bản công khai.
 
 ## Cài môi trường
 
@@ -39,12 +36,9 @@ make -C latex public        # build/public.pdf, Boadilla không logo
 make -C latex report        # build/report.pdf
 ```
 
-Nếu có quyền dùng gói nội bộ, đặt FRC-offline.tgz ngoài repo rồi giải nén
-từ gốc repo. Trên Rocky, đặt gói tại `$HOME/FRC-offline.tgz`. Archive đã chứa
-đường dẫn `latex/HUST_THEME_BEAMER___LATEX_BY_FRC/`, gồm style và ba nền.
+Từ gốc repo:
 
 ```sh
-tar -xzf "$HOME/FRC-offline.tgz"
 test -s latex/HUST_THEME_BEAMER___LATEX_BY_FRC/beamerthemeHUST.sty
 make -C latex slides        # build/slides.pdf, HUST xanh 16:9
 make -C latex all           # cả ba PDF

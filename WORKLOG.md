@@ -267,3 +267,6 @@ TV1 requested slide-only publication. Hermes integrated V2 and checked both them
 
 ## 25/12/2026 09:04 ICT · K89-DOCS-05
 Hermes prepared Vietnamese speaker text for the approved DOCS-04 deck. V1 notes unchanged.
+
+## K89-HUST-01 · 26/12/2026 10:59 ICT
+Build passed; verified theme archive, 27 PDF titles and transcript. No private roster in release.

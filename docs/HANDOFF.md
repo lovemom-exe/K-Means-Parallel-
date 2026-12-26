@@ -516,3 +516,6 @@ Local docs/final-presentation d60b588 + compact_v2.tex and logs; other dirty dra
 
 ## K89-DOCS-05 · 25/12/2026 09:04 ICT
 Base d60b588 on docs/final-presentation; release DOCS-04 slides and DOCS-05 transcript only with records. Previous dirty report and legacy sources excluded. No active jobs. Writer released after checks. TV1/TV2: make -C latex public; rehearse docs/presentation/TRANSCRIPT_V2_27.md.
+
+## K89-HUST-01 · 26/12/2026 10:59 ICT
+Branch docs/final-presentation from 52d0db0. Standalone release: make -C latex slides, 27 slides, no overfull boxes. Writer released. DOCS-06 separate and unfinished; integrate this tip before resuming, no force push.

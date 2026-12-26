@@ -81,3 +81,6 @@ Bản V1 dùng style gốc và ba nền xanh 16:9 (title, content-hust-thick,
 end-empty). Giữ riêng cả bộ, kể cả khi đã staged. Không áp dụng MIT của
 repo cho các tệp này. Font Liberation 2.1.5 (SIL OFL 1.1) dùng từ hệ thống,
 không phân phối tệp font. Xem [Liberation Fonts](https://github.com/liberation-fonts/liberation-fonts).
+
+## K89-HUST-01 · 26/12/2026 · supersedes offline-only notes above
+TV1 confirmed permission to publish the HUST Beamer theme (2025/12/12) by Habee, FRC – FaMI Rebel Club, and its three blue 16:9 backgrounds in this repository. Original assets unchanged. No independent license verification or MIT relicensing. Archive and private roster excluded.

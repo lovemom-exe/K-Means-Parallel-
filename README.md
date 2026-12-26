@@ -1,28 +1,14 @@
-# Parallel Computing — Group 89
+# Nhóm 89 · Tích vô hướng và K-means song song
 
-Môn Lập trình tính toán song song · Nhóm 89 · Chủ đề 06 · Hạn nội bộ 24/12/2026 · Bảo vệ 26/12/2026.
+**[Xem slide HUST Final · 27 trang](docs/presentation/K89_Slides_HUST_Final.pdf)** · **[Đọc transcript tiếng Việt](docs/presentation/TRANSCRIPT_V2_27.md)**
 
-## Dựng tài liệu V1 trên nhánh docs/final-presentation
-
-Cài XeLaTeX và font theo [hướng dẫn LaTeX](latex/README.md). Chạy từ gốc
-repo, dùng thẳng bảng và hình đã đóng gói. Không cần chạy benchmark.
+Bản V2 đã kèm [mã LaTeX](latex/slides/sections/compact_v2.tex) và theme HUST xanh 16:9 của Habee – FRC. Sau khi cài [XeLaTeX và font](latex/README.md), chạy từ gốc repo:
 
 ```bash
-make -C latex public report
+make -C latex slides
 ```
 
-Hai PDF nằm ở `latex/build/public.pdf` và `latex/build/report.pdf`.
-Bản HUST cần gói riêng do TV1 giữ. Trên Rocky, sau khi đặt gói trong
-thư mục home, chạy từ gốc repo như sau.
-
-```bash
-tar -xzf "$HOME/FRC-offline.tgz"
-make -C latex all
-```
-
-Archive đã có tiền tố `latex/HUST_THEME_BEAMER___LATEX_BY_FRC/`.
-Không giải nén trong `latex/`. Slide HUST nằm ở `latex/build/slides.pdf`.
-Giữ gói, theme và logo ngoài Git.
+Đầu ra: `latex/build/slides.pdf`. Không cần tải gói FRC riêng, dataset hay chạy benchmark.
 
 ## Phạm vi đồ án
 
@@ -202,7 +188,7 @@ make -C latex report
 
 Các lệnh pin ở trên thuộc quy trình thử nghiệm trước V1. Để chỉnh V1,
 sửa [slide](latex/slides/sections/) và [báo cáo](latex/report/sections/).
-Các target `slides`, `check` và `private` cần theme offline.
+Theme đã có trong clone. Các target `private` vẫn cần roster riêng.
 Bản `private` còn cần tệp roster do TV1 giữ. Xem [latex/README.md](latex/README.md).
 
 ## 5. Bàn giao và đóng góp
